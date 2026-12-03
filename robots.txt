@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/sitemap.xml
+Sitemap: https://eliteworkforceservice.com/sitemap.xml
