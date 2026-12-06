@@ -4396,99 +4396,102 @@ async function loadLatestTickerLead() {
     }
 }
 
-      // TAB FILTER FUNCTION FOR DAILY VS PERMANENT JOBS (DEFAULT: DAILY WORK)
-  function filterJobCategory(category, btnElement) {
-    const buttons = document.querySelectorAll('.filter-tab-btn');
-    buttons.forEach(btn => {
-      btn.style.background = 'var(--card-bg)';
-      btn.style.color = 'var(--blue2)';
-      btn.classList.remove('active');
-    });
+      // DYNAMIC LIVE JOB VACANCIES LOADER & STRICT CATEGORY FILTER WITH DATE TAG
+let allFetchedJobs = [];
 
-    if (btnElement) {
-      btnElement.style.background = 'var(--blue2)';
-      btnElement.style.color = '#fff';
-      btnElement.classList.add('active');
-    }
+async function loadDynamicJobVacancies(defaultCategory = 'daily') {
+  const gridContainer = document.getElementById('dynamic-vacancies-grid');
+  if (!gridContainer) return;
 
-    const cards = document.querySelectorAll('.job-vacancy-card');
-    cards.forEach(card => {
-      const type = card.getAttribute('data-job-type');
-      if (type === category) {
-        card.style.display = 'flex';
-      } else {
-        card.style.display = 'none';
-      }
-    });
+  gridContainer.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #64748b; font-size: 13px; padding: 20px;"><i class="fa-solid fa-spinner fa-spin" style="margin-right: 6px;"></i>Loading live job vacancies from database...</p>`;
+
+  try {
+    const { data, error } = await _supabase
+      .from('job_vacancies')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    allFetchedJobs = data || [];
+    
+    // Auto-trigger filter highlight for initial load
+    const activeTabBtn = document.querySelector(`.filter-tab-btn[onclick*='${defaultCategory}']`) || document.querySelector('.filter-tab-btn.active');
+    filterJobCategory(defaultCategory, activeTabBtn);
+
+  } catch (err) {
+    gridContainer.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ef4444; font-size: 13px; padding: 20px;">Error loading jobs: ${err.message}</p>`;
+  }
+}
+
+function filterJobCategory(category, btnElement) {
+  const gridContainer = document.getElementById('dynamic-vacancies-grid');
+  if (!gridContainer) return;
+
+  // Active tab button UI highlight
+  const buttons = document.querySelectorAll('.filter-tab-btn');
+  buttons.forEach(btn => {
+    btn.style.background = 'var(--card-bg)';
+    btn.style.color = 'var(--blue2)';
+    btn.classList.remove('active');
+  });
+
+  if (btnElement) {
+    btnElement.style.background = 'var(--blue2)';
+    btnElement.style.color = '#fff';
+    btnElement.classList.add('active');
   }
 
-  // FETCH LIVE JOB VACANCIES DYNAMICALLY FROM SUPABASE WITH BADGES
-  async function loadDynamicJobVacancies() {
-    const gridContainer = document.getElementById('dynamic-vacancies-grid');
-    if (!gridContainer) return;
+  // Strictly filter fetched jobs by category ('daily' vs 'permanent')
+  const filteredJobs = allFetchedJobs.filter(job => (job.job_type || 'daily') === category);
 
-    try {
-        const { data, error } = await _supabase
-            .from('companies')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(10);
-
-        if (error || !data || data.length === 0) {
-            gridContainer.innerHTML = '<p style="text-align: center; color: var(--muted); grid-column: span 3;">No live vacancies posted at the moment. Be the first to post!</p>';
-            return;
-        }
-
-        let html = '';
-        data.forEach(item => {
-            const companyName = item.company_name || 'UAE Company';
-            const location = item.location || 'Dubai, UAE';
-            const details = item.requirement_details || 'Urgent manpower requirement for ongoing projects.';
-            const timeAgo = new Date(item.created_at).toLocaleDateString();
-            const cleanPhone = item.phone ? item.phone.replace(/[^0-9]/g, '') : '';
-            
-            // Auto-detect job category (daily vs permanent)
-            const isDaily = /daily|dihadi|per day|day wage|hourly/i.test(details);
-            const jobCategory = isDaily ? 'daily' : 'permanent';
-            const badgeTag = isDaily 
-              ? `<span style="background: #fff3cd; color: #856404; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 20px; border: 1px solid #ffeeba;">⚡ Daily Work</span>`
-              : `<span style="background: rgba(59, 130, 246, 0.1); color: var(--blue2); font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 20px;">💼 Permanent Job</span>`;
-
-            html += `
-                <div class="job-vacancy-card hover-card-effect" data-job-type="${jobCategory}" style="background: var(--card-bg); padding: 24px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 4px 15px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: space-between;">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                            ${badgeTag}
-                            <span style="font-size: 11px; color: var(--muted); font-weight: 600;">${timeAgo}</span>
-                        </div>
-                        <h3 style="font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 4px;">${companyName}</h3>
-                        <p style="font-size: 13px; color: var(--muted); margin-bottom: 15px; line-height: 1.5;">${details}</p>
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; font-size: 12px; color: var(--text);">
-                            <span style="background: var(--light); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-color);"><i class="fa-solid fa-location-dot" style="color: var(--blue);"></i> ${location}</span>
-                            <span style="background: var(--light); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-color);"><i class="fa-solid fa-file-shield" style="color: var(--emerald2);"></i> Verified Post</span>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 8px;">
-                        <button onclick="handleApplyDirect('${details.substring(0, 30).replace(/'/g, "")}', '${companyName.replace(/'/g, "")}')" style="flex: 1; background: var(--blue); color: #fff; border: 0; padding: 10px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer;">
-                          Apply Now
-                        </button>
-                        ${cleanPhone ? `<a href="https://wa.me/${cleanPhone}?text=Hi,%20I%20am%20interested%20in%20this%20vacancy" target="_blank" style="background: #25d366; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 16px; display: flex; align-items: center; justify-content: center;"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
-                    </div>
-                </div>
-            `;
-        });
-
-        gridContainer.innerHTML = html;
-
-        // Auto trigger default filter: Daily Work
-        const activeTabBtn = document.querySelector('.filter-tab-btn.active') || document.querySelector('.filter-tab-btn');
-        filterJobCategory('daily', activeTabBtn);
-
-    } catch (err) {
-        console.error("Vacancies fetch error:", err);
-    }
+  if (!filteredJobs || filteredJobs.length === 0) {
+    gridContainer.innerHTML = `
+      <div style="grid-column: 1/-1; text-align: center; padding: 40px 20px; background: #ffffff; border-radius: 12px; border: 1px dashed #cbd5e1;">
+        <p style="color: #64748b; font-size: 13px; margin: 0;">Abhi koi ${category === 'daily' ? '⚡ Daily Work' : '💼 Permanent Job'} available nahi hai.</p>
+      </div>`;
+    return;
   }
 
+  gridContainer.innerHTML = filteredJobs.map(job => {
+    // Format addition date (e.g. 06 Dec 2026)
+    const postDate = job.created_at 
+      ? new Date(job.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+      : 'Recently Added';
+
+    const cleanPhone = (job.phone || '').replace(/[^0-9]/g, '');
+    const waLink = cleanPhone ? `https://wa.me/${cleanPhone}?text=Hi,%20I%20am%20interested%20in%20job:%20${encodeURIComponent(job.title || '')}` : '#';
+
+    return `
+      <div class="job-vacancy-card hover-card-effect" data-job-type="${job.job_type || 'daily'}" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="background: ${job.job_type === 'daily' ? '#fef3c7' : '#dbeafe'}; color: ${job.job_type === 'daily' ? '#92400e' : '#1e40af'}; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+              ${job.job_type === 'daily' ? '⚡ Daily Work' : '💼 Permanent Job'}
+            </span>
+            <span style="color: #94a3b8; font-size: 11px; font-weight: 600;">
+              📅 ${postDate}
+            </span>
+          </div>
+          
+          <h4 style="font-weight: 800; color: var(--text); font-size: 15px; margin: 0 0 6px 0;">${job.title || 'Manpower Requirement'}</h4>
+          <p style="color: var(--muted); font-size: 12px; margin: 0 0 14px 0; line-height: 1.5;">${job.description || 'No description provided.'}</p>
+        </div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 10px; margin-top: auto;">
+          <span style="color: var(--muted); font-size: 12px;"><i class="fa-solid fa-location-dot" style="color: #ef4444; margin-right: 4px;"></i>${job.location || 'UAE'}</span>
+          <a href="${waLink}" target="_blank" style="background: #16a34a; color: #ffffff; padding: 6px 12px; border-radius: 8px; font-weight: bold; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+            <i class="fa-brands fa-whatsapp"></i> Apply Now
+          </a>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Auto load on page initialization
+window.addEventListener('DOMContentLoaded', () => {
+  loadDynamicJobVacancies('daily');
 });
 
 </script>
