@@ -249,6 +249,18 @@ async function saveParsedLeadToDatabase() {
       return;
   }
 
+  // SAVE PARSED LEAD TO DATABASE & PUBLISH TO WEBSITE
+async function saveParsedLeadToDatabase() {
+  let company_name = document.getElementById('parsedCompany').value || 'Market Lead';
+  let phone = document.getElementById('parsedPhone').value || 'N/A';
+  let requirement_details = document.getElementById('parsedDetails').value;
+  let trade = document.getElementById('parsedTrade').value;
+
+  if(!requirement_details) {
+      showToast('Details enter karein pehle!', 'error');
+      return;
+  }
+
   // Select Job Type for main website display
   let isDaily = confirm("Is requirement ko website par kis category mein dikhana hai?\n\nClick OK for: ⚡ Daily Work\nClick Cancel for: 💼 Permanent Job");
   let job_type = isDaily ? 'daily' : 'permanent';
@@ -281,7 +293,6 @@ async function saveParsedLeadToDatabase() {
       if(currentTab === 'companies') fetchCompanies();
   }
 }
-
 
   // EMAIL MATCHING WORKERS BASED ON TRADE
   async function emailMatchedWorkers() {
