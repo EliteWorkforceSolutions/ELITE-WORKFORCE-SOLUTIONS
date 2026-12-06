@@ -141,7 +141,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-3">
             <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1">Company Name</label>
                 <input type="text" id="parsedCompany" placeholder="Company Name" class="w-full p-2 border rounded-md text-xs bg-white outline-none">
@@ -152,7 +152,7 @@
             </div>
             <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1">Detected Trade Category</label>
-                <select id="parsedTrade" class="w-full p-2 border rounded-md text-xs bg-white outline-none">
+                <select id="parsedTrade" class="w-full p-2 border rounded-md text-xs bg-white outline-none font-semibold">
                     <option value="Electrician">Electrician</option>
                     <option value="Plumber">Plumber</option>
                     <option value="Mason">Mason</option>
@@ -163,6 +163,13 @@
                     <option value="Helper">Helper / Labor</option>
                     <option value="Technician">General Technician</option>
                     <option value="Other">Other</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Website Category (Job Type)</label>
+                <select id="parsedJobType" class="w-full p-2 border rounded-md text-xs bg-white outline-none font-bold text-emerald-600">
+                    <option value="daily">⚡ Daily Work</option>
+                    <option value="permanent">💼 Permanent Job</option>
                 </select>
             </div>
         </div>
@@ -260,15 +267,14 @@
     let phone = document.getElementById('parsedPhone').value || 'N/A';
     let requirement_details = document.getElementById('parsedDetails').value;
     let trade = document.getElementById('parsedTrade').value;
+    let job_type = document.getElementById('parsedJobType').value; // Reads 'daily' or 'permanent'
 
     if(!requirement_details) {
         showToast('Details enter karein pehle!', 'error');
         return;
     }
 
-    // Select Job Type for main website display
-    let isDaily = confirm("Is requirement ko website par kis category mein dikhana hai?\n\nClick OK for: ⚡ Daily Work\nClick Cancel for: 💼 Permanent Job");
-    let job_type = isDaily ? 'daily' : 'permanent';
+    let isDaily = (job_type === 'daily');
 
     // 1. Save to job_vacancies table (For Main Website)
     const { error: jobErr } = await _supabase.from('job_vacancies').insert([
