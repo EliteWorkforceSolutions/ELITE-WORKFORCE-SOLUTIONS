@@ -237,49 +237,51 @@
       showToast(`Parsed! Detected Trade: ${detectedTrade}`);
   }
 
-  // SEND PARSED TO WHATSAPP
-  function sendParsedToWhatsApp() {
-      let comp = document.getElementById('parsedCompany').value || 'Lead';
-      let phone = document.getElementById('parsedPhone').value || '';
-      let details = document.getElementById('parsedDetails').value;
-      let trade = document.getElementById('parsedTrade').value;
+// SAVE PARSED LEAD TO DATABASE & PUBLISH TO WEBSITE
+async function saveParsedLeadToDatabase() {
+  let company_name = document.getElementById('parsedCompany').value || 'Market Lead';
+  let phone = document.getElementById('parsedPhone').value || 'N/A';
+  let requirement_details = document.getElementById('parsedDetails').value;
+  let trade = document.getElementById('parsedTrade').value;
 
-      if(!details) {
-          showToast('Requirement details missing!', 'error');
-          return;
-      }
-
-      let msg = `Elite Workforce Lead [${trade}]:%0ACompany: ${comp}%0APhone: ${phone}%0ADetails: ${details}`;
-      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+  if(!requirement_details) {
+      showToast('Details enter karein pehle!', 'error');
+      return;
   }
 
-  // SAVE PARSED LEAD TO DATABASE
-  async function saveParsedLeadToDatabase() {
-      let company_name = document.getElementById('parsedCompany').value || 'Market Lead';
-      let phone = document.getElementById('parsedPhone').value || 'N/A';
-      let requirement_details = document.getElementById('parsedDetails').value;
-      let trade = document.getElementById('parsedTrade').value;
+  // Select Job Type for main website display
+  let isDaily = confirm("Is requirement ko website par kis category mein dikhana hai?\n\nClick OK for: ⚡ Daily Work\nClick Cancel for: 💼 Permanent Job");
+  let job_type = isDaily ? 'daily' : 'permanent';
 
-      if(!requirement_details) {
-          showToast('Details enter karein pehle!', 'error');
-          return;
+  // 1. Save to job_vacancies table (For Main Website)
+  const { error: jobErr } = await _supabase.from('job_vacancies').insert([
+      { 
+        title: `${trade} - ${company_name}`, 
+        description: requirement_details, 
+        location: 'UAE', 
+        salary: isDaily ? 'Daily Wage' : 'Monthly Salary', 
+        job_type: job_type, 
+        phone: phone 
       }
+  ]);
 
-      const { error } = await _supabase.from('companies').insert([
-          { company_name, phone, requirement_details: `[${trade}] ${requirement_details}`, contact_person: 'Auto-Scraper', email: 'lead@market.ae', location: 'Ajman/Sharjah' }
-      ]);
+  // 2. Save to companies table (For CRM Dashboard)
+  const { error } = await _supabase.from('companies').insert([
+      { company_name, phone, requirement_details: `[${trade}] ${requirement_details}`, contact_person: 'Auto-Scraper', email: 'lead@market.ae', location: 'Ajman/Sharjah' }
+  ]);
 
-      if(error) {
-          showToast('Error saving: ' + error.message, 'error');
-      } else {
-          showToast('Lead successfully saved & indexed!');
-          document.getElementById('rawLeadInput').value = '';
-          document.getElementById('parsedCompany').value = '';
-          document.getElementById('parsedPhone').value = '';
-          document.getElementById('parsedDetails').value = '';
-          if(currentTab === 'companies') fetchCompanies();
-      }
+  if(error || jobErr) {
+      showToast('Error saving: ' + (error?.message || jobErr?.message), 'error');
+  } else {
+      showToast(`Success! Job published as ${isDaily ? 'Daily Work' : 'Permanent Job'}!`);
+      document.getElementById('rawLeadInput').value = '';
+      document.getElementById('parsedCompany').value = '';
+      document.getElementById('parsedPhone').value = '';
+      document.getElementById('parsedDetails').value = '';
+      if(currentTab === 'companies') fetchCompanies();
   }
+}
+
 
   // EMAIL MATCHING WORKERS BASED ON TRADE
   async function emailMatchedWorkers() {
