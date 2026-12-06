@@ -1099,10 +1099,7 @@ textarea{min-height:115px;resize:vertical}
         </div>
         <!-- JOB TYPE FILTER TABS -->
 <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; flex-wrap: wrap;">
-  <button class="filter-tab-btn active" onclick="filterJobCategory('all', this)" style="padding: 8px 18px; border-radius: 20px; border: 1px solid var(--blue2); background: var(--blue2); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;">
-    All Jobs
-  </button>
-  <button class="filter-tab-btn" onclick="filterJobCategory('daily', this)" style="padding: 8px 18px; border-radius: 20px; border: 1px solid var(--blue2); background: var(--card-bg); color: var(--blue2); font-size: 13px; font-weight: 800; cursor: pointer;">
+  <button class="filter-tab-btn active" onclick="filterJobCategory('daily', this)" style="padding: 8px 18px; border-radius: 20px; border: 1px solid var(--blue2); background: var(--blue2); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;">
     ⚡ Daily Work
   </button>
   <button class="filter-tab-btn" onclick="filterJobCategory('permanent', this)" style="padding: 8px 18px; border-radius: 20px; border: 1px solid var(--blue2); background: var(--card-bg); color: var(--blue2); font-size: 13px; font-weight: 800; cursor: pointer;">
@@ -4399,19 +4396,25 @@ async function loadLatestTickerLead() {
     }
 }
 
-    // TAB FILTER FUNCTION FOR DAILY VS PERMANENT JOBS
+      // TAB FILTER FUNCTION FOR DAILY VS PERMANENT JOBS (DEFAULT: DAILY WORK)
   function filterJobCategory(category, btnElement) {
-    document.querySelectorAll('.filter-tab-btn').forEach(btn => {
+    const buttons = document.querySelectorAll('.filter-tab-btn');
+    buttons.forEach(btn => {
       btn.style.background = 'var(--card-bg)';
       btn.style.color = 'var(--blue2)';
+      btn.classList.remove('active');
     });
-    btnElement.style.background = 'var(--blue2)';
-    btnElement.style.color = '#fff';
+
+    if (btnElement) {
+      btnElement.style.background = 'var(--blue2)';
+      btnElement.style.color = '#fff';
+      btnElement.classList.add('active');
+    }
 
     const cards = document.querySelectorAll('.job-vacancy-card');
     cards.forEach(card => {
       const type = card.getAttribute('data-job-type');
-      if (category === 'all' || type === category) {
+      if (type === category) {
         card.style.display = 'flex';
       } else {
         card.style.display = 'none';
@@ -4476,15 +4479,15 @@ async function loadLatestTickerLead() {
         });
 
         gridContainer.innerHTML = html;
+
+        // Auto trigger default filter: Daily Work
+        const activeTabBtn = document.querySelector('.filter-tab-btn.active') || document.querySelector('.filter-tab-btn');
+        filterJobCategory('daily', activeTabBtn);
+
     } catch (err) {
         console.error("Vacancies fetch error:", err);
     }
   }
-
-  }
-
-window.addEventListener('DOMContentLoaded', () => {
-  loadDynamicJobVacancies();
 
 });
 
