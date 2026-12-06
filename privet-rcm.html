@@ -126,7 +126,7 @@
         <h3 class="text-sm font-bold text-slate-800 mb-1.5 border-b border-blue-600 pb-1.5 flex items-center gap-1.5">
             <i class="fa-solid fa-brain text-blue-600"></i> Smart AI Lead Parser & Trade Matcher
         </h3>
-        <p class="text-xs text-slate-500 mb-3">Upar di gayi websites ya WhatsApp serequirement copy karke yahan paste karein:</p>
+        <p class="text-xs text-slate-500 mb-3">Upar di gayi websites ya WhatsApp se requirement copy karke yahan paste karein:</p>
         
         <!-- Smart Paste Box -->
         <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 mb-4">
@@ -186,6 +186,7 @@
       <button class="admin-tab-btn" onclick="switchTab('suppliers', this)"><i class="fa-solid fa-truck-field"></i> Suppliers</button>
       <button class="admin-tab-btn" onclick="switchTab('azad_workers', this)"><i class="fa-solid fa-users"></i> Azad Workers</button>
       <button class="admin-tab-btn" onclick="switchTab('contact_messages', this)"><i class="fa-solid fa-envelope"></i> Messages</button>
+      <button class="admin-tab-btn" onclick="switchTab('job_vacancies', this)"><i class="fa-solid fa-briefcase"></i> Live Website Jobs</button>
     </div>
 
     <div class="admin-table-wrap" id="admin-table-container">
@@ -237,62 +238,67 @@
       showToast(`Parsed! Detected Trade: ${detectedTrade}`);
   }
 
-// SAVE PARSED LEAD TO DATABASE & PUBLISH TO WEBSITE
-async function saveParsedLeadToDatabase() {
-  let company_name = document.getElementById('parsedCompany').value || 'Market Lead';
-  let phone = document.getElementById('parsedPhone').value || 'N/A';
-  let requirement_details = document.getElementById('parsedDetails').value;
-  let trade = document.getElementById('parsedTrade').value;
+  // SEND PARSED TO WHATSAPP
+  function sendParsedToWhatsApp() {
+      let comp = document.getElementById('parsedCompany').value || 'Lead';
+      let phone = document.getElementById('parsedPhone').value || '';
+      let details = document.getElementById('parsedDetails').value;
+      let trade = document.getElementById('parsedTrade').value;
 
-  if(!requirement_details) {
-      showToast('Details enter karein pehle!', 'error');
-      return;
+      if(!details) {
+          showToast('Requirement details missing!', 'error');
+          return;
+      }
+
+      let msg = `Elite Workforce Lead [${trade}]:%0ACompany: ${comp}%0APhone: ${phone}%0ADetails: ${details}`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
   }
 
   // SAVE PARSED LEAD TO DATABASE & PUBLISH TO WEBSITE
-async function saveParsedLeadToDatabase() {
-  let company_name = document.getElementById('parsedCompany').value || 'Market Lead';
-  let phone = document.getElementById('parsedPhone').value || 'N/A';
-  let requirement_details = document.getElementById('parsedDetails').value;
-  let trade = document.getElementById('parsedTrade').value;
+  async function saveParsedLeadToDatabase() {
+    let company_name = document.getElementById('parsedCompany').value || 'Market Lead';
+    let phone = document.getElementById('parsedPhone').value || 'N/A';
+    let requirement_details = document.getElementById('parsedDetails').value;
+    let trade = document.getElementById('parsedTrade').value;
 
-  if(!requirement_details) {
-      showToast('Details enter karein pehle!', 'error');
-      return;
+    if(!requirement_details) {
+        showToast('Details enter karein pehle!', 'error');
+        return;
+    }
+
+    // Select Job Type for main website display
+    let isDaily = confirm("Is requirement ko website par kis category mein dikhana hai?\n\nClick OK for: ⚡ Daily Work\nClick Cancel for: 💼 Permanent Job");
+    let job_type = isDaily ? 'daily' : 'permanent';
+
+    // 1. Save to job_vacancies table (For Main Website)
+    const { error: jobErr } = await _supabase.from('job_vacancies').insert([
+        { 
+          title: `${trade} - ${company_name}`, 
+          description: requirement_details, 
+          location: 'UAE', 
+          salary: isDaily ? 'Daily Wage' : 'Monthly Salary', 
+          job_type: job_type, 
+          phone: phone 
+        }
+    ]);
+
+    // 2. Save to companies table (For CRM Dashboard)
+    const { error } = await _supabase.from('companies').insert([
+        { company_name, phone, requirement_details: `[${trade}] ${requirement_details}`, contact_person: 'Auto-Scraper', email: 'lead@market.ae', location: 'Ajman/Sharjah' }
+    ]);
+
+    if(error || jobErr) {
+        showToast('Error saving: ' + (error?.message || jobErr?.message), 'error');
+    } else {
+        showToast(`Success! Job published as ${isDaily ? 'Daily Work' : 'Permanent Job'}!`);
+        document.getElementById('rawLeadInput').value = '';
+        document.getElementById('parsedCompany').value = '';
+        document.getElementById('parsedPhone').value = '';
+        document.getElementById('parsedDetails').value = '';
+        if(currentTab === 'companies') fetchCompanies();
+        if(currentTab === 'job_vacancies') fetchJobs();
+    }
   }
-
-  // Select Job Type for main website display
-  let isDaily = confirm("Is requirement ko website par kis category mein dikhana hai?\n\nClick OK for: ⚡ Daily Work\nClick Cancel for: 💼 Permanent Job");
-  let job_type = isDaily ? 'daily' : 'permanent';
-
-  // 1. Save to job_vacancies table (For Main Website)
-  const { error: jobErr } = await _supabase.from('job_vacancies').insert([
-      { 
-        title: `${trade} - ${company_name}`, 
-        description: requirement_details, 
-        location: 'UAE', 
-        salary: isDaily ? 'Daily Wage' : 'Monthly Salary', 
-        job_type: job_type, 
-        phone: phone 
-      }
-  ]);
-
-  // 2. Save to companies table (For CRM Dashboard)
-  const { error } = await _supabase.from('companies').insert([
-      { company_name, phone, requirement_details: `[${trade}] ${requirement_details}`, contact_person: 'Auto-Scraper', email: 'lead@market.ae', location: 'Ajman/Sharjah' }
-  ]);
-
-  if(error || jobErr) {
-      showToast('Error saving: ' + (error?.message || jobErr?.message), 'error');
-  } else {
-      showToast(`Success! Job published as ${isDaily ? 'Daily Work' : 'Permanent Job'}!`);
-      document.getElementById('rawLeadInput').value = '';
-      document.getElementById('parsedCompany').value = '';
-      document.getElementById('parsedPhone').value = '';
-      document.getElementById('parsedDetails').value = '';
-      if(currentTab === 'companies') fetchCompanies();
-  }
-}
 
   // EMAIL MATCHING WORKERS BASED ON TRADE
   async function emailMatchedWorkers() {
@@ -400,6 +406,7 @@ async function saveParsedLeadToDatabase() {
     else if (currentTab === 'suppliers') fetchSuppliers();
     else if (currentTab === 'azad_workers') fetchAzadWorkers();
     else if (currentTab === 'contact_messages') fetchMessages();
+    else if (currentTab === 'job_vacancies') fetchJobs();
   }
 
   // FETCH COMPANIES
@@ -502,6 +509,29 @@ async function saveParsedLeadToDatabase() {
     container.innerHTML = html + '</tbody></table>';
   }
 
+  // FETCH LIVE JOBS
+  async function fetchJobs() {
+    const container = document.getElementById('admin-table-container');
+    container.innerHTML = '<p style="padding:15px;text-align:center;font-size:13px;">Loading live jobs...</p>';
+    const { data, error } = await _supabase.from('job_vacancies').select('*').order('created_at', { ascending: false });
+
+    if (error) { container.innerHTML = `<p style="padding:15px;color:red;font-size:13px;">Error: ${error.message}</p>`; return; }
+    if (!data || data.length === 0) { container.innerHTML = '<p style="padding:15px;text-align:center;font-size:13px;">No live jobs published yet.</p>'; return; }
+
+    let html = `<table class="admin-table"><thead><tr><th>Date</th><th>Job Title</th><th>Category</th><th>Phone</th><th>Salary</th><th>Action</th></tr></thead><tbody>`;
+    data.forEach(i => {
+      html += `<tr>
+        <td><span class="admin-badge">${new Date(i.created_at).toLocaleDateString()}</span></td>
+        <td><b>${i.title || 'N/A'}</b></td>
+        <td><span class="admin-badge">${i.job_type === 'daily' ? '⚡ Daily Work' : '💼 Permanent'}</span></td>
+        <td>${i.phone || 'N/A'}</td>
+        <td>${i.salary || 'N/A'}</td>
+        <td><button class="admin-del-btn" onclick="deleteRecord('job_vacancies', ${i.id})"><i class="fa-solid fa-trash"></i></button></td>
+      </tr>`;
+    });
+    container.innerHTML = html + '</tbody></table>';
+  }
+
   // DELETE RECORD
   async function deleteRecord(table, id) {
     if (confirm('Delete this entry permanently?')) {
@@ -590,25 +620,15 @@ async function saveParsedLeadToDatabase() {
       const { data: supps } = await _supabase.from('suppliers').select('*');
       const { data: workers } = await _supabase.from('azad_workers').select('*');
       const { data: msgs } = await _supabase.from('contact_messages').select('*');
+      const { data: jobs } = await _supabase.from('job_vacancies').select('*');
 
       const wb = XLSX.utils.book_new();
 
-      if (comps && comps.length > 0) {
-        const wsComps = XLSX.utils.json_to_sheet(comps);
-        XLSX.utils.book_append_sheet(wb, wsComps, "Companies");
-      }
-      if (supps && supps.length > 0) {
-        const wsSupps = XLSX.utils.json_to_sheet(supps);
-        XLSX.utils.book_append_sheet(wb, wsSupps, "Suppliers");
-      }
-      if (workers && workers.length > 0) {
-        const wsWorkers = XLSX.utils.json_to_sheet(workers);
-        XLSX.utils.book_append_sheet(wb, wsWorkers, "Azad Workers");
-      }
-      if (msgs && msgs.length > 0) {
-        const wsMsgs = XLSX.utils.json_to_sheet(msgs);
-        XLSX.utils.book_append_sheet(wb, wsMsgs, "Contact Messages");
-      }
+      if (comps && comps.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(comps), "Companies");
+      if (supps && supps.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(supps), "Suppliers");
+      if (workers && workers.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(workers), "Azad Workers");
+      if (msgs && msgs.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(msgs), "Contact Messages");
+      if (jobs && jobs.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(jobs), "Live Jobs");
 
       XLSX.writeFile(wb, `Elite_Workforce_Complete_Database_${new Date().toISOString().slice(0,10)}.xlsx`);
       showToast("Complete database exported successfully!");
