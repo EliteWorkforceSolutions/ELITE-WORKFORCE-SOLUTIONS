@@ -254,7 +254,7 @@ function parseAndAutoFill() {
         'Driver': ['driver', 'light driver', 'heavy driver', 'trailer driver', 'bus driver', 'forklift operator'],
         'Operator': ['operator', 'crane operator', 'excavator operator', 'jcb operator'],
         'Helper / Labor': ['helper', 'labor', 'labour', 'cleaner', 'loader', 'packing labor'],
-        'Technician': ['technician', 'maintenance', 'mechanic', 'foreman', 'supervisor']
+        'Technician': ['technician', 'handyman', 'workshop technician', 'maintenance', 'mechanic', 'foreman', 'supervisor']
     };
 
     for (let [trade, keywords] of Object.entries(tradeKeywords)) {
@@ -270,9 +270,12 @@ function parseAndAutoFill() {
         jobType = 'daily';
     }
 
-    // 4. SALARY / WAGE EXTRACTION
-    let salaryMatch = rawText.match(/(?:salary|wage|pay|aed|dhs)?\s*:?\s*(\d{3,5}\s*(?:-|to)?\s*\d{0,5}\s*(?:aed|dhs|per day|monthly)?)/i);
-    let salary = salaryMatch ? salaryMatch[1].trim() : 'As per market / Negotiable';
+    // 4. SALARY / WAGE EXTRACTION (SUPPORT FOR COMMAS LIKE 2,000 - 3,999)
+    let salaryMatch = rawText.match(/(?:AED|Dhs|Salary|Wage|Pay)?\s*:?\s*([\d,]{3,7}\s*(?:-|to)?\s*[\d,]{0,7}\s*(?:AED|Dhs|per month|monthly|daily|per day)?)/i);
+    let salary = (salaryMatch && salaryMatch[1].trim().length > 2) ? salaryMatch[1].trim() : 'As per market / Negotiable';
+    if (!salary.toLowerCase().includes('aed') && !salary.toLowerCase().includes('dhs') && !isNaN(salary.replace(/[,-\s]/g, ''))) {
+        salary = 'AED ' + salary;
+    }
 
     // 5. LOCATION / EMIRATE EXTRACTION
     const cities = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain', 'Al Ain', 'Khorfakkan'];
@@ -288,7 +291,7 @@ function parseAndAutoFill() {
     let dutyHours = '8 Hours';
     if (lowerText.includes('10 hours') || lowerText.includes('10hrs') || lowerText.includes('10 hr')) dutyHours = '10 Hours';
     if (lowerText.includes('12 hours') || lowerText.includes('12hrs') || lowerText.includes('12 hr')) dutyHours = '12 Hours';
-    let hasOT = lowerText.includes('ot') || lowerText.includes('overtime') || lowerText.includes('+ ot') ? ' + OT' : '';
+    let hasOT = (lowerText.includes('ot') || lowerText.includes('overtime') || lowerText.includes('+ ot')) ? ' + OT' : '';
 
     // 7. ACCOMMODATION / FOOD / TRANSPORT (FAT) DETECTOR
     let perks = [];
@@ -304,9 +307,15 @@ function parseAndAutoFill() {
     else if (lowerText.includes('visit')) visaStatus = 'Visit Visa Accepted';
     else if (lowerText.includes('company visa') || lowerText.includes('employment visa')) visaStatus = 'Employment Visa Provided';
 
-    // 9. COMPANY / SUPPLIER NAME DETECTOR
+    // 9. SMART COMPANY / SUPPLIER NAME DETECTOR
     let companyMatch = rawText.match(/(?:company|co\.|employer|firm|supplier)\s*:?\s*([A-Za-z0-9\s&.-]+)/i);
-    let companyName = companyMatch ? companyMatch[1].trim().split('\n')[0] : 'Market Requirement';
+    let lines = rawText.split('\n').map(l => l.trim()).filter(l => l);
+    let companyName = 'Market Requirement';
+    if (companyMatch) {
+        companyName = companyMatch[1].trim().split('\n')[0];
+    } else if (lines.length > 1 && !lines[1].toLowerCase().includes('aed') && !lines[1].toLowerCase().includes('dubai') && lines[1].length < 40) {
+        companyName = lines[1];
+    }
 
     // 10. AUTO-FILL FORM FIELDS
     if (document.getElementById('parsedCompany')) document.getElementById('parsedCompany').value = companyName;
@@ -327,7 +336,7 @@ ${rawText.trim()}`;
 
     if (document.getElementById('parsedDetails')) document.getElementById('parsedDetails').value = structuredDetails;
 
-    showToast(`✅ Deep AI Extraction Complete!\nTrade: ${detectedTrade} | Duty: ${dutyHours}${hasOT}`);
+    showToast(`✅ Deep AI Extraction Complete!\nTrade: ${detectedTrade} | Company: ${companyName}`);
 }
 
 
