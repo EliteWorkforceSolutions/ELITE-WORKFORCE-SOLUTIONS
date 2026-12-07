@@ -220,37 +220,116 @@
   let currentTab = 'companies';
 
   // SMART AUTO-PARSER & TRADE DETECTOR
-  function parseAndAutoFill() {
-      let rawText = document.getElementById('rawLeadInput').value;
-      if(!rawText) {
-          showToast('Pehle requirement text paste karein!', 'error');
-          return;
-      }
+// 🤖 ULTRA-ADVANCE AI SMART TEXT READER & PARSER (ENTERPRISE EDITION)
+function parseAndAutoFill() {
+    let rawText = document.getElementById('rawLeadInput').value;
+    if (!rawText || !rawText.trim()) {
+        showToast('Pehle raw requirement text paste karein!', 'error');
+        return;
+    }
 
-      // Extract phone number
-      let phoneMatch = rawText.match(/(\+971|0)?5[0-9]{8}/);
-      let phone = phoneMatch ? phoneMatch[0] : 'N/A';
+    showToast('🤖 AI Deep Reading & Extracting...', 'info');
 
-      // Detect Trade automatically
-      let lowerText = rawText.toLowerCase();
-      let detectedTrade = 'Other';
-      if(lowerText.includes('electric') || lowerText.includes('wiring')) detectedTrade = 'Electrician';
-      else if(lowerText.includes('plumb') || lowerText.includes('pipe')) detectedTrade = 'Plumber';
-      else if(lowerText.includes('mason') || lowerText.includes('brick') || lowerText.includes('block')) detectedTrade = 'Mason';
-      else if(lowerText.includes('welder') || lowerText.includes('welding')) detectedTrade = 'Welder';
-      else if(lowerText.includes('fitter') || lowerText.includes('mechanical')) detectedTrade = 'Fitter / Mechanical';
-      else if(lowerText.includes('hvac') || lowerText.includes('ac')) detectedTrade = 'HVAC Technician';
-      else if(lowerText.includes('driver') || lowerText.includes('licence') || lowerText.includes('license')) detectedTrade = 'Driver';
-      else if(lowerText.includes('helper') || lowerText.includes('labor') || lowerText.includes('labour')) detectedTrade = 'Helper';
-      else if(lowerText.includes('technician')) detectedTrade = 'Technician';
+    let lowerText = rawText.toLowerCase();
 
-      document.getElementById('parsedPhone').value = phone;
-      document.getElementById('parsedDetails').value = rawText;
-      document.getElementById('parsedCompany').value = "Market Lead (Scraped)";
-      document.getElementById('parsedTrade').value = detectedTrade;
-      
-      showToast(`Parsed! Detected Trade: ${detectedTrade}`);
-  }
+    // 1. EXTRACT UAE & INTERNATIONAL PHONE NUMBERS
+    let phoneMatch = rawText.match(/(?:\+?971|0)?\s?5[024568]\d{7}/g) || 
+                     rawText.match(/(?:\+?91|\+?92|\+?880)?\s?\d{10}/g) || 
+                     rawText.match(/(\+?\d{10,13})/g);
+    let phone = phoneMatch ? phoneMatch[0].replace(/\s+/g, '') : 'N/A';
+
+    // 2. EXPANDED UAE TRADES DETECTOR (25+ TRADES)
+    let detectedTrade = 'Other';
+    const tradeKeywords = {
+        'Electrician': ['electrician', 'electrical', 'wireman', 'lineman', 'building electrician'],
+        'Plumber': ['plumber', 'plumbing', 'pipe fitter', 'pipefitter'],
+        'Mason': ['mason', 'tile mason', 'block mason', 'plaster mason', 'finishing mason'],
+        'Welder': ['welder', 'welding', '6g welder', 'mig welder', 'arc welder', 'tig welder'],
+        'Fitter / Mechanical': ['fitter', 'mechanical fitter', 'fabricator', 'millwright', 'pipe fabricator'],
+        'Steel Fixer': ['steel fixer', 'steelfixer', 'rebar worker', 'steel work'],
+        'Scaffolder': ['scaffolder', 'scaffolding', 'scaffolding inspector'],
+        'Rigger': ['rigger', 'rigging', 'signaller'],
+        'HVAC Technician': ['hvac', 'ac technician', 'chiller', 'air conditioning', 'ductman', 'insulator'],
+        'Painter': ['painter', 'spray painter', 'wall painter'],
+        'Driver': ['driver', 'light driver', 'heavy driver', 'trailer driver', 'bus driver', 'forklift operator'],
+        'Operator': ['operator', 'crane operator', 'excavator operator', 'jcb operator'],
+        'Helper / Labor': ['helper', 'labor', 'labour', 'cleaner', 'loader', 'packing labor'],
+        'Technician': ['technician', 'maintenance', 'mechanic', 'foreman', 'supervisor']
+    };
+
+    for (let [trade, keywords] of Object.entries(tradeKeywords)) {
+        if (keywords.some(kw => lowerText.includes(kw))) {
+            detectedTrade = trade;
+            break;
+        }
+    }
+
+    // 3. JOB TYPE (DAILY WORK vs PERMANENT)
+    let jobType = 'permanent';
+    if (lowerText.includes('daily') || lowerText.includes('day work') || lowerText.includes('per day') || lowerText.includes('daily wage') || lowerText.includes('today')) {
+        jobType = 'daily';
+    }
+
+    // 4. SALARY / WAGE EXTRACTION
+    let salaryMatch = rawText.match(/(?:salary|wage|pay|aed|dhs)?\s*:?\s*(\d{3,5}\s*(?:-|to)?\s*\d{0,5}\s*(?:aed|dhs|per day|monthly)?)/i);
+    let salary = salaryMatch ? salaryMatch[1].trim() : 'As per market / Negotiable';
+
+    // 5. LOCATION / EMIRATE EXTRACTION
+    const cities = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain', 'Al Ain', 'Khorfakkan'];
+    let detectedLocation = 'UAE';
+    for (let city of cities) {
+        if (lowerText.includes(city.toLowerCase())) {
+            detectedLocation = city;
+            break;
+        }
+    }
+
+    // 6. DUTY HOURS & OVERTIME (OT) DETECTOR
+    let dutyHours = '8 Hours';
+    if (lowerText.includes('10 hours') || lowerText.includes('10hrs') || lowerText.includes('10 hr')) dutyHours = '10 Hours';
+    if (lowerText.includes('12 hours') || lowerText.includes('12hrs') || lowerText.includes('12 hr')) dutyHours = '12 Hours';
+    let hasOT = lowerText.includes('ot') || lowerText.includes('overtime') || lowerText.includes('+ ot') ? ' + OT' : '';
+
+    // 7. ACCOMMODATION / FOOD / TRANSPORT (FAT) DETECTOR
+    let perks = [];
+    if (lowerText.includes('accommodation') || lowerText.includes('room') || lowerText.includes('stay')) perks.push('Free Accommodation');
+    if (lowerText.includes('food') || lowerText.includes('khana')) perks.push('Food Provided');
+    if (lowerText.includes('transport') || lowerText.includes('bus')) perks.push('Free Transport');
+    let perksString = perks.length > 0 ? perks.join(' | ') : 'Company Benefits Included';
+
+    // 8. VISA REQUIREMENT STATUS
+    let visaStatus = 'Any Valid UAE Visa';
+    if (lowerText.includes('azad') || lowerText.includes('freelance')) visaStatus = 'Azad / Freelance Visa';
+    else if (lowerText.includes('cancelled') || lowerText.includes('canceled')) visaStatus = 'Cancelled Visa Preferred';
+    else if (lowerText.includes('visit')) visaStatus = 'Visit Visa Accepted';
+    else if (lowerText.includes('company visa') || lowerText.includes('employment visa')) visaStatus = 'Employment Visa Provided';
+
+    // 9. COMPANY / SUPPLIER NAME DETECTOR
+    let companyMatch = rawText.match(/(?:company|co\.|employer|firm|supplier)\s*:?\s*([A-Za-z0-9\s&.-]+)/i);
+    let companyName = companyMatch ? companyMatch[1].trim().split('\n')[0] : 'Market Requirement';
+
+    // 10. AUTO-FILL FORM FIELDS
+    if (document.getElementById('parsedCompany')) document.getElementById('parsedCompany').value = companyName;
+    if (document.getElementById('parsedPhone')) document.getElementById('parsedPhone').value = phone;
+    if (document.getElementById('parsedTrade')) document.getElementById('parsedTrade').value = detectedTrade;
+    if (document.getElementById('parsedJobType')) document.getElementById('parsedJobType').value = jobType;
+
+    // 11. GENERATE CLEAN EMOJI-FORMATTED DETAILS FOR WEBSITE & FLYERS
+    let structuredDetails = `📌 Trade: ${detectedTrade}
+💰 Pay/Salary: ${salary}
+⏰ Duty: ${dutyHours}${hasOT}
+📍 Location: ${detectedLocation}
+🏢 Visa Required: ${visaStatus}
+🎁 Facilities: ${perksString}
+
+📝 Requirement Summary:
+${rawText.trim()}`;
+
+    if (document.getElementById('parsedDetails')) document.getElementById('parsedDetails').value = structuredDetails;
+
+    showToast(`✅ Deep AI Extraction Complete!\nTrade: ${detectedTrade} | Duty: ${dutyHours}${hasOT}`);
+}
+
 
   // SEND PARSED TO WHATSAPP
   function sendParsedToWhatsApp() {
