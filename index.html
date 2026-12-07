@@ -4396,7 +4396,9 @@ async function loadLatestTickerLead() {
     }
 }
 
-      <!-- QUICK APPLY MODAL -->
+</script>
+
+<!-- QUICK APPLY MODAL -->
 <div id="quickApplyModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.7); z-index:99999; align-items:center; justify-content:center; padding:16px;">
   <div style="background:#fff; border-radius:16px; max-width:420px; width:100%; padding:20px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.3); text-align:left;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -4627,10 +4629,11 @@ async function submitDirectApplication(e) {
 }
 
 // Auto Load Jobs
-window.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => loadDynamicJobVacancies('daily'));
+} else {
   loadDynamicJobVacancies('daily');
-});
+}
 </script>
-
 </body>
 </html>
