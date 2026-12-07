@@ -4537,36 +4537,56 @@ function renderJobCards(jobs) {
     const cleanPhone = (job.phone || '').replace(/[^0-9]/g, '');
     const waLink = cleanPhone ? `https://wa.me/${cleanPhone}?text=Hi,%20I%20am%20interested%20in%20job:%20${encodeURIComponent(job.title || '')}` : '#';
 
+    // Extract Location & Salary
+    const displayLocation = job.location || 'UAE';
+    const displaySalary = job.salary || (job.description && job.description.match(/(?:Pay\/Salary|AED|Dhs)\s*:?\s*([^\n]+)/i)?.[1]) || '';
+
     return `
-      <div class="job-vacancy-card hover-card-effect" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+      <div class="job-vacancy-card hover-card-effect" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
         <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <div style="display:flex; gap:4px; align-items:center;">
-              <span style="background: ${job.job_type === 'daily' ? '#fef3c7' : '#dbeafe'}; color: ${job.job_type === 'daily' ? '#92400e' : '#1e40af'}; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+          <!-- BADGES ROW -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span style="background: ${job.job_type === 'daily' ? '#fef3c7' : '#dbeafe'}; color: ${job.job_type === 'daily' ? '#92400e' : '#1e40af'}; padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: bold;">
                 ${job.job_type === 'daily' ? '⚡ Daily Work' : '💼 Permanent Job'}
               </span>
-              ${isNew ? `<span style="background:#fee2e2; color:#dc2626; padding: 3px 6px; border-radius:12px; font-size:10px; font-weight:bold;">🔥 NEW</span>` : ''}
+              ${isNew ? `<span style="background:#fee2e2; color:#dc2626; padding: 4px 8px; border-radius:8px; font-size:10px; font-weight:bold;">🔥 NEW</span>` : ''}
             </div>
             <span style="color: #94a3b8; font-size: 11px; font-weight: 600;">
               📅 ${postDate}
             </span>
           </div>
           
-          <h4 style="font-weight: 800; color: var(--text); font-size: 15px; margin: 0 0 6px 0;">${job.title || 'Manpower Requirement'}</h4>
-          <p style="color: var(--muted); font-size: 12px; margin: 0 0 14px 0; line-height: 1.5;">${job.description || 'No description provided.'}</p>
+          <!-- TITLE -->
+          <h4 style="font-weight: 800; color: #0f172a; font-size: 16px; margin: 0 0 10px 0;">${job.title || 'Manpower Requirement'}</h4>
+          
+          <!-- SEPARATE HIGHLIGHTS: LOCATION & SALARY -->
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 11px;">
+            <span style="background: #f1f5f9; color: #0f172a; padding: 4px 10px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e2e8f0;">
+              <i class="fa-solid fa-location-dot" style="color: #ef4444;"></i> ${displayLocation}
+            </span>
+            ${displaySalary ? `
+              <span style="background: #ecfdf5; color: #047857; padding: 4px 10px; border-radius: 6px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #a7f3d0;">
+                💵 ${displaySalary}
+              </span>
+            ` : ''}
+          </div>
+
+          <!-- DESCRIPTION (PRE-LINE FORMATTED) -->
+          <p style="color: #475569; font-size: 12px; margin: 0 0 14px 0; line-height: 1.6; white-space: pre-line; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #f1f5f9;">${job.description || 'No description provided.'}</p>
         </div>
         
-        <div style="border-top: 1px solid #f1f5f9; padding-top: 10px; margin-top: auto;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom:8px;">
-            <span style="color: var(--muted); font-size: 12px;"><i class="fa-solid fa-location-dot" style="color: #ef4444; margin-right: 4px;"></i>${job.location || 'UAE'}</span>
+        <!-- CARD FOOTER ACTIONS -->
+        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; margin-top: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <span style="color: #2563eb; font-size: 11px; font-weight: 700;"><i class="fa-solid fa-user-check"></i> ${job.apply_count || 0} Applied</span>
           </div>
           
-          <div style="display:flex; gap:6px;">
-            <button onclick="openApplyModal(${job.id}, '${(job.title || '').replace(/'/g, "\\'")}')" style="flex:1; background:#2563eb; color:#fff; padding:6px; border-radius:8px; font-weight:bold; font-size:11px; border:0; cursor:pointer;">
+          <div style="display:flex; gap:8px;">
+            <button onclick="openApplyModal(${job.id}, '${(job.title || '').replace(/'/g, "\\'")}')" style="flex:1; background:#2563eb; color:#fff; padding:8px; border-radius:8px; font-weight:bold; font-size:12px; border:0; cursor:pointer;">
               <i class="fa-solid fa-paper-plane"></i> Quick Apply
             </button>
-            <a href="${waLink}" onclick="trackApplyClick(${job.id})" target="_blank" style="flex:1; background:#16a34a; color:#ffffff; padding:6px; border-radius:8px; font-weight:bold; font-size:11px; text-decoration:none; text-align:center; display:inline-block;">
+            <a href="${waLink}" onclick="trackApplyClick(${job.id})" target="_blank" style="flex:1; background:#16a34a; color:#ffffff; padding:8px; border-radius:8px; font-weight:bold; font-size:12px; text-decoration:none; text-align:center; display:inline-block;">
               <i class="fa-brands fa-whatsapp"></i> WhatsApp
             </a>
           </div>
