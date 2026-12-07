@@ -515,8 +515,57 @@
     container.innerHTML = html + '</tbody></table>';
   }
 
-  // FETCH LIVE JOBS
-  async function fetchJobs() {
+  // 1. GENERATE WHATSAPP BROADCAST TEXT
+function copyWhatsAppBroadcastText() {
+    let comp = document.getElementById('parsedCompany').value || 'Market Lead';
+    let details = document.getElementById('parsedDetails').value;
+    let trade = document.getElementById('parsedTrade').value;
+    let phone = document.getElementById('parsedPhone').value || 'Contact Us';
+
+    if(!details) {
+        showToast('Pehle requirement parse karein!', 'error');
+        return;
+    }
+
+    let broadcastMsg = `🚨 *URGENT MANPOWER REQUIREMENT* 🚨\n\n📌 *Trade:* ${trade}\n🏢 *Company:* ${comp}\n📍 *Location:* UAE\n📞 *Contact:* ${phone}\n\n📝 *Details:* ${details}\n\n👉 *Apply Online Immediately:* https://eliteworkforceservice.com\n\n_Powered by Elite Workforce Solutions_`;
+
+    navigator.clipboard.writeText(broadcastMsg).then(() => {
+        showToast('WhatsApp Broadcast Text Copied to Clipboard!');
+    });
+}
+
+// 2. GENERATE SOCIAL MEDIA FLYER / POSTER PREVIEW
+function generateSocialFlyer() {
+    let trade = document.getElementById('parsedTrade').value;
+    let comp = document.getElementById('parsedCompany').value || 'Market Requirement';
+    let details = document.getElementById('parsedDetails').value;
+
+    if(!details) {
+        showToast('Pehle requirement parse karein!', 'error');
+        return;
+    }
+
+    let flyerWindow = window.open('', '_blank', 'width=500,height=600');
+    flyerWindow.document.write(`
+        <html>
+        <head><title>Job Flyer - Elite Workforce</title></head>
+        <body style="font-family:sans-serif; background:#0f172a; color:#fff; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; padding:20px;">
+            <div style="background:linear-gradient(135deg, #1e293b, #0f172a); border:3px solid #3b82f6; padding:30px; border-radius:20px; text-align:center; max-width:400px; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+                <h2 style="color:#38bdf8; margin:0; font-size:22px;">ELITE WORKFORCE SOLUTIONS</h2>
+                <span style="background:#ef4444; color:#fff; padding:4px 12px; border-radius:20px; font-weight:bold; font-size:12px; display:inline-block; margin:15px 0;">HIRING NOW IN UAE</span>
+                <h1 style="font-size:26px; color:#facc15; margin:10px 0;">${trade}</h1>
+                <p style="font-size:14px; color:#cbd5e1; line-height:1.5;">${details}</p>
+                <div style="background:#1e3a8a; padding:12px; border-radius:10px; margin-top:20px; font-weight:bold; font-size:14px; color:#fff;">
+                    Apply at: eliteworkforceservice.com
+                </div>
+            </div>
+        </body>
+        </html>
+    `);
+}
+
+// 3. FETCH LIVE JOBS WITH APPLIES TRACKER ANALYTICS
+async function fetchJobs() {
     const container = document.getElementById('admin-table-container');
     container.innerHTML = '<p style="padding:15px;text-align:center;font-size:13px;">Loading live jobs...</p>';
     const { data, error } = await _supabase.from('job_vacancies').select('*').order('created_at', { ascending: false });
@@ -524,19 +573,20 @@
     if (error) { container.innerHTML = `<p style="padding:15px;color:red;font-size:13px;">Error: ${error.message}</p>`; return; }
     if (!data || data.length === 0) { container.innerHTML = '<p style="padding:15px;text-align:center;font-size:13px;">No live jobs published yet.</p>'; return; }
 
-    let html = `<table class="admin-table"><thead><tr><th>Date</th><th>Job Title</th><th>Category</th><th>Phone</th><th>Salary</th><th>Action</th></tr></thead><tbody>`;
+    let html = `<table class="admin-table"><thead><tr><th>Date</th><th>Job Title</th><th>Category</th><th>Phone</th><th>Applies</th><th>Action</th></tr></thead><tbody>`;
     data.forEach(i => {
       html += `<tr>
         <td><span class="admin-badge">${new Date(i.created_at).toLocaleDateString()}</span></td>
         <td><b>${i.title || 'N/A'}</b></td>
         <td><span class="admin-badge">${i.job_type === 'daily' ? '⚡ Daily Work' : '💼 Permanent'}</span></td>
         <td>${i.phone || 'N/A'}</td>
-        <td>${i.salary || 'N/A'}</td>
+        <td><b style="color:#2563eb;">${i.apply_count || 0} Applicants</b></td>
         <td><button class="admin-del-btn" onclick="deleteRecord('job_vacancies', ${i.id})"><i class="fa-solid fa-trash"></i></button></td>
       </tr>`;
     });
     container.innerHTML = html + '</tbody></table>';
-  }
+}
+
 
   // DELETE RECORD
   async function deleteRecord(table, id) {
