@@ -4537,9 +4537,29 @@ function renderJobCards(jobs) {
     const cleanPhone = (job.phone || '').replace(/[^0-9]/g, '');
     const waLink = cleanPhone ? `https://wa.me/${cleanPhone}?text=Hi,%20I%20am%20interested%20in%20job:%20${encodeURIComponent(job.title || '')}` : '#';
 
-    // Extract Location & Salary
-    const displayLocation = job.location || 'UAE';
-    const displaySalary = job.salary || (job.description && job.description.match(/(?:Pay\/Salary|AED|Dhs)\s*:?\s*([^\n]+)/i)?.[1]) || '';
+    // 1. CLEAN LOCATION EXTRACTION (ONLY EMIRATE NAME)
+    let cleanLocation = 'UAE';
+    const citiesList = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain', 'Al Ain'];
+    const locationSearchText = ((job.location || '') + ' ' + (job.description || '')).toLowerCase();
+    for (let city of citiesList) {
+      if (locationSearchText.includes(city.toLowerCase())) {
+        cleanLocation = city;
+        break;
+      }
+    }
+
+    // 2. CLEAN SALARY EXTRACTION (ONLY SHORT SALARY VALUE)
+    let rawSalary = (job.salary || '').split(/Duty:|Location:|Visa Required:|Facilities:|Requirement Summary:/i)[0].trim();
+    let cleanSalary = '';
+    if (rawSalary && rawSalary.length < 35 && !rawSalary.includes('Visa Required')) {
+      cleanSalary = rawSalary;
+    } else {
+      let salMatch = (job.description || '').match(/(?:💰 Pay\/Salary:|Pay\/Salary:|AED|Dhs)\s*:?\s*([\d,]{3,7}(?:\s*-\s*[\d,]{3,7})?\s*(?:AED|Dhs|per month|monthly|daily|per day)?)/i);
+      cleanSalary = salMatch ? salMatch[1].trim() : '';
+    }
+    if (cleanSalary && !cleanSalary.toLowerCase().includes('aed') && !cleanSalary.toLowerCase().includes('dhs') && /^\d/.test(cleanSalary)) {
+      cleanSalary = 'AED ' + cleanSalary;
+    }
 
     return `
       <div class="job-vacancy-card hover-card-effect" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
@@ -4560,14 +4580,14 @@ function renderJobCards(jobs) {
           <!-- TITLE -->
           <h4 style="font-weight: 800; color: #0f172a; font-size: 16px; margin: 0 0 10px 0;">${job.title || 'Manpower Requirement'}</h4>
           
-          <!-- SEPARATE HIGHLIGHTS: LOCATION & SALARY -->
+          <!-- CLEAN HIGHLIGHTS: LOCATION & SALARY ONLY -->
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 11px;">
             <span style="background: #f1f5f9; color: #0f172a; padding: 4px 10px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e2e8f0;">
-              <i class="fa-solid fa-location-dot" style="color: #ef4444;"></i> ${displayLocation}
+              <i class="fa-solid fa-location-dot" style="color: #ef4444;"></i> ${cleanLocation}
             </span>
-            ${displaySalary ? `
+            ${cleanSalary ? `
               <span style="background: #ecfdf5; color: #047857; padding: 4px 10px; border-radius: 6px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #a7f3d0;">
-                💵 ${displaySalary}
+                💵 ${cleanSalary}
               </span>
             ` : ''}
           </div>
@@ -4595,6 +4615,7 @@ function renderJobCards(jobs) {
     `;
   }).join('');
 }
+
 
 // TRACK APPLIES
 async function trackApplyClick(jobId) {
