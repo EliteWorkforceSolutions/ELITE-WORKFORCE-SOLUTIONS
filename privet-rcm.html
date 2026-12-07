@@ -349,11 +349,11 @@ ${rawText.trim()}`;
 
   // SAVE PARSED LEAD TO DATABASE & PUBLISH TO WEBSITE
   async function saveParsedLeadToDatabase() {
-    let company_name = document.getElementById('parsedCompany').value || 'Market Lead';
-    let phone = document.getElementById('parsedPhone').value || 'N/A';
-    let requirement_details = document.getElementById('parsedDetails').value;
-    let trade = document.getElementById('parsedTrade').value;
-    let job_type = document.getElementById('parsedJobType').value; // Reads 'daily' or 'permanent'
+    let company_name = document.getElementById('parsedCompany')?.value || 'Market Lead';
+    let phone = document.getElementById('parsedPhone')?.value || 'N/A';
+    let requirement_details = document.getElementById('parsedDetails')?.value;
+    let trade = document.getElementById('parsedTrade')?.value;
+    let job_type = document.getElementById('parsedJobType')?.value || 'permanent';
 
     if(!requirement_details) {
         showToast('Details enter karein pehle!', 'error');
@@ -362,13 +362,20 @@ ${rawText.trim()}`;
 
     let isDaily = (job_type === 'daily');
 
-    // 1. Save to job_vacancies table (For Main Website)
+    // Extract Location & Salary from Parsed Emoji Details
+    let locationMatch = requirement_details.match(/📍 Location:\s*([^\n]+)/i);
+    let salaryMatch = requirement_details.match(/💰 Pay\/Salary:\s*([^\n]+)/i);
+
+    let parsedLocation = locationMatch ? locationMatch[1].trim() : 'UAE';
+    let parsedSalary = salaryMatch ? salaryMatch[1].trim() : (isDaily ? 'Daily Wage' : 'Monthly Salary');
+
+    // 1. Save to job_vacancies table (For Main Website with Separate Location & Salary Columns)
     const { error: jobErr } = await _supabase.from('job_vacancies').insert([
         { 
           title: `${trade} - ${company_name}`, 
           description: requirement_details, 
-          location: 'UAE', 
-          salary: isDaily ? 'Daily Wage' : 'Monthly Salary', 
+          location: parsedLocation, 
+          salary: parsedSalary, 
           job_type: job_type, 
           phone: phone 
         }
@@ -376,17 +383,17 @@ ${rawText.trim()}`;
 
     // 2. Save to companies table (For CRM Dashboard)
     const { error } = await _supabase.from('companies').insert([
-        { company_name, phone, requirement_details: `[${trade}] ${requirement_details}`, contact_person: 'Auto-Scraper', email: 'lead@market.ae', location: 'Ajman/Sharjah' }
+        { company_name, phone, requirement_details: `[${trade}] ${requirement_details}`, contact_person: 'Auto-Scraper', email: 'lead@market.ae', location: parsedLocation }
     ]);
 
     if(error || jobErr) {
         showToast('Error saving: ' + (error?.message || jobErr?.message), 'error');
     } else {
-        showToast(`Success! Job published as ${isDaily ? 'Daily Work' : 'Permanent Job'}!`);
-        document.getElementById('rawLeadInput').value = '';
-        document.getElementById('parsedCompany').value = '';
-        document.getElementById('parsedPhone').value = '';
-        document.getElementById('parsedDetails').value = '';
+        showToast(`🚀 Success! Job published as ${isDaily ? 'Daily Work' : 'Permanent Job'}!`);
+        if(document.getElementById('rawLeadInput')) document.getElementById('rawLeadInput').value = '';
+        if(document.getElementById('parsedCompany')) document.getElementById('parsedCompany').value = '';
+        if(document.getElementById('parsedPhone')) document.getElementById('parsedPhone').value = '';
+        if(document.getElementById('parsedDetails')) document.getElementById('parsedDetails').value = '';
         if(currentTab === 'companies') fetchCompanies();
         if(currentTab === 'job_vacancies') fetchJobs();
     }
