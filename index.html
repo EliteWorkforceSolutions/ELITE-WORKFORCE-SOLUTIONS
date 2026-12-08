@@ -4604,93 +4604,6 @@ function renderJobCards(jobs) {
 
     // 3. CLEAN SALARY EXTRACTION
     let rawSalary = (job.salary || '').split(/Duty:|Location:|Visa Required:|Facilities:|Requirement Summary:/i)[0].trim();
-function renderJobCards(jobs) {
-  const gridContainer = document.getElementById('dynamic-vacancies-grid');
-  if (!gridContainer) return;
-
-  if (!jobs || jobs.length === 0) {
-    gridContainer.innerHTML = `
-      <div style="grid-column: 1/-1; text-align: center; padding: 30px 16px; background: #ffffff; border-radius: 12px; border: 1px dashed #cbd5e1;">
-        <p style="color: #64748b; font-size: 13px; margin: 0;">No ${currentCategory === 'daily' ? '⚡ Daily Work' : '💼 Permanent Job'} matching your criteria.</p>
-      </div>`;
-    return;
-  }
-
-  gridContainer.innerHTML = jobs.map(job => {
-    const postDateObj = job.created_at ? new Date(job.created_at) : new Date();
-    const isNew = (new Date() - postDateObj) < (48 * 60 * 60 * 1000);
-    const postDate = postDateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-
-    const cleanPhone = (job.phone || '').replace(/[^0-9]/g, '');
-    const waLink = cleanPhone ? `https://wa.me/${cleanPhone}?text=Hi,%20I%20am%20interested%20in%20job:%20${encodeURIComponent(job.title || '')}` : '#';
-
-    // 1. CLEAN TRADE / REQUIREMENT EXTRACTION
-    let cleanRequirement = '';
-    if (job.title && job.title.includes('-')) {
-      cleanRequirement = job.title.split('-')[0].trim();
-    } else {
-      let tradeMatch = (job.description || '').match(/(?:📌 Trade:|Trade:)\s*:?\s*([^\n]+)/i);
-      cleanRequirement = tradeMatch ? tradeMatch[1].trim() : (job.title || 'General Requirement');
-    }
-
-    // 2. SPECIFIC & GRANULAR LOCATION EXTRACTION (NEAR AREA + EMIRATE)
-    let cleanLocation = '';
-    if (job.location && job.location.length < 35 && !job.location.toLowerCase().includes('http') && !job.location.toLowerCase().includes('location_new')) {
-      cleanLocation = job.location.trim();
-    }
-
-    if (!cleanLocation || cleanLocation === 'UAE') {
-      const descText = (job.description || '');
-      const locMatch = descText.match(/(?:📍 Location:|location_new|Location:)\s*:?\s*([A-Za-z0-9\s,-]{3,35})/i);
-      if (locMatch && locMatch[1]) {
-        cleanLocation = locMatch[1].replace(/(?:commitmentFull|Timeexperience|gender|qualification|salaryNew).*/gi, '').trim();
-      }
-
-      if (!cleanLocation || cleanLocation.length < 3 || cleanLocation === 'UAE') {
-        const fullText = ((job.location || '') + ' ' + descText).toLowerCase();
-        const areaMap = [
-          { keyword: 'ras al khor', name: 'Ras Al Khor, Dubai' },
-          { keyword: 'international city', name: 'International City, Dubai' },
-          { keyword: 'al quoz', name: 'Al Quoz, Dubai' },
-          { keyword: 'deira', name: 'Deira, Dubai' },
-          { keyword: 'bur dubai', name: 'Bur Dubai, Dubai' },
-          { keyword: 'jebel ali', name: 'Jebel Ali, Dubai' },
-          { keyword: 'dip', name: 'DIP, Dubai' },
-          { keyword: 'investment park', name: 'DIP, Dubai' },
-          { keyword: 'muhaisnah', name: 'Muhaisnah, Dubai' },
-          { keyword: 'sonapur', name: 'Sonapur, Dubai' },
-          { keyword: 'business bay', name: 'Business Bay, Dubai' },
-          { keyword: 'al nahda', name: 'Al Nahda, Dubai' },
-          { keyword: 'karama', name: 'Karama, Dubai' },
-          { keyword: 'satwa', name: 'Satwa, Dubai' },
-          { keyword: 'rigga', name: 'Al Rigga, Dubai' },
-          { keyword: 'abu hail', name: 'Abu Hail, Dubai' },
-          { keyword: 'mussafah', name: 'Mussafah, Abu Dhabi' },
-          { keyword: 'icad', name: 'ICAD, Abu Dhabi' },
-          { keyword: 'mafraq', name: 'Mafraq, Abu Dhabi' },
-          { keyword: 'sajaa', name: 'Sajaa, Sharjah' },
-          { keyword: 'jurf', name: 'Al Jurf, Ajman' },
-          { keyword: 'khorfakkan', name: 'Khorfakkan, Sharjah' }
-        ];
-
-        const matchedArea = areaMap.find(a => fullText.includes(a.keyword));
-        if (matchedArea) {
-          cleanLocation = matchedArea.name;
-        } else {
-          const citiesList = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain', 'Al Ain'];
-          for (let city of citiesList) {
-            if (fullText.includes(city.toLowerCase())) {
-              cleanLocation = city;
-              break;
-            }
-          }
-        }
-      }
-    }
-    if (!cleanLocation) cleanLocation = 'UAE';
-
-    // 3. CLEAN SALARY EXTRACTION
-    let rawSalary = (job.salary || '').split(/Duty:|Location:|Visa Required:|Facilities:|Requirement Summary:/i)[0].trim();
     let cleanSalary = '';
     if (rawSalary && rawSalary.length < 35 && !rawSalary.includes('Visa Required')) {
       cleanSalary = rawSalary;
@@ -4740,26 +4653,6 @@ function renderJobCards(jobs) {
           <p style="color: #475569; font-size: 12px; margin: 0 0 14px 0; line-height: 1.6; white-space: pre-line; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #f1f5f9;">${job.description || 'No description provided.'}</p>
         </div>
         
-        <!-- CARD FOOTER ACTIONS -->
-        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; margin-top: auto;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <span style="color: #2563eb; font-size: 11px; font-weight: 700;"><i class="fa-solid fa-user-check"></i> ${job.apply_count || 0} Applied</span>
-          </div>
-          
-          <div style="display:flex; gap:8px;">
-            <button onclick="openApplyModal(${job.id}, '${(job.title || '').replace(/'/g, "\\'")}')" style="flex:1; background:#2563eb; color:#fff; padding:8px; border-radius:8px; font-weight:bold; font-size:12px; border:0; cursor:pointer;">
-              <i class="fa-solid fa-paper-plane"></i> Quick Apply
-            </button>
-            <a href="${waLink}" onclick="trackApplyClick(${job.id})" target="_blank" style="flex:1; background:#16a34a; color:#ffffff; padding:8px; border-radius:8px; font-weight:bold; font-size:12px; text-decoration:none; text-align:center; display:inline-block;">
-              <i class="fa-brands fa-whatsapp"></i> WhatsApp
-            </a>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
         <!-- CARD FOOTER ACTIONS -->
         <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; margin-top: auto;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
