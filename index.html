@@ -2637,14 +2637,9 @@ textarea{min-height:115px;resize:vertical}
     }
   }
 
-  function goToMyProfile() {
+    function goToMyProfile() {
     closeProfileDropdown();
-    const profileDataRaw = localStorage.getItem('selected_profile_data');
-    if (profileDataRaw) {
-      window.location.href = 'worker-profile.html';
-    } else {
-      openAdvanceAuthModal('login');
-    }
+    window.location.href = 'my-profile.html';
   }
 
   function openTimesheetModal() { 
