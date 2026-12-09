@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile | Elite Workforce Solutions</title>
+  <link rel="icon" type="image/png" href="elite-workforce-favicon-42x42.png?v=5">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR -->
+  <header class="bg-[#061b3a] text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2 font-bold text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg transition">
+        <i class="fa-solid fa-arrow-left text-amber-400"></i> Home
+      </a>
+      <div class="flex items-center gap-2">
+        <img src="logo-48.png?v=3" alt="Logo" class="w-7 h-7 object-contain">
+        <span class="font-extrabold tracking-wider text-sm">MY PROFILE</span>
+      </div>
+      <button onclick="logoutProfile()" class="text-xs font-bold bg-red-500/20 text-red-300 hover:bg-red-500 hover:text-white px-3 py-2 rounded-lg transition">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6">
+
+    <!-- 1. LOADING STATE -->
+    <div id="loadingBox" class="text-center py-20">
+      <i class="fa-solid fa-spinner fa-spin text-3xl text-blue-600 mb-3"></i>
+      <p class="text-sm font-semibold text-slate-500">Checking your profile...</p>
+    </div>
+
+    <!-- 2. NOT LOGGED IN STATE -->
+    <div id="notLoggedInBox" class="hidden bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
+      <div class="text-4xl mb-3">🔒</div>
+      <h2 class="text-xl font-extrabold text-slate-800 mb-2">Please Login First</h2>
+      <p class="text-sm text-slate-500 mb-6">Apni profile dekhne ya banane ke liye pehle Home page par Gmail se login karein.</p>
+      <a href="index.html" class="inline-block bg-blue-700 text-white font-bold px-6 py-3 rounded-xl shadow hover:bg-blue-800 transition">
+        Go to Home & Login
+      </a>
+    </div>
+
+    <!-- 3. NO PROFILE FOUND STATE (CREATE NEW PROFILE OPTION) -->
+    <div id="noProfileBox" class="hidden bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
+      <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-2xl mx-auto mb-4">
+        <i class="fa-solid fa-id-card"></i>
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-800 mb-2">Abhi Aapki Profile Nahi Bani Hai</h2>
+      <p class="text-sm text-slate-500 mb-6">
+        Companies aur suppliers se direct job leads paane ke liye apni Azad Worker profile banayein.
+      </p>
+      <button onclick="openProfileForm(false)"
+        class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3.5 rounded-xl shadow-md transition text-sm inline-flex items-center justify-center gap-2">
+        <i class="fa-solid fa-plus-circle"></i> Create New Profile
+      </button>
+    </div>
+
+    <!-- 4. EXISTING PROFILE VIEW (READ-ONLY CARD + EDIT OPTION) -->
+    <div id="profileViewBox" class="hidden space-y-5">
+      <div class="bg-gradient-to-br from-[#061b3a] via-[#0b3d91] to-[#1255b3] text-white rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-5">
+          <span class="text-xs font-extrabold tracking-widest text-amber-400 uppercase">🇦🇪 Elite Workforce Profile</span>
+          <span class="text-[11px] font-extrabold bg-emerald-500 text-white px-2.5 py-0.5 rounded-full">
+            <i class="fa-solid fa-circle-check"></i> Verified
+          </span>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div id="viewAvatar" class="w-20 h-20 rounded-2xl bg-white/15 border-2 border-amber-400 flex items-center justify-center text-2xl font-extrabold overflow-hidden shrink-0">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h1 id="viewName" class="text-xl font-extrabold truncate">Worker Name</h1>
+            <p id="viewTrade" class="text-amber-300 font-bold text-sm mt-0.5">Skilled Worker</p>
+            <p id="viewEmail" class="text-xs text-slate-200 truncate mt-1">email@gmail.com</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mt-6 pt-4 border-t border-white/15 text-xs">
+          <div class="bg-white/10 p-3 rounded-xl">
+            <span class="text-slate-300 block mb-0.5">📍 Location / Emirate</span>
+            <strong id="viewLocation" class="text-sm font-extrabold">Dubai</strong>
+          </div>
+          <div class="bg-white/10 p-3 rounded-xl">
+            <span class="text-slate-300 block mb-0.5">📱 WhatsApp / Phone</span>
+            <strong id="viewPhone" class="text-sm font-extrabold">+971 --</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="flex gap-3">
+        <button onclick="openProfileForm(true)"
+          class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-extrabold py-3 rounded-xl shadow transition text-sm">
+          <i class="fa-solid fa-pen-to-square mr-1"></i> Edit Profile
+        </button>
+        <a href="index.html#job-vacancies"
+          class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow transition text-sm text-center">
+          <i class="fa-solid fa-briefcase mr-1"></i> View Jobs
+        </a>
+      </div>
+    </div>
+
+    <!-- 5. CREATE / EDIT PROFILE FORM BOX -->
+    <div id="profileFormBox" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="formHeading" class="text-lg font-extrabold text-slate-800">
+          <i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Create New Profile
+        </h2>
+        <button type="button" onclick="cancelForm()" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg bg-slate-100">
+          Cancel
+        </button>
+      </div>
+
+      <form id="myProfileForm" onsubmit="saveMyProfile(event)" class="space-y-4">
+        <input type="hidden" id="existingRecordId">
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Full Name *</label>
+          <input type="text" id="p_name" required placeholder="Your Full Name"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Registered Gmail</label>
+          <input type="email" id="p_email" readonly
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm font-semibold cursor-not-allowed">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">WhatsApp / Phone Number *</label>
+          <input type="tel" id="p_phone" required placeholder="+971 50 123 4567"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Trade / Skill *</label>
+            <select id="p_trade" required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-blue-600">
+              <option value="Electrician">Electrician</option>
+              <option value="Plumber">Plumber</option>
+              <option value="Mason">Mason</option>
+              <option value="Welder">Welder</option>
+              <option value="Fitter / Mechanical">Fitter / Mechanical</option>
+              <option value="HVAC Technician">HVAC Technician</option>
+              <option value="Helper / General Labour">Helper / General Labour</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Current Emirate *</label>
+            <select id="p_location" required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-blue-600">
+              <option value="Dubai">Dubai</option>
+              <option value="Abu Dhabi">Abu Dhabi</option>
+              <option value="Sharjah">Sharjah</option>
+              <option value="Ajman">Ajman</option>
+              <option value="Ras Al Khaimah">Ras Al Khaimah</option>
+              <option value="Fujairah">Fujairah</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Profile Photo (Optional)</label>
+          <input type="file" id="p_photo" accept="image/*"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50">
+        </div>
+
+        <button type="submit" id="saveProfileBtn"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow-md transition text-sm">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile
+        </button>
+      </form>
+    </div>
+
+  </main>
+
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://maakqzczkhkoimlmnvws.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_kiZxMM-2_11uQA_GQctlxw_DoEo_pu1';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let savedWorkerData = null;
+    let currentPhotoUrl = '';
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl shadow-lg text-white text-sm font-bold mb-2 ${isError ? 'bg-red-600' : 'bg-slate-900'}`;
+      el.innerText = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function compressImage(file, maxWidth = 800, maxHeight = 800, quality = 0.7) {
+      return new Promise((resolve) => {
+        if (!file || !file.type.startsWith('image/')) return resolve(file);
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = e => {
+          const img = new Image();
+          img.src = e.target.result;
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > h && w > maxWidth) { h *= maxWidth / w; w = maxWidth; }
+            else if (h > maxHeight) { w *= maxHeight / h; h = maxHeight; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.toBlob(blob => resolve(new File([blob], file.name, { type: 'image/jpeg' })), 'image/jpeg', quality);
+          };
+        };
+      });
+    }
+
+    async function initMyProfilePage() {
+      const { data: { session } } = await _supabase.auth.getSession();
+      document.getElementById('loadingBox').classList.add('hidden');
+
+      if (!session || !session.user) {
+        document.getElementById('notLoggedInBox').classList.remove('hidden');
+        return;
+      }
+
+      const user = session.user;
+      const defaultName = user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0];
+      const defaultAvatar = user.user_metadata?.avatar_url || user.user_metadata?.picture || '';
+
+      document.getElementById('p_email').value = user.email;
+      document.getElementById('p_name').value = defaultName;
+      if (defaultAvatar) currentPhotoUrl = defaultAvatar;
+
+      // Check Supabase for existing profile
+      const { data: worker } = await _supabase
+        .from('azad_workers')
+        .select('*')
+        .eq('email', user.email)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (worker) {
+        savedWorkerData = worker;
+        showExistingProfile(worker, defaultAvatar);
+      } else {
+        // Profile nahi bani hai -> "Create New Profile" option dikhayein
+        document.getElementById('noProfileBox').classList.remove('hidden');
+      }
+    }
+
+    function showExistingProfile(worker, fallbackAvatar) {
+      document.getElementById('noProfileBox').classList.add('hidden');
+      document.getElementById('profileFormBox').classList.add('hidden');
+      document.getElementById('profileViewBox').classList.remove('hidden');
+
+      document.getElementById('viewName').innerText = worker.full_name || 'Worker';
+      document.getElementById('viewTrade').innerText = worker.trade || 'Skilled Worker';
+      document.getElementById('viewEmail').innerText = worker.email || '';
+      document.getElementById('viewLocation').innerText = worker.location || 'UAE';
+      document.getElementById('viewPhone').innerText = worker.phone_number || 'Not added';
+
+      const photo = worker.file_uri || fallbackAvatar;
+      if (photo) {
+        currentPhotoUrl = photo;
+        document.getElementById('viewAvatar').innerHTML = `<img src="${photo}" class="w-full h-full object-cover">`;
+      }
+    }
+
+    function openProfileForm(isEdit) {
+      document.getElementById('noProfileBox').classList.add('hidden');
+      document.getElementById('profileViewBox').classList.add('hidden');
+      document.getElementById('profileFormBox').classList.remove('hidden');
+
+      if (isEdit && savedWorkerData) {
+        document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-user-pen text-blue-700 mr-1"></i> Edit My Profile';
+        document.getElementById('existingRecordId').value = savedWorkerData.id;
+        document.getElementById('p_name').value = savedWorkerData.full_name || '';
+        document.getElementById('p_phone').value = savedWorkerData.phone_number || '';
+        document.getElementById('p_trade').value = savedWorkerData.trade || 'Electrician';
+        document.getElementById('p_location').value = savedWorkerData.location || 'Dubai';
+      } else {
+        document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Create New Profile';
+        document.getElementById('existingRecordId').value = '';
+      }
+    }
+
+    function cancelForm() {
+      document.getElementById('profileFormBox').classList.add('hidden');
+      if (savedWorkerData) {
+        document.getElementById('profileViewBox').classList.remove('hidden');
+      } else {
+        document.getElementById('noProfileBox').classList.remove('hidden');
+      }
+    }
+
+    async function saveMyProfile(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveProfileBtn');
+      btn.disabled = true;
+      btn.innerText = 'Saving...';
+
+      try {
+        const recordId = document.getElementById('existingRecordId').value;
+        const fullName = document.getElementById('p_name').value.trim();
+        const email = document.getElementById('p_email').value.trim();
+        const phone = document.getElementById('p_phone').value.trim();
+        const trade = document.getElementById('p_trade').value;
+        const location = document.getElementById('p_location').value;
+        const rawPhoto = document.getElementById('p_photo').files[0];
+
+        let photoUrl = currentPhotoUrl;
+
+        if (rawPhoto) {
+          const compressed = await compressImage(rawPhoto);
+          const fileName = `worker_${Date.now()}_${compressed.name.replace(/\s+/g, '_')}`;
+          const { error: uploadErr } = await _supabase.storage.from('photos').upload(fileName, compressed);
+          if (uploadErr) throw uploadErr;
+          const { data: urlData } = _supabase.storage.from('photos').getPublicUrl(fileName);
+          photoUrl = urlData.publicUrl;
+        }
+
+        const payload = {
+          full_name: fullName,
+          email: email,
+          phone_number: phone,
+          trade: trade,
+          location: location,
+          expected_daily_rate: 0,
+          file_uri: photoUrl
+        };
+
+        if (recordId) {
+          const { error } = await _supabase.from('azad_workers').update(payload).eq('id', recordId);
+          if (error) throw error;
+          showToast('✅ Profile successfully update ho gayi!');
+        } else {
+          const { error } = await _supabase.from('azad_workers').insert([payload]);
+          if (error) throw error;
+          showToast('✅ Nayi profile ban gayi!');
+        }
+
+        setTimeout(() => location.reload(), 800);
+      } catch (err) {
+        showToast('Error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile';
+      }
+    }
+
+    async function logoutProfile() {
+      await _supabase.auth.signOut();
+      localStorage.removeItem('selected_profile_data');
+      localStorage.removeItem('selected_profile_type');
+      window.location.href = 'index.html';
+    }
+
+    window.addEventListener('DOMContentLoaded', initMyProfilePage);
+  </script>
+</body>
+</html>
