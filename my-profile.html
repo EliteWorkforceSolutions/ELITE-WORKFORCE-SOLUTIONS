@@ -5,25 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Profile | Elite Workforce Solutions</title>
   <link rel="icon" type="image/png" href="elite-workforce-favicon-42x42.png?v=5">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
-    body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
+    body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP NAVBAR -->
   <header class="bg-[#061b3a] text-white shadow-md sticky top-0 z-50">
-    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
-      <a href="index.html" class="flex items-center gap-2 font-bold text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg transition">
+    <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-1.5 font-bold text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg transition">
         <i class="fa-solid fa-arrow-left text-amber-400"></i> Home
       </a>
-      <div class="flex items-center gap-2">
-        <img src="logo-48.png?v=3" alt="Logo" class="w-7 h-7 object-contain">
-        <span class="font-extrabold tracking-wider text-sm">MY PROFILE</span>
+      <div class="flex items-center gap-1.5">
+        <img src="logo-48.png?v=3" alt="Logo" class="w-7 h-7 object-contain bg-white p-0.5 rounded">
+        <span class="font-extrabold tracking-wider text-xs uppercase text-amber-400">WORKER ID</span>
       </div>
       <button onclick="logoutProfile()" class="text-xs font-bold bg-red-500/20 text-red-300 hover:bg-red-500 hover:text-white px-3 py-2 rounded-lg transition">
         <i class="fa-solid fa-right-from-bracket"></i> Logout
@@ -32,155 +33,207 @@
   </header>
 
   <!-- MAIN CONTAINER -->
-  <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6">
+  <main class="flex-1 max-w-md w-full mx-auto px-4 py-5">
 
     <!-- 1. LOADING STATE -->
     <div id="loadingBox" class="text-center py-20">
       <i class="fa-solid fa-spinner fa-spin text-3xl text-blue-600 mb-3"></i>
-      <p class="text-sm font-semibold text-slate-500">Checking your profile...</p>
+      <p class="text-sm font-semibold text-slate-500">Verifying profile credentials...</p>
     </div>
 
     <!-- 2. NOT LOGGED IN STATE -->
     <div id="notLoggedInBox" class="hidden bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
       <div class="text-4xl mb-3">🔒</div>
-      <h2 class="text-xl font-extrabold text-slate-800 mb-2">Please Login First</h2>
-      <p class="text-sm text-slate-500 mb-6">Apni profile dekhne ya banane ke liye pehle Home page par Gmail se login karein.</p>
-      <a href="index.html" class="inline-block bg-blue-700 text-white font-bold px-6 py-3 rounded-xl shadow hover:bg-blue-800 transition">
+      <h2 class="text-lg font-extrabold text-slate-800 mb-2">Please Login First</h2>
+      <p class="text-xs text-slate-500 mb-6">Apni profile dekhne ya ID card download karne ke liye pehle Gmail se login karein.</p>
+      <a href="index.html" class="inline-block bg-[#0b3d91] text-white font-bold px-6 py-3 rounded-xl shadow hover:bg-blue-800 transition text-sm">
         Go to Home & Login
       </a>
     </div>
 
-    <!-- 3. NO PROFILE FOUND STATE (CREATE NEW PROFILE OPTION) -->
+    <!-- 3. NO PROFILE FOUND STATE -->
     <div id="noProfileBox" class="hidden bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
-      <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-2xl mx-auto mb-4">
+      <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-xl mx-auto mb-3">
         <i class="fa-solid fa-id-card"></i>
       </div>
-      <h2 class="text-xl font-extrabold text-slate-800 mb-2">Abhi Aapki Profile Nahi Bani Hai</h2>
-      <p class="text-sm text-slate-500 mb-6">
-        Companies aur suppliers se direct job leads paane ke liye apni Azad Worker profile banayein.
+      <h2 class="text-lg font-extrabold text-slate-800 mb-1">No Profile Found</h2>
+      <p class="text-xs text-slate-500 mb-5">
+        Apna digital official Worker ID Card paane ke liye apni profile details bharein.
       </p>
       <button onclick="openProfileForm(false)"
-        class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3.5 rounded-xl shadow-md transition text-sm inline-flex items-center justify-center gap-2">
-        <i class="fa-solid fa-plus-circle"></i> Create New Profile
+        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow transition text-xs inline-flex items-center justify-center gap-2">
+        <i class="fa-solid fa-plus-circle"></i> Create My Worker Profile
       </button>
     </div>
 
-    <!-- 4. EXISTING PROFILE VIEW (READ-ONLY CARD + EDIT OPTION) -->
-    <div id="profileViewBox" class="hidden space-y-5">
-      <div class="bg-gradient-to-br from-[#061b3a] via-[#0b3d91] to-[#1255b3] text-white rounded-2xl p-6 shadow-xl">
-        <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-5">
-          <span class="text-xs font-extrabold tracking-widest text-amber-400 uppercase">🇦🇪 Elite Workforce Profile</span>
-          <span class="text-[11px] font-extrabold bg-emerald-500 text-white px-2.5 py-0.5 rounded-full">
-            <i class="fa-solid fa-circle-check"></i> Verified
-          </span>
+    <!-- 4. OFFICIAL DOWNLOADABLE DIGITAL ID CARD -->
+    <div id="profileViewBox" class="hidden space-y-4">
+      
+      <!-- THE DOWNLOADABLE ID CARD -->
+      <div id="workerIDCard" class="bg-white rounded-2xl shadow-xl border border-slate-300 overflow-hidden w-full relative" style="max-width: 380px; margin: 0 auto;">
+        <!-- Card Header Banner -->
+        <div class="bg-[#061b3a] p-3 text-white border-b-2 border-amber-400">
+          <div class="flex items-center gap-2 justify-between">
+            <div class="flex items-center gap-2">
+              <img src="logo-48.png?v=3" alt="Logo" class="w-8 h-8 object-contain bg-white p-0.5 rounded shrink-0">
+              <div class="leading-tight">
+                <div class="text-[11px] font-black tracking-wider text-amber-400">ELITE WORKFORCE</div>
+                <div class="text-[7.5px] font-bold text-slate-200 tracking-widest uppercase">GLOBAL WORKFORCE • STAFFING</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-[7px] font-extrabold bg-amber-400 text-slate-900 px-1.5 py-0.5 rounded tracking-wide uppercase">OFFICIAL ID</span>
+              <div class="text-[8px] text-slate-300 font-semibold mt-0.5" id="cardRegNo">EWS-2026-0842</div>
+            </div>
+          </div>
         </div>
 
-        <div class="flex items-center gap-4">
-          <div id="viewAvatar" class="w-20 h-20 rounded-2xl bg-white/15 border-2 border-amber-400 flex items-center justify-center text-2xl font-extrabold overflow-hidden shrink-0">
-            <i class="fa-solid fa-user"></i>
+        <!-- Card Body -->
+        <div class="p-4 bg-slate-50 relative">
+          <!-- Verified Watermark Seal -->
+          <div class="absolute right-3 top-3 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full text-[9px] font-black tracking-wide flex items-center gap-1 shadow-sm">
+            <i class="fa-solid fa-circle-check"></i> VERIFIED
           </div>
-          <div class="min-w-0 flex-1">
-            <h1 id="viewName" class="text-xl font-extrabold truncate">Worker Name</h1>
-            <p id="viewTrade" class="text-amber-300 font-bold text-sm mt-0.5">Skilled Worker</p>
-            <p id="viewEmail" class="text-xs text-slate-200 truncate mt-1">email@gmail.com</p>
+
+          <!-- Photo & Key Details -->
+          <div class="flex gap-4 items-center">
+            <div id="viewAvatar" class="w-20 h-24 rounded-lg bg-slate-200 border border-slate-300 shadow-inner flex items-center justify-center text-2xl overflow-hidden shrink-0">
+              <i class="fa-solid fa-user text-slate-400"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Name</div>
+              <div id="viewName" class="text-base font-black text-[#061b3a] leading-tight truncate">Worker Name</div>
+              
+              <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Trade / Profession</div>
+              <div id="viewTrade" class="inline-block bg-amber-400/25 text-[#061b3a] font-extrabold text-[11px] px-2 py-0.5 rounded mt-0.5">Electrician</div>
+
+              <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Email</div>
+              <div id="viewEmail" class="text-[10px] text-slate-600 font-medium truncate">worker@gmail.com</div>
+            </div>
+          </div>
+
+          <!-- Extra Meta Fields -->
+          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-200/80">
+            <div class="bg-white p-2 rounded-lg border border-slate-200">
+              <span class="text-[8px] text-slate-400 font-bold uppercase block">🌍 City & Country</span>
+              <strong id="viewLocation" class="text-[11px] font-extrabold text-slate-800">Dubai, UAE</strong>
+            </div>
+            <div class="bg-white p-2 rounded-lg border border-slate-200">
+              <span class="text-[8px] text-slate-400 font-bold uppercase block">📞 WhatsApp / Phone</span>
+              <strong id="viewPhone" class="text-[11px] font-extrabold text-slate-800">+971 50 123 4567</strong>
+            </div>
+          </div>
+
+          <!-- Barcode & QR Code Section -->
+          <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-between">
+            <div>
+              <div class="font-mono text-[7px] text-slate-400 tracking-widest font-bold">VERIFICATION BARCODE</div>
+              <div class="text-xs font-mono tracking-widest font-black text-slate-700 mt-0.5">||||| | |||| ||| ||| ||| |</div>
+              <div class="text-[7px] text-slate-400 font-semibold mt-0.5">Issued: 2026 | Valid Globally</div>
+            </div>
+            <div class="text-right flex flex-col items-end">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=45x45&data=https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/my-profile.html" alt="QR Code" class="w-10 h-10 border p-0.5 bg-white rounded">
+              <span class="text-[6px] text-slate-400 font-bold mt-0.5">SCAN TO VERIFY</span>
+            </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 mt-6 pt-4 border-t border-white/15 text-xs">
-          <div class="bg-white/10 p-3 rounded-xl">
-            <span class="text-slate-300 block mb-0.5">📍 Location / Emirate</span>
-            <strong id="viewLocation" class="text-sm font-extrabold">Dubai</strong>
-          </div>
-          <div class="bg-white/10 p-3 rounded-xl">
-            <span class="text-slate-300 block mb-0.5">📱 WhatsApp / Phone</span>
-            <strong id="viewPhone" class="text-sm font-extrabold">+971 --</strong>
-          </div>
+        <!-- Footer strip -->
+        <div class="bg-[#061b3a] text-center py-1.5 text-[7px] text-slate-300 font-bold border-t border-amber-400">
+          ELITE WORKFORCE SOLUTIONS • eliteworkforceservice.com
         </div>
       </div>
 
-      <!-- ACTION BUTTONS -->
-      <div class="flex gap-3">
-        <button onclick="openProfileForm(true)"
-          class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-extrabold py-3 rounded-xl shadow transition text-sm">
-          <i class="fa-solid fa-pen-to-square mr-1"></i> Edit Profile
+      <!-- INTERACTIVE DOWNLOAD & ACTION BUTTONS -->
+      <div class="space-y-2 max-w-[380px] mx-auto pt-2">
+        <button onclick="downloadDigitalIDCard()"
+          class="w-full bg-amber-500 hover:bg-amber-600 text-[#061b3a] font-black py-3 rounded-xl shadow-md transition text-xs flex items-center justify-center gap-2">
+          <i class="fa-solid fa-download"></i> 📥 Download Real-Life ID Card (PNG)
         </button>
-        <a href="index.html#job-vacancies"
-          class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow transition text-sm text-center">
-          <i class="fa-solid fa-briefcase mr-1"></i> View Jobs
+
+        <div class="flex gap-2">
+          <button onclick="openProfileForm(true)"
+            class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-extrabold py-2.5 rounded-xl transition text-xs">
+            <i class="fa-solid fa-pen-to-square"></i> Edit Details
+          </button>
+          <button onclick="shareIDCardWhatsApp()"
+            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl transition text-xs">
+            <i class="fa-brands fa-whatsapp"></i> Share on WA
+          </button>
+        </div>
+        
+        <a href="index.html#job-vacancies" class="block w-full text-center bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition">
+          <i class="fa-solid fa-briefcase mr-1"></i> Browse Live Job Openings
         </a>
       </div>
     </div>
 
     <!-- 5. CREATE / EDIT PROFILE FORM BOX -->
-    <div id="profileFormBox" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+    <div id="profileFormBox" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-5 max-w-[380px] mx-auto">
       <div class="flex items-center justify-between mb-4">
-        <h2 id="formHeading" class="text-lg font-extrabold text-slate-800">
+        <h2 id="formHeading" class="text-sm font-extrabold text-slate-800">
           <i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Create New Profile
         </h2>
-        <button type="button" onclick="cancelForm()" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg bg-slate-100">
+        <button type="button" onclick="cancelForm()" class="text-[10px] font-bold text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded bg-slate-100">
           Cancel
         </button>
       </div>
 
-      <form id="myProfileForm" onsubmit="saveMyProfile(event)" class="space-y-4">
+      <form id="myProfileForm" onsubmit="saveMyProfile(event)" class="space-y-3.5">
         <input type="hidden" id="existingRecordId">
 
         <div>
-          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Full Name *</label>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Full Name *</label>
           <input type="text" id="p_name" required placeholder="Your Full Name"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-blue-600">
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Registered Gmail</label>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Registered Gmail</label>
           <input type="email" id="p_email" readonly
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm font-semibold cursor-not-allowed">
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-xs font-semibold cursor-not-allowed">
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">WhatsApp / Phone Number *</label>
-          <input type="tel" id="p_phone" required placeholder="+971 50 123 4567"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-blue-600">
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">WhatsApp / Phone (With Country Code) *</label>
+          <input type="tel" id="p_phone" required placeholder="e.g. +971 50 123 4567 or +91 98765 43210"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Trade / Skill *</label>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Trade / Profession *</label>
             <select id="p_trade" required
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-blue-600">
+              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:border-blue-600">
               <option value="Electrician">Electrician</option>
               <option value="Plumber">Plumber</option>
               <option value="Mason">Mason</option>
               <option value="Welder">Welder</option>
               <option value="Fitter / Mechanical">Fitter / Mechanical</option>
               <option value="HVAC Technician">HVAC Technician</option>
+              <option value="Driver">Driver</option>
+              <option value="Security Guard">Security Guard</option>
               <option value="Helper / General Labour">Helper / General Labour</option>
+              <option value="Office / Admin Staff">Office / Admin Staff</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Current Emirate *</label>
-            <select id="p_location" required
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-blue-600">
-              <option value="Dubai">Dubai</option>
-              <option value="Abu Dhabi">Abu Dhabi</option>
-              <option value="Sharjah">Sharjah</option>
-              <option value="Ajman">Ajman</option>
-              <option value="Ras Al Khaimah">Ras Al Khaimah</option>
-              <option value="Fujairah">Fujairah</option>
-            </select>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Current City & Country *</label>
+            <input type="text" id="p_location" required placeholder="e.g. Dubai, UAE / Mumbai, India / Riyadh, KSA"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Profile Photo (Optional)</label>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Profile Photo (Optional)</label>
           <input type="file" id="p_photo" accept="image/*"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50">
+            class="w-full px-2 py-1.5 rounded-xl border border-slate-300 text-[10px] bg-slate-50">
         </div>
 
         <button type="submit" id="saveProfileBtn"
-          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow-md transition text-sm">
-          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile
+          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl shadow transition text-xs">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile Details
         </button>
       </form>
     </div>
@@ -200,13 +253,13 @@
     function showToast(msg, isError = false) {
       const box = document.getElementById('toastBox');
       const el = document.createElement('div');
-      el.className = `px-4 py-3 rounded-xl shadow-lg text-white text-sm font-bold mb-2 ${isError ? 'bg-red-600' : 'bg-slate-900'}`;
+      el.className = `px-4 py-2.5 rounded-xl shadow-lg text-white text-xs font-bold mb-2 ${isError ? 'bg-red-600' : 'bg-slate-900'}`;
       el.innerText = msg;
       box.appendChild(el);
       setTimeout(() => el.remove(), 3500);
     }
 
-    function compressImage(file, maxWidth = 800, maxHeight = 800, quality = 0.7) {
+    function compressImage(file, maxWidth = 600, maxHeight = 600, quality = 0.7) {
       return new Promise((resolve) => {
         if (!file || !file.type.startsWith('image/')) return resolve(file);
         const reader = new FileReader();
@@ -244,7 +297,6 @@
       document.getElementById('p_name').value = defaultName;
       if (defaultAvatar) currentPhotoUrl = defaultAvatar;
 
-      // Check Supabase for existing profile
       const { data: worker } = await _supabase
         .from('azad_workers')
         .select('*')
@@ -257,7 +309,6 @@
         savedWorkerData = worker;
         showExistingProfile(worker, defaultAvatar);
       } else {
-        // Profile nahi bani hai -> "Create New Profile" option dikhayein
         document.getElementById('noProfileBox').classList.remove('hidden');
       }
     }
@@ -270,8 +321,9 @@
       document.getElementById('viewName').innerText = worker.full_name || 'Worker';
       document.getElementById('viewTrade').innerText = worker.trade || 'Skilled Worker';
       document.getElementById('viewEmail').innerText = worker.email || '';
-      document.getElementById('viewLocation').innerText = worker.location || 'UAE';
+      document.getElementById('viewLocation').innerText = worker.location || 'Global';
       document.getElementById('viewPhone').innerText = worker.phone_number || 'Not added';
+      document.getElementById('cardRegNo').innerText = `EWS-ID-${worker.id || '2026'}`;
 
       const photo = worker.file_uri || fallbackAvatar;
       if (photo) {
@@ -291,7 +343,7 @@
         document.getElementById('p_name').value = savedWorkerData.full_name || '';
         document.getElementById('p_phone').value = savedWorkerData.phone_number || '';
         document.getElementById('p_trade').value = savedWorkerData.trade || 'Electrician';
-        document.getElementById('p_location').value = savedWorkerData.location || 'Dubai';
+        document.getElementById('p_location').value = savedWorkerData.location || '';
       } else {
         document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Create New Profile';
         document.getElementById('existingRecordId').value = '';
@@ -319,7 +371,7 @@
         const email = document.getElementById('p_email').value.trim();
         const phone = document.getElementById('p_phone').value.trim();
         const trade = document.getElementById('p_trade').value;
-        const location = document.getElementById('p_location').value;
+        const location = document.getElementById('p_location').value.trim();
         const rawPhoto = document.getElementById('p_photo').files[0];
 
         let photoUrl = currentPhotoUrl;
@@ -346,20 +398,56 @@
         if (recordId) {
           const { error } = await _supabase.from('azad_workers').update(payload).eq('id', recordId);
           if (error) throw error;
-          showToast('✅ Profile successfully update ho gayi!');
+          showToast('✅ Profile update ho gayi!');
         } else {
           const { error } = await _supabase.from('azad_workers').insert([payload]);
           if (error) throw error;
-          showToast('✅ Nayi profile ban gayi!');
+          showToast('✅ Profile ban gayi!');
         }
 
-        setTimeout(() => location.reload(), 800);
+        setTimeout(() => window.location.reload(), 800);
       } catch (err) {
         showToast('Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile';
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile Details';
       }
+    }
+
+    function downloadDigitalIDCard() {
+      showToast('📥 Generating your official ID card...');
+      const card = document.getElementById('workerIDCard');
+
+      html2canvas(card, {
+        scale: 2.5,
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `Elite_Worker_ID_${(document.getElementById('viewName').innerText).replace(/\s+/g, '_')}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('✅ Digital ID Card saved to gallery!');
+      }).catch(err => {
+        showToast('Download error, try again.', true);
+      });
+    }
+
+    function shareIDCardWhatsApp() {
+      const name = document.getElementById('viewName').innerText;
+      const trade = document.getElementById('viewTrade').innerText;
+      const phone = document.getElementById('viewPhone').innerText;
+      const loc = document.getElementById('viewLocation').innerText;
+
+      const text = `*ELITE WORKFORCE SOLUTIONS — OFFICIAL WORKER ID*%0A` +
+                   `👤 *Name:* ${encodeURIComponent(name)}%0A` +
+                   `🛠️ *Profession:* ${encodeURIComponent(trade)}%0A` +
+                   `🌍 *Location:* ${encodeURIComponent(loc)}%0A` +
+                   `📞 *WhatsApp:* ${encodeURIComponent(phone)}%0A` +
+                   `✅ *Status:* VERIFIED WORKER%0A` +
+                   `🌐 *Verify online:* ${encodeURIComponent(window.location.href)}`;
+
+      window.open(`https://wa.me/?text=${text}`, '_blank');
     }
 
     async function logoutProfile() {
