@@ -16,6 +16,53 @@
     body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
     .mic-pulse { animation: pulse 1.2s infinite; background: #ef4444 !important; color: #fff !important; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    /* HERO SECTION MATCHING CTA BUTTON STYLES */
+    .ews-btn-gold {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #061b3a;
+      border: 1px solid #d97706;
+      box-shadow: 0 3px 8px rgba(245, 158, 11, 0.28);
+      transition: all 0.18s ease;
+    }
+    .ews-btn-gold:hover {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      transform: translateY(-1px);
+    }
+    .ews-btn-blue {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      color: #ffffff;
+      border: 1px solid #0369a1;
+      box-shadow: 0 3px 8px rgba(2, 132, 199, 0.28);
+      transition: all 0.18s ease;
+    }
+    .ews-btn-blue:hover {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      transform: translateY(-1px);
+    }
+    .ews-btn-navy {
+      background: linear-gradient(180deg, #0f3460 0%, #061b3a 100%);
+      color: #ffffff;
+      border: 1px solid #1e3a8a;
+      box-shadow: 0 3px 8px rgba(6, 27, 58, 0.28);
+      transition: all 0.18s ease;
+    }
+    .ews-btn-navy:hover {
+      background: linear-gradient(180deg, #16325c 0%, #0a2540 100%);
+      transform: translateY(-1px);
+    }
+    .ews-btn-green {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      border: 1px solid #047857;
+      box-shadow: 0 3px 8px rgba(5, 150, 105, 0.28);
+      transition: all 0.18s ease;
+    }
+    .ews-btn-green:hover {
+      background: linear-gradient(180deg, #059669 0%, #047857 100%);
+      transform: translateY(-1px);
+    }
+
     .cv-preview-viewport {
       width: 340px;
       height: 480px;
@@ -49,16 +96,16 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP NAVBAR -->
-  <header class="bg-[#061b3a] text-white shadow-md sticky top-0 z-50">
+  <header class="bg-[#061b3a] text-white shadow-md sticky top-0 z-50 border-b border-amber-400/30">
     <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
-      <a href="index.html" class="flex items-center gap-1.5 font-bold text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg transition">
+      <a href="index.html" class="flex items-center gap-1.5 font-extrabold text-xs bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2 rounded-lg transition">
         <i class="fa-solid fa-arrow-left text-amber-400"></i> Home
       </a>
       <div class="flex items-center gap-1.5">
         <img src="logo-48.png?v=3" alt="Logo" class="w-7 h-7 object-contain bg-white p-0.5 rounded">
         <span class="font-extrabold tracking-wider text-xs uppercase text-amber-400">PROFILE & CVs</span>
       </div>
-      <button onclick="logoutProfile()" class="text-xs font-bold bg-red-500/20 text-red-300 hover:bg-red-500 hover:text-white px-3 py-2 rounded-lg transition">
+      <button onclick="logoutProfile()" class="text-xs font-extrabold bg-red-500/20 border border-red-400/30 text-red-200 hover:bg-red-600 hover:text-white px-3 py-2 rounded-lg transition">
         <i class="fa-solid fa-right-from-bracket"></i> Logout
       </button>
     </div>
@@ -78,8 +125,8 @@
       <div class="text-4xl mb-3">🔒</div>
       <h2 class="text-lg font-extrabold text-slate-800 mb-2">Please Login First</h2>
       <p class="text-xs text-slate-500 mb-6">Sign in with your Google account on the Home page to view or download your ID Card and Resumes.</p>
-      <a href="index.html" class="inline-block bg-[#0b3d91] text-white font-bold px-6 py-3 rounded-xl shadow hover:bg-blue-800 transition text-sm">
-        Go to Home & Login
+      <a href="index.html" class="ews-btn-gold inline-flex items-center justify-center gap-2 font-extrabold px-6 py-3 rounded-lg text-xs">
+        <i class="fa-solid fa-right-to-bracket"></i> Go to Home & Login
       </a>
     </div>
 
@@ -93,8 +140,8 @@
         Create your Verified Digital ID Card and Two Professional Resumes in seconds using our <strong>1-Tap AI Form Assistant</strong>.
       </p>
       <button onclick="openProfileForm(false)"
-        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl shadow transition text-xs inline-flex items-center justify-center gap-2">
-        <i class="fa-solid fa-wand-magic-sparkles"></i> Create Profile & Resumes
+        class="ews-btn-gold w-full font-extrabold py-3 rounded-lg text-xs inline-flex items-center justify-center gap-2">
+        <i class="fa-solid fa-user-plus"></i> Create Profile & Resumes
       </button>
     </div>
 
@@ -102,7 +149,7 @@
     <div id="profileViewBox" class="hidden space-y-5">
       
       <!-- SECTION A: DIGITAL ID CARD WITH LIVE QR & VERIFIED TAGS -->
-      <div class="space-y-2.5 max-w-[380px] mx-auto">
+      <div class="space-y-3 max-w-[380px] mx-auto">
         <div id="workerIDCard" class="bg-white rounded-2xl shadow-xl border border-slate-300 overflow-hidden w-full relative">
           <div class="bg-[#061b3a] p-3 text-white border-b-2 border-amber-400">
             <div class="flex items-center gap-2 justify-between">
@@ -167,35 +214,31 @@
           </div>
         </div>
 
-        <!-- TOP ACTION BUTTONS -->
+        <!-- HERO-STYLE 3-BUTTON ACTION BAR -->
         <div class="grid grid-cols-3 gap-2">
           <button onclick="downloadDigitalIDCard()"
-            class="bg-amber-500 hover:bg-amber-600 text-[#061b3a] font-black py-2.5 px-2 rounded-xl shadow transition text-[11px] flex items-center justify-center gap-1">
+            class="ews-btn-gold font-extrabold py-2.5 px-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-id-card"></i> ID PNG
           </button>
           <button onclick="openProfileForm(true)"
-            class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold py-2.5 px-2 rounded-xl shadow transition text-[11px] flex items-center justify-center gap-1">
-            <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> Edit / AI
+            class="ews-btn-blue font-extrabold py-2.5 px-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-user-pen"></i> Edit / AI
           </button>
           <button onclick="shareFullProfileWhatsApp()"
-            class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-2 rounded-xl shadow transition text-[11px] flex items-center justify-center gap-1">
+            class="ews-btn-green font-extrabold py-2.5 px-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5">
             <i class="fa-brands fa-whatsapp"></i> Share CV
           </button>
         </div>
 
-        <!-- DIRECT JOB APPLY READY BANNER -->
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-cloud-check text-emerald-600 text-sm"></i>
-            <div>
-              <div class="text-[10.5px] font-extrabold text-emerald-900">Google Cloud Sync & 1-Click Apply</div>
-              <div class="text-[9px] text-emerald-700">Backed up on Google Drive & ready for instant job applications.</div>
-            </div>
-          </div>
-          <a href="index.html#job-vacancies" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0">
-            Apply Jobs →
-          </a>
-        </div>
+        <!-- HERO-STYLE FULL-WIDTH APPLY BUTTON BANNER -->
+        <a href="index.html#job-vacancies"
+          class="ews-btn-green w-full py-2.5 px-3.5 rounded-lg flex items-center justify-between text-xs font-extrabold">
+          <span class="flex items-center gap-2">
+            <i class="fa-solid fa-briefcase"></i>
+            <span>Apply Jobs Instantly (1-Click Sync)</span>
+          </span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </a>
       </div>
 
       <!-- SECTION B: LIVE RESUMES SHOWCASE (BOTH TEMPLATES) -->
@@ -205,11 +248,11 @@
             <h2 class="text-sm font-black text-slate-800">My Resumes (Live Preview)</h2>
             <p class="text-[10px] text-slate-500">All eligibility ticks & QR code reflected automatically</p>
           </div>
-          <span class="text-[10px] font-extrabold bg-blue-50 text-blue-700 px-2 py-1 rounded-lg">2 Formats</span>
+          <span class="text-[10px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded-lg">2 Formats</span>
         </div>
 
         <!-- OPTIONAL COMPANY LOGO CHECKBOX -->
-        <label class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer select-none">
+        <label class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg cursor-pointer select-none">
           <div class="flex items-center gap-2">
             <input type="checkbox" id="includePdfLogoCheck" onchange="refreshLiveResumes()" class="w-4 h-4 accent-[#0b3d91] rounded cursor-pointer">
             <span class="text-[11px] font-bold text-slate-700">Include Company Logo in PDF</span>
@@ -229,8 +272,8 @@
           </div>
 
           <button onclick="downloadPDFResume(1)"
-            class="w-full bg-[#16325c] hover:bg-[#0b3d91] text-white font-black py-2.5 rounded-xl shadow transition text-xs flex items-center justify-center gap-2">
-            <i class="fa-solid fa-file-pdf text-amber-300"></i> Download Resume 1 (PDF)
+            class="ews-btn-gold w-full font-extrabold py-2.5 rounded-lg text-xs flex items-center justify-center gap-2">
+            <i class="fa-solid fa-file-pdf"></i> Download Resume 1 (PDF)
           </button>
         </div>
 
@@ -248,8 +291,8 @@
           </div>
 
           <button onclick="downloadPDFResume(2)"
-            class="w-full bg-[#33363b] hover:bg-slate-900 text-white font-black py-2.5 rounded-xl shadow transition text-xs flex items-center justify-center gap-2">
-            <i class="fa-solid fa-file-pdf text-amber-300"></i> Download Resume 2 (PDF)
+            class="ews-btn-navy w-full font-extrabold py-2.5 rounded-lg text-xs flex items-center justify-center gap-2">
+            <i class="fa-solid fa-file-pdf text-amber-400"></i> Download Resume 2 (PDF)
           </button>
         </div>
       </div>
@@ -262,38 +305,38 @@
         <h2 id="formHeading" class="text-sm font-extrabold text-slate-800">
           <i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Edit Profile & Resumes
         </h2>
-        <button type="button" onclick="cancelForm()" class="text-[10px] font-bold text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded bg-slate-100">
+        <button type="button" onclick="cancelForm()" class="text-[10px] font-extrabold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-100">
           Cancel
         </button>
       </div>
 
       <!-- AI SMART HELPER BANNER -->
-      <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-3 mb-4">
+      <div class="bg-[#061b3a] text-white border border-amber-400/40 rounded-xl p-3 mb-4">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-extrabold text-[#0b3d91] flex items-center gap-1.5">
-            <i class="fa-solid fa-robot text-blue-600"></i> AI Smart CV Assistant
+          <span class="text-[11px] font-extrabold text-amber-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-robot"></i> AI Smart CV Assistant
           </span>
-          <span class="text-[9px] font-bold bg-blue-600 text-white px-1.5 py-0.5 rounded">1-Tap Auto Fill</span>
+          <span class="text-[9px] font-extrabold bg-emerald-500 text-white px-1.5 py-0.5 rounded">1-Tap Auto Fill</span>
         </div>
-        <p class="text-[10.5px] text-slate-600 leading-snug mb-2">
+        <p class="text-[10.5px] text-slate-200 leading-snug mb-2">
           Select your trade below to auto-fill summary, skills, and work duties across both resumes.
         </p>
 
         <div class="flex flex-wrap gap-1.5 mb-2.5">
-          <button type="button" onclick="applyAITradePreset('Electrician')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">⚡ Electrician</button>
-          <button type="button" onclick="applyAITradePreset('Plumber')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">🔧 Plumber</button>
-          <button type="button" onclick="applyAITradePreset('HVAC / AC Technician')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">❄️ AC / HVAC</button>
-          <button type="button" onclick="applyAITradePreset('Welder / Fabricator')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">🔥 Welder</button>
-          <button type="button" onclick="applyAITradePreset('Mason / Tiles Fixer')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">🧱 Mason</button>
-          <button type="button" onclick="applyAITradePreset('Helper / General Labour')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">👷 Helper</button>
-          <button type="button" onclick="applyAITradePreset('Driver')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">🚚 Driver</button>
-          <button type="button" onclick="applyAITradePreset('Security Guard')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">🛡️ Security</button>
-          <button type="button" onclick="applyAITradePreset('Document Controller')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">💻 Office / Doc</button>
+          <button type="button" onclick="applyAITradePreset('Electrician')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">⚡ Electrician</button>
+          <button type="button" onclick="applyAITradePreset('Plumber')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🔧 Plumber</button>
+          <button type="button" onclick="applyAITradePreset('HVAC / AC Technician')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">❄️ AC / HVAC</button>
+          <button type="button" onclick="applyAITradePreset('Welder / Fabricator')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🔥 Welder</button>
+          <button type="button" onclick="applyAITradePreset('Mason / Tiles Fixer')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🧱 Mason</button>
+          <button type="button" onclick="applyAITradePreset('Helper / General Labour')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">👷 Helper</button>
+          <button type="button" onclick="applyAITradePreset('Driver')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🚚 Driver</button>
+          <button type="button" onclick="applyAITradePreset('Security Guard')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🛡️ Security</button>
+          <button type="button" onclick="applyAITradePreset('Document Controller')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">💻 Office / Doc</button>
         </div>
 
         <button type="button" onclick="aiAutoGenerateFromInputs()"
-          class="w-full bg-[#0b3d91] hover:bg-blue-800 text-white font-extrabold py-2 rounded-lg text-[10.5px] shadow-sm transition flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> Auto-Fill CV From My Job Title
+          class="ews-btn-gold w-full font-extrabold py-2 rounded-lg text-[10.5px] flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Fill CV From My Job Title
         </button>
       </div>
 
@@ -305,9 +348,9 @@
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Full Name *</label>
           <div class="flex gap-1.5">
             <input type="text" id="p_name" required placeholder="e.g. Manjur Ansari"
-              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+              class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
             <button type="button" id="micNameBtn" onclick="startVoiceFill('p_name', 'micNameBtn')" title="Speak your name"
-              class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-300 text-xs">
+              class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-300 text-xs">
               <i class="fa-solid fa-microphone"></i>
             </button>
           </div>
@@ -316,22 +359,22 @@
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Registered Email</label>
           <input type="email" id="p_email" readonly
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-xs font-semibold cursor-not-allowed">
+            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 text-slate-500 text-xs font-semibold cursor-not-allowed">
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Phone / WhatsApp *</label>
             <input type="tel" id="p_phone" required placeholder="+971 50 123 4567"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
           </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">City & Country *</label>
             <div class="flex gap-1">
               <input type="text" id="p_location" required placeholder="Dubai, UAE"
-                class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+                class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
               <button type="button" id="micLocBtn" onclick="startVoiceFill('p_location', 'micLocBtn')" title="Speak your city"
-                class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-300 text-xs shrink-0">
+                class="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-300 text-xs shrink-0">
                 <i class="fa-solid fa-microphone"></i>
               </button>
             </div>
@@ -342,12 +385,12 @@
           <div>
             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Trade / Job Title *</label>
             <input type="text" id="p_trade" required placeholder="e.g. Electrician"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
           </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Total Experience</label>
             <input type="text" id="p_exp1_years" placeholder="e.g. 3+ Years"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
           </div>
         </div>
 
@@ -438,19 +481,19 @@
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">CV Header Tagline</label>
           <input type="text" id="p_headline" placeholder="e.g. ELECTRICIAN | INSTALLATION | MAINTENANCE"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
         </div>
 
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Professional Summary</label>
           <textarea id="p_summary" rows="3" placeholder="Click an AI trade button above to auto-fill your summary..."
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600"></textarea>
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600"></textarea>
         </div>
 
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Core Skills</label>
           <input type="text" id="p_skills" placeholder="Wiring, Maintenance, Safety Compliance..."
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
         </div>
 
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
@@ -478,26 +521,26 @@
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Education</label>
           <textarea id="p_education" rows="2" placeholder="e.g. Bachelor of Computer Applications (BCA)&#10;High School / Technical Diploma"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600"></textarea>
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600"></textarea>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Languages</label>
             <input type="text" id="p_languages" placeholder="English, Hindi, Urdu"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
           </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Availability</label>
             <input type="text" id="p_availability" placeholder="Immediate"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
           </div>
         </div>
 
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Extra Trade Certificates (Optional)</label>
           <input type="text" id="p_certs" placeholder="e.g. Safety Training / Technical Trade Certificate"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
         </div>
 
         <!-- SMART PHOTO STUDIO (SAVES DIRECTLY TO GOOGLE DRIVE) -->
@@ -533,8 +576,8 @@
         </div>
 
         <button type="submit" id="saveProfileBtn"
-          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow transition text-xs">
-          <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Save to Google Drive & Update CVs
+          class="ews-btn-green w-full font-extrabold py-3 rounded-lg text-xs flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Save to Google Drive & Update CVs
         </button>
       </form>
     </div>
@@ -1395,7 +1438,7 @@
       e.preventDefault();
       const btn = document.getElementById('saveProfileBtn');
       btn.disabled = true;
-      btn.innerText = 'Saving to Google Drive...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving to Google Drive...';
 
       try {
         if (!document.getElementById('p_summary').value.trim() && document.getElementById('p_trade').value.trim()) {
@@ -1498,7 +1541,7 @@
         showToast('Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Save to Google Drive & Update CVs';
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Save to Google Drive & Update CVs';
       }
     }
 
