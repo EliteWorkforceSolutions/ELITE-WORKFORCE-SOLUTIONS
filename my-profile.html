@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Profile & Resume | Elite Workforce Solutions</title>
+  <title>My Profile & Resumes | Elite Workforce Solutions</title>
   <link rel="icon" type="image/png" href="elite-workforce-favicon-42x42.png?v=5">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -12,9 +12,27 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
-    body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
+    body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
     .mic-pulse { animation: pulse 1.2s infinite; background: #ef4444 !important; color: #fff !important; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .cv-preview-viewport {
+      width: 340px;
+      height: 480px;
+      overflow: hidden;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      position: relative;
+    }
+    .cv-preview-scaler {
+      width: 794px;
+      min-height: 1122px;
+      transform: scale(0.428);
+      transform-origin: top left;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -27,7 +45,7 @@
       </a>
       <div class="flex items-center gap-1.5">
         <img src="logo-48.png?v=3" alt="Logo" class="w-7 h-7 object-contain bg-white p-0.5 rounded">
-        <span class="font-extrabold tracking-wider text-xs uppercase text-amber-400">PROFILE & CV</span>
+        <span class="font-extrabold tracking-wider text-xs uppercase text-amber-400">PROFILE & CVs</span>
       </div>
       <button onclick="logoutProfile()" class="text-xs font-bold bg-red-500/20 text-red-300 hover:bg-red-500 hover:text-white px-3 py-2 rounded-lg transition">
         <i class="fa-solid fa-right-from-bracket"></i> Logout
@@ -41,14 +59,14 @@
     <!-- 1. LOADING STATE -->
     <div id="loadingBox" class="text-center py-20">
       <i class="fa-solid fa-spinner fa-spin text-3xl text-blue-600 mb-3"></i>
-      <p class="text-sm font-semibold text-slate-500">Loading your profile & CV...</p>
+      <p class="text-sm font-semibold text-slate-500">Loading your profile & resumes...</p>
     </div>
 
     <!-- 2. NOT LOGGED IN STATE -->
     <div id="notLoggedInBox" class="hidden bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
       <div class="text-4xl mb-3">🔒</div>
       <h2 class="text-lg font-extrabold text-slate-800 mb-2">Please Login First</h2>
-      <p class="text-xs text-slate-500 mb-6">Sign in with your Google account on the Home page to view or download your ID Card and One-Page CV.</p>
+      <p class="text-xs text-slate-500 mb-6">Sign in with your Google account on the Home page to view or download your ID Card and Resumes.</p>
       <a href="index.html" class="inline-block bg-[#0b3d91] text-white font-bold px-6 py-3 rounded-xl shadow hover:bg-blue-800 transition text-sm">
         Go to Home & Login
       </a>
@@ -61,120 +79,161 @@
       </div>
       <h2 class="text-lg font-extrabold text-slate-800 mb-1">No Profile Found</h2>
       <p class="text-xs text-slate-500 mb-5">
-        Create your Digital ID Card and Professional One-Page CV in seconds using our <strong>1-Tap AI Form Assistant</strong>.
+        Create your Digital ID Card and Two Professional Resumes in seconds using our <strong>1-Tap AI Form Assistant</strong>.
       </p>
       <button onclick="openProfileForm(false)"
         class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl shadow transition text-xs inline-flex items-center justify-center gap-2">
-        <i class="fa-solid fa-wand-magic-sparkles"></i> Create Profile & One-Page CV
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Create Profile & Resumes
       </button>
     </div>
 
-    <!-- 4. OFFICIAL DIGITAL ID CARD & RESUME DOWNLOAD VIEW -->
-    <div id="profileViewBox" class="hidden space-y-4">
+    <!-- 4. PROFILE VIEW: ID CARD + BOTH LIVE RESUMES -->
+    <div id="profileViewBox" class="hidden space-y-5">
       
-      <!-- DIGITAL ID CARD PREVIEW -->
-      <div id="workerIDCard" class="bg-white rounded-2xl shadow-xl border border-slate-300 overflow-hidden w-full relative" style="max-width: 380px; margin: 0 auto;">
-        <div class="bg-[#061b3a] p-3 text-white border-b-2 border-amber-400">
-          <div class="flex items-center gap-2 justify-between">
-            <div class="flex items-center gap-2">
-              <img src="logo-48.png?v=3" alt="Logo" class="w-8 h-8 object-contain bg-white p-0.5 rounded shrink-0">
-              <div class="leading-tight">
-                <div class="text-[11px] font-black tracking-wider text-amber-400">ELITE WORKFORCE</div>
-                <div class="text-[7.5px] font-bold text-slate-200 tracking-widest uppercase">GLOBAL WORKFORCE • STAFFING</div>
+      <!-- SECTION A: DIGITAL ID CARD -->
+      <div class="space-y-2.5 max-w-[380px] mx-auto">
+        <div id="workerIDCard" class="bg-white rounded-2xl shadow-xl border border-slate-300 overflow-hidden w-full relative">
+          <div class="bg-[#061b3a] p-3 text-white border-b-2 border-amber-400">
+            <div class="flex items-center gap-2 justify-between">
+              <div class="flex items-center gap-2">
+                <img src="logo-48.png?v=3" alt="Logo" class="w-8 h-8 object-contain bg-white p-0.5 rounded shrink-0">
+                <div class="leading-tight">
+                  <div class="text-[11px] font-black tracking-wider text-amber-400">ELITE WORKFORCE</div>
+                  <div class="text-[7.5px] font-bold text-slate-200 tracking-widest uppercase">GLOBAL WORKFORCE • STAFFING</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="text-[7px] font-extrabold bg-amber-400 text-slate-900 px-1.5 py-0.5 rounded tracking-wide uppercase">MEMBER ID</span>
+                <div class="text-[8px] text-slate-300 font-semibold mt-0.5" id="cardRegNo">EWS-ID-2026</div>
               </div>
             </div>
-            <div class="text-right">
-              <span class="text-[7px] font-extrabold bg-amber-400 text-slate-900 px-1.5 py-0.5 rounded tracking-wide uppercase">MEMBER ID</span>
-              <div class="text-[8px] text-slate-300 font-semibold mt-0.5" id="cardRegNo">EWS-ID-2026</div>
+          </div>
+
+          <div class="p-4 bg-slate-50 relative">
+            <div class="flex gap-4 items-center">
+              <div id="viewAvatar" class="w-20 h-24 rounded-lg bg-slate-200 border border-slate-300 shadow-inner flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                <i class="fa-solid fa-user text-slate-400"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Name</div>
+                <div id="viewName" class="text-base font-black text-[#061b3a] leading-tight truncate">Worker Name</div>
+                
+                <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Role / Profession</div>
+                <div id="viewTrade" class="inline-block bg-amber-400/25 text-[#061b3a] font-extrabold text-[11px] px-2 py-0.5 rounded mt-0.5">Electrician</div>
+
+                <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Email</div>
+                <div id="viewEmail" class="text-[10px] text-slate-600 font-medium truncate">worker@gmail.com</div>
+              </div>
             </div>
+
+            <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-200/80">
+              <div class="bg-white p-2 rounded-lg border border-slate-200">
+                <span class="text-[8px] text-slate-400 font-bold uppercase block">🌍 City & Country</span>
+                <strong id="viewLocation" class="text-[11px] font-extrabold text-slate-800">Ajman, UAE</strong>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-slate-200">
+                <span class="text-[8px] text-slate-400 font-bold uppercase block">📞 WhatsApp / Phone</span>
+                <strong id="viewPhone" class="text-[11px] font-extrabold text-slate-800">+971 50 123 4567</strong>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-[9px] text-slate-500 font-semibold">
+              <span id="cardExpText">Experience: 3+ Years</span>
+              <span>Status: <strong class="text-emerald-700">Active</strong></span>
+            </div>
+          </div>
+
+          <div class="bg-[#061b3a] text-center py-1.5 text-[7px] text-slate-300 font-bold border-t border-amber-400">
+            ELITE WORKFORCE SOLUTIONS • eliteworkforceservice.com
           </div>
         </div>
 
-        <div class="p-4 bg-slate-50 relative">
-          <div class="flex gap-4 items-center">
-            <div id="viewAvatar" class="w-20 h-24 rounded-lg bg-slate-200 border border-slate-300 shadow-inner flex items-center justify-center text-2xl overflow-hidden shrink-0">
-              <i class="fa-solid fa-user text-slate-400"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Name</div>
-              <div id="viewName" class="text-base font-black text-[#061b3a] leading-tight truncate">Worker Name</div>
-              
-              <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Role / Profession</div>
-              <div id="viewTrade" class="inline-block bg-amber-400/25 text-[#061b3a] font-extrabold text-[11px] px-2 py-0.5 rounded mt-0.5">Electrician</div>
-
-              <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Email</div>
-              <div id="viewEmail" class="text-[10px] text-slate-600 font-medium truncate">worker@gmail.com</div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-200/80">
-            <div class="bg-white p-2 rounded-lg border border-slate-200">
-              <span class="text-[8px] text-slate-400 font-bold uppercase block">🌍 City & Country</span>
-              <strong id="viewLocation" class="text-[11px] font-extrabold text-slate-800">Ajman, UAE</strong>
-            </div>
-            <div class="bg-white p-2 rounded-lg border border-slate-200">
-              <span class="text-[8px] text-slate-400 font-bold uppercase block">📞 WhatsApp / Phone</span>
-              <strong id="viewPhone" class="text-[11px] font-extrabold text-slate-800">+971 50 123 4567</strong>
-            </div>
-          </div>
-
-          <div class="mt-3 pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-[9px] text-slate-500 font-semibold">
-            <span id="cardExpText">Experience: 3+ Years</span>
-            <span>Status: <strong class="text-emerald-700">Active</strong></span>
-          </div>
-        </div>
-
-        <div class="bg-[#061b3a] text-center py-1.5 text-[7px] text-slate-300 font-bold border-t border-amber-400">
-          ELITE WORKFORCE SOLUTIONS • eliteworkforceservice.com
-        </div>
-      </div>
-
-      <!-- INTERACTIVE DOWNLOAD & ACTION BUTTONS -->
-      <div class="space-y-2.5 max-w-[380px] mx-auto pt-1">
-        
-        <!-- OPTIONAL COMPANY LOGO TOGGLE FOR PDF RESUME -->
-        <label class="flex items-center justify-between bg-white border border-slate-200 px-3.5 py-2.5 rounded-xl shadow-sm cursor-pointer select-none">
-          <div class="flex items-center gap-2">
-            <input type="checkbox" id="includePdfLogoCheck" class="w-4 h-4 accent-[#0b3d91] rounded cursor-pointer">
-            <span class="text-xs font-bold text-slate-700">Include Company Logo in PDF CV</span>
-          </div>
-          <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Optional</span>
-        </label>
-
-        <div class="grid grid-cols-2 gap-2">
+        <!-- TOP ACTION BUTTONS -->
+        <div class="grid grid-cols-3 gap-2">
           <button onclick="downloadDigitalIDCard()"
-            class="bg-amber-500 hover:bg-amber-600 text-[#061b3a] font-black py-3 px-2 rounded-xl shadow-md transition text-[11px] flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-id-card"></i> Download ID (PNG)
+            class="bg-amber-500 hover:bg-amber-600 text-[#061b3a] font-black py-2.5 px-2 rounded-xl shadow transition text-[11px] flex items-center justify-center gap-1">
+            <i class="fa-solid fa-id-card"></i> ID PNG
           </button>
-
-          <button onclick="downloadPDFResume()"
-            class="bg-[#153054] hover:bg-[#0b3d91] text-white font-black py-3 px-2 rounded-xl shadow-md transition text-[11px] flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-file-pdf text-amber-300"></i> One-Page CV (PDF)
-          </button>
-        </div>
-
-        <div class="flex gap-2">
           <button onclick="openProfileForm(true)"
-            class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-extrabold py-2.5 rounded-xl transition text-xs">
-            <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> Edit / AI CV Helper
+            class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold py-2.5 px-2 rounded-xl shadow transition text-[11px] flex items-center justify-center gap-1">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> Edit / AI
           </button>
           <button onclick="shareIDCardWhatsApp()"
-            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl transition text-xs">
-            <i class="fa-brands fa-whatsapp"></i> Share on WA
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-2 rounded-xl shadow transition text-[11px] flex items-center justify-center gap-1">
+            <i class="fa-brands fa-whatsapp"></i> Share
           </button>
         </div>
-        
-        <a href="index.html#job-vacancies" class="block w-full text-center bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition">
-          <i class="fa-solid fa-briefcase mr-1"></i> Browse Live Job Openings
+      </div>
+
+      <!-- SECTION B: LIVE RESUMES SHOWCASE (BOTH TEMPLATES) -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 max-w-[380px] mx-auto space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+          <div>
+            <h2 class="text-sm font-black text-slate-800">My Resumes (Live Preview)</h2>
+            <p class="text-[10px] text-slate-500">Choose & download any format in PDF</p>
+          </div>
+          <span class="text-[10px] font-extrabold bg-blue-50 text-blue-700 px-2 py-1 rounded-lg">2 Templates</span>
+        </div>
+
+        <!-- OPTIONAL COMPANY LOGO CHECKBOX -->
+        <label class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer select-none">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="includePdfLogoCheck" onchange="refreshLiveResumes()" class="w-4 h-4 accent-[#0b3d91] rounded cursor-pointer">
+            <span class="text-[11px] font-bold text-slate-700">Include Company Logo in PDF</span>
+          </div>
+          <span class="text-[9px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">Optional</span>
+        </label>
+
+        <!-- RESUME 1: EXECUTIVE CORPORATE ONE-PAGE CV -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-[#16325c]">1. Executive Corporate CV</span>
+            <span class="text-[10px] font-semibold text-slate-400">Classic Layout</span>
+          </div>
+
+          <div class="cv-preview-viewport">
+            <div id="livePreview1" class="cv-preview-scaler"></div>
+          </div>
+
+          <button onclick="downloadPDFResume(1)"
+            class="w-full bg-[#16325c] hover:bg-[#0b3d91] text-white font-black py-2.5 rounded-xl shadow transition text-xs flex items-center justify-center gap-2">
+            <i class="fa-solid fa-file-pdf text-amber-300"></i> Download Resume 1 (PDF)
+          </button>
+        </div>
+
+        <hr class="border-slate-200">
+
+        <!-- RESUME 2: MODERN TWO-COLUMN PHOTO SIDEBAR CV -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-[#33363b]">2. Modern Photo Sidebar CV</span>
+            <span class="text-[10px] font-semibold text-slate-400">Two-Column</span>
+          </div>
+
+          <div class="cv-preview-viewport">
+            <div id="livePreview2" class="cv-preview-scaler"></div>
+          </div>
+
+          <button onclick="downloadPDFResume(2)"
+            class="w-full bg-[#33363b] hover:bg-slate-900 text-white font-black py-2.5 rounded-xl shadow transition text-xs flex items-center justify-center gap-2">
+            <i class="fa-solid fa-file-pdf text-amber-300"></i> Download Resume 2 (PDF)
+          </button>
+        </div>
+      </div>
+
+      <div class="max-w-[380px] mx-auto">
+        <a href="index.html#job-vacancies" class="block w-full text-center bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
+          <i class="fa-solid fa-briefcase mr-1 text-blue-700"></i> Browse Live Job Openings
         </a>
       </div>
+
     </div>
 
     <!-- 5. CREATE / EDIT PROFILE & AI CV FORM BOX -->
     <div id="profileFormBox" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-5 max-w-[380px] mx-auto">
       <div class="flex items-center justify-between mb-3">
         <h2 id="formHeading" class="text-sm font-extrabold text-slate-800">
-          <i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Edit Profile & CV
+          <i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Edit Profile & Resumes
         </h2>
         <button type="button" onclick="cancelForm()" class="text-[10px] font-bold text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded bg-slate-100">
           Cancel
@@ -190,10 +249,9 @@
           <span class="text-[9px] font-bold bg-blue-600 text-white px-1.5 py-0.5 rounded">1-Tap Auto Fill</span>
         </div>
         <p class="text-[10.5px] text-slate-600 leading-snug mb-2">
-          Select your trade below to automatically write your professional summary, core skills, and work experience.
+          Select your trade below to automatically write your professional summary, core skills, and work experience for both resumes.
         </p>
 
-        <!-- 1-TAP TRADE CHIPS -->
         <div class="flex flex-wrap gap-1.5 mb-2.5">
           <button type="button" onclick="applyAITradePreset('Electrician')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">⚡ Electrician</button>
           <button type="button" onclick="applyAITradePreset('Plumber')" class="text-[10px] font-bold bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 px-2 py-1 rounded-lg transition">🔧 Plumber</button>
@@ -215,7 +273,6 @@
       <form id="myProfileForm" onsubmit="saveMyProfile(event)" class="space-y-3">
         <input type="hidden" id="existingRecordId">
 
-        <!-- NAME WITH VOICE MIC -->
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Full Name *</label>
           <div class="flex gap-1.5">
@@ -286,8 +343,12 @@
 
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
           <div class="text-[10px] font-extrabold text-slate-700 uppercase">Work Experience 1 (Primary Role)</div>
-          <input type="text" id="p_exp1_role" placeholder="Job Role (e.g. Electrician)"
-            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="p_exp1_role" placeholder="Job Role (e.g. Electrician)"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+            <input type="text" id="p_exp1_period" placeholder="Period (e.g. 2023 - Present)"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+          </div>
           <textarea id="p_exp1_desc" rows="3" placeholder="Key duties (one per line)..."
             class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium bg-white"></textarea>
 
@@ -295,7 +356,7 @@
           <div class="grid grid-cols-2 gap-2">
             <input type="text" id="p_exp2_role" placeholder="Role (Optional)"
               class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
-            <input type="text" id="p_exp2_years" placeholder="Duration (e.g. 1 Year)"
+            <input type="text" id="p_exp2_years" placeholder="Period / Duration (e.g. 2021 - 2023)"
               class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
           </div>
           <textarea id="p_exp2_desc" rows="2" placeholder="Optional..."
@@ -304,14 +365,14 @@
 
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Education</label>
-          <textarea id="p_education" rows="2" placeholder="e.g. High School / ITI Technical Diploma"
+          <textarea id="p_education" rows="2" placeholder="e.g. Bachelor of Computer Applications (BCA)&#10;High School / Technical Diploma"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600"></textarea>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Languages</label>
-            <input type="text" id="p_languages" placeholder="Hindi, English, Urdu"
+            <input type="text" id="p_languages" placeholder="English, Hindi, Urdu"
               class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
           </div>
           <div>
@@ -328,134 +389,198 @@
         </div>
 
         <div>
-          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Profile Photo (For ID Card)</label>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Profile Photo (For ID Card & Resume 2)</label>
           <input type="file" id="p_photo" accept="image/*"
             class="w-full px-2 py-1.5 rounded-xl border border-slate-300 text-[10px] bg-slate-50">
         </div>
 
         <button type="submit" id="saveProfileBtn"
           class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow transition text-xs">
-          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile & CV
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile & Update Both Resumes
         </button>
       </form>
     </div>
 
   </main>
 
-  <!-- HIDDEN REAL CORPORATE ONE-PAGE CV TEMPLATE -->
+  <!-- HIDDEN MASTER A4 RESUME TEMPLATES FOR CRISP PDF EXPORT -->
   <div style="position: fixed; left: -9999px; top: 0;">
-    <div id="resumePdfTemplate" style="width: 794px; min-height: 1122px; background: #ffffff; color: #1e293b; font-family: 'Inter', Arial, sans-serif; padding: 38px 46px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
-      
+
+    <!-- MASTER TEMPLATE 1: EXECUTIVE CORPORATE ONE-PAGE CV -->
+    <div id="pdfMaster1" style="width: 794px; min-height: 1122px; background: #ffffff; color: #1e293b; font-family: 'Inter', Arial, sans-serif; padding: 38px 46px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
       <div>
-        <!-- OPTIONAL COMPANY LOGO HEADER -->
-        <div id="cvBrandTopBar" style="display: none; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0;">
+        <div class="cv-brand-top" style="display: none; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <img src="logo-48.png?v=3" crossorigin="anonymous" alt="Logo" style="width: 22px; height: 22px; object-fit: contain;">
             <span style="font-size: 10px; font-weight: 800; color: #153054; letter-spacing: 0.6px;">ELITE WORKFORCE SOLUTIONS</span>
           </div>
-          <span style="font-size: 9px; color: #64748b; font-weight: 600;" id="cvIdNo">Ref: EWS-2026</span>
+          <span style="font-size: 9px; color: #64748b; font-weight: 600;" class="cv1-ref">Ref: EWS-2026</span>
         </div>
 
-        <!-- EXECUTIVE DARK NAVY BANNER HEADER -->
         <div style="background: #16325c; color: #ffffff; padding: 22px 26px; margin-bottom: 22px;">
-          <h1 id="cvName" style="font-size: 26px; font-weight: 800; color: #ffffff; margin: 0 0 5px 0; text-transform: uppercase; letter-spacing: 0.6px;">WORKER NAME</h1>
-          <div id="cvSubtitle" style="font-size: 11.5px; font-weight: 700; color: #eab308; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;">
+          <h1 class="cv1-name" style="font-size: 26px; font-weight: 800; color: #ffffff; margin: 0 0 5px 0; text-transform: uppercase; letter-spacing: 0.6px;">WORKER NAME</h1>
+          <div class="cv1-subtitle" style="font-size: 11.5px; font-weight: 700; color: #eab308; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;">
             SKILLED PROFESSIONAL | OPERATIONS | SITE SUPPORT
           </div>
-          <div id="cvContactLine" style="font-size: 11px; color: #e2e8f0; font-weight: 400;">
+          <div class="cv1-contact" style="font-size: 11px; color: #e2e8f0; font-weight: 400;">
             Dubai, UAE &nbsp;|&nbsp; Phone: +971 50 000 0000 &nbsp;|&nbsp; Email: worker@gmail.com
           </div>
         </div>
 
-        <!-- PROFESSIONAL SUMMARY -->
         <div style="margin-bottom: 18px;">
-          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">
-            PROFESSIONAL SUMMARY
-          </h2>
-          <p id="cvSummary" style="font-size: 11px; color: #334155; line-height: 1.55; margin: 0;">
-            Organized and detail-oriented professional with hands-on experience in operations, safety compliance, and team coordination.
-          </p>
+          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">PROFESSIONAL SUMMARY</h2>
+          <p class="cv1-summary" style="font-size: 11px; color: #334155; line-height: 1.55; margin: 0;"></p>
         </div>
 
-        <!-- CORE SKILLS -->
         <div style="margin-bottom: 20px;">
-          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 8px 0;">
-            CORE SKILLS
-          </h2>
-          <div id="cvSkillsGrid" style="background: #f1f5f9; padding: 12px 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; font-size: 10.5px; color: #1e293b; font-weight: 500;">
-            <div>• Site Operations</div>
-            <div>• Safety Compliance</div>
-            <div>• Equipment Handling</div>
-            <div>• Team Coordination</div>
-          </div>
+          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 8px 0;">CORE SKILLS</h2>
+          <div class="cv1-skills" style="background: #f1f5f9; padding: 12px 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; font-size: 10.5px; color: #1e293b; font-weight: 500;"></div>
         </div>
 
-        <!-- WORK EXPERIENCE -->
         <div style="margin-bottom: 18px;">
-          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 10px 0;">
-            WORK EXPERIENCE
-          </h2>
-
+          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 10px 0;">WORK EXPERIENCE</h2>
           <div style="margin-bottom: 12px;">
-            <div style="font-size: 11.5px; font-weight: 800; color: #0f172a; margin-bottom: 5px;" id="cvExp1Header">
-              Skilled Technician | 3+ Years
-            </div>
-            <ul id="cvExp1Bullets" style="font-size: 10.8px; color: #334155; line-height: 1.55; margin: 0; padding-left: 16px;">
-              <li>Executed daily assignments and quality checks according to safety standards.</li>
-            </ul>
+            <div class="cv1-exp1-head" style="font-size: 11.5px; font-weight: 800; color: #0f172a; margin-bottom: 5px;"></div>
+            <ul class="cv1-exp1-list" style="font-size: 10.8px; color: #334155; line-height: 1.55; margin: 0; padding-left: 16px;"></ul>
           </div>
-
-          <div id="cvExp2Block" style="margin-bottom: 6px;">
-            <div style="font-size: 11.5px; font-weight: 800; color: #0f172a; margin-bottom: 5px;" id="cvExp2Header">
-              Assistant | 1 Year
-            </div>
-            <ul id="cvExp2Bullets" style="font-size: 10.8px; color: #334155; line-height: 1.55; margin: 0; padding-left: 16px;">
-              <li>Supported site supervisors and team members with daily tasks.</li>
-            </ul>
+          <div class="cv1-exp2-wrap" style="margin-bottom: 6px;">
+            <div class="cv1-exp2-head" style="font-size: 11.5px; font-weight: 800; color: #0f172a; margin-bottom: 5px;"></div>
+            <ul class="cv1-exp2-list" style="font-size: 10.8px; color: #334155; line-height: 1.55; margin: 0; padding-left: 16px;"></ul>
           </div>
         </div>
 
-        <!-- EDUCATION -->
         <div style="margin-bottom: 18px;">
-          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">
-            EDUCATION
-          </h2>
-          <div id="cvEducationList" style="font-size: 11px; color: #1e293b; line-height: 1.6;">
-            <div>High School / Technical Certificate</div>
-          </div>
+          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">EDUCATION</h2>
+          <div class="cv1-edu" style="font-size: 11px; color: #1e293b; line-height: 1.6;"></div>
         </div>
 
-        <!-- ADDITIONAL INFORMATION -->
         <div>
-          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">
-            ADDITIONAL INFORMATION
-          </h2>
+          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">ADDITIONAL INFORMATION</h2>
           <div style="font-size: 10.8px; color: #334155; line-height: 1.65;">
             <div>
-              <strong>Location:</strong> <span id="cvInfoLocation">Dubai, UAE</span> &nbsp;&nbsp;&nbsp;
-              <strong>Languages:</strong> <span id="cvInfoLanguages">Hindi, English</span>
+              <strong>Location:</strong> <span class="cv1-loc"></span> &nbsp;&nbsp;&nbsp;
+              <strong>Languages:</strong> <span class="cv1-lang"></span>
             </div>
             <div>
-              <span id="cvInfoCertWrap"><strong>Certifications:</strong> <span id="cvInfoCerts">Verified Trade Certificate</span> &nbsp;&nbsp;&nbsp;</span>
-              <strong>Availability:</strong> <span id="cvInfoAvail">Immediate</span>
+              <span class="cv1-cert-wrap"><strong>Certifications:</strong> <span class="cv1-cert"></span> &nbsp;&nbsp;&nbsp;</span>
+              <strong>Availability:</strong> <span class="cv1-avail"></span>
             </div>
-            <div style="margin-top: 8px; color: #475569;">
-              References available upon request.
-            </div>
+            <div style="margin-top: 8px; color: #475569;">References available upon request.</div>
           </div>
         </div>
       </div>
 
-      <!-- BOTTOM GOLD LINE FOOTER -->
       <div style="margin-top: 24px;">
         <div style="height: 2px; background: #d4af37; margin-bottom: 6px;"></div>
         <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #64748b; font-weight: 600; letter-spacing: 0.4px;">
-          <span id="cvBrandFooterText"></span>
+          <span class="cv-brand-foot"></span>
           <span>ONE-PAGE PROFESSIONAL CV</span>
         </div>
       </div>
-
     </div>
+
+    <!-- MASTER TEMPLATE 2: MODERN TWO-COLUMN PHOTO SIDEBAR CV -->
+    <div id="pdfMaster2" style="width: 794px; min-height: 1122px; background: #ffffff; color: #2b2d30; font-family: 'Inter', Arial, sans-serif; box-sizing: border-box; display: flex; flex-direction: column; position: relative;">
+      
+      <!-- TOP DARK CHARCOAL HEADER -->
+      <div style="background: #33363b; color: #ffffff; height: 175px; padding: 38px 46px 24px 295px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; position: relative;">
+        <div class="cv-brand-top" style="display: none; position: absolute; top: 14px; right: 24px; align-items: center; gap: 6px; background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 6px;">
+          <img src="logo-48.png?v=3" crossorigin="anonymous" alt="Logo" style="width: 16px; height: 16px; object-fit: contain; background: #fff; border-radius: 3px; padding: 1px;">
+          <span style="font-size: 8.5px; font-weight: 700; color: #fbbf24; letter-spacing: 0.5px;">ELITE WORKFORCE</span>
+        </div>
+
+        <h1 class="cv2-name" style="font-size: 34px; font-weight: 500; color: #ffffff; margin: 0 0 6px 0; letter-spacing: 0.3px; line-height: 1.15;">Worker Name</h1>
+        <div class="cv2-role" style="font-size: 16px; font-weight: 400; color: #e2e8f0; letter-spacing: 0.2px;">Skilled Professional</div>
+      </div>
+
+      <!-- TWO-COLUMN BODY -->
+      <div style="display: flex; flex: 1; position: relative;">
+        
+        <!-- CIRCULAR PROFILE PHOTO OVERLAPPING HEADER & SIDEBAR -->
+        <div class="cv2-photo" style="position: absolute; top: -135px; left: 48px; width: 156px; height: 156px; border-radius: 50%; background: #cbd5e1; border: 4px solid #ffffff; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 800; color: #33363b; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 10;">
+          👤
+        </div>
+
+        <!-- LEFT WARM BEIGE SIDEBAR -->
+        <div style="width: 255px; background: #e6dfd8; padding: 48px 26px 36px 34px; box-sizing: border-box; flex-shrink: 0;">
+          
+          <!-- Contact Details -->
+          <div style="margin-bottom: 28px;">
+            <h3 style="font-size: 15px; font-weight: 700; color: #2b2d30; margin: 0 0 14px 0;">Contact Details</h3>
+            
+            <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 11px;">
+              <span style="width: 20px; height: 20px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; margin-top: 1px;">✉</span>
+              <span class="cv2-email" style="font-size: 11px; color: #33363b; text-decoration: underline; word-break: break-all; line-height: 1.4;">worker@gmail.com</span>
+            </div>
+
+            <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 11px;">
+              <span style="width: 20px; height: 20px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; margin-top: 1px;">📞</span>
+              <span class="cv2-phone" style="font-size: 11px; color: #33363b; line-height: 1.4;">+971 50 000 0000</span>
+            </div>
+
+            <div style="display: flex; align-items: flex-start; gap: 10px;">
+              <span style="width: 20px; height: 20px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; margin-top: 1px;">📍</span>
+              <span class="cv2-loc" style="font-size: 11px; color: #33363b; line-height: 1.45;">Dubai, UAE</span>
+            </div>
+          </div>
+
+          <!-- Education -->
+          <div style="margin-bottom: 28px;">
+            <h3 style="font-size: 15px; font-weight: 700; color: #2b2d30; margin: 0 0 12px 0;">Education</h3>
+            <ul class="cv2-edu" style="font-size: 11.5px; color: #2b2d30; line-height: 1.55; margin: 0; padding-left: 16px;">
+              <li>High School / Technical Diploma</li>
+            </ul>
+          </div>
+
+          <!-- Skills -->
+          <div>
+            <h3 style="font-size: 15px; font-weight: 700; color: #2b2d30; margin: 0 0 12px 0;">Skills</h3>
+            <div class="cv2-skills" style="font-size: 11.5px; color: #33363b; line-height: 1.85;">
+              <div>Site Operations - Expert</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT WHITE MAIN CONTENT -->
+        <div style="flex: 1; padding: 34px 44px 36px 38px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <!-- Summary -->
+            <div style="margin-bottom: 26px;">
+              <h2 style="font-size: 16px; font-weight: 700; color: #2b2d30; border-bottom: 1.5px solid #33363b; padding-bottom: 5px; margin: 0 0 10px 0;">Summary</h2>
+              <p class="cv2-summary" style="font-size: 11.8px; color: #374151; line-height: 1.65; margin: 0;"></p>
+            </div>
+
+            <!-- Work Experience -->
+            <div style="margin-bottom: 26px;">
+              <h2 style="font-size: 16px; font-weight: 700; color: #2b2d30; border-bottom: 1.5px solid #33363b; padding-bottom: 5px; margin: 0 0 12px 0;">Work Experience</h2>
+
+              <div style="margin-bottom: 16px;">
+                <div class="cv2-exp1-role" style="font-size: 12.5px; font-weight: 700; color: #1f2937; margin-bottom: 2px;"></div>
+                <div class="cv2-exp1-period" style="font-size: 11px; color: #6b7280; margin-bottom: 7px;"></div>
+                <ul class="cv2-exp1-list" style="font-size: 11.5px; color: #374151; line-height: 1.6; margin: 0; padding-left: 18px;"></ul>
+              </div>
+
+              <div class="cv2-exp2-wrap">
+                <div class="cv2-exp2-role" style="font-size: 12.5px; font-weight: 700; color: #1f2937; margin-bottom: 2px;"></div>
+                <div class="cv2-exp2-period" style="font-size: 11px; color: #6b7280; margin-bottom: 7px;"></div>
+                <ul class="cv2-exp2-list" style="font-size: 11.5px; color: #374151; line-height: 1.6; margin: 0; padding-left: 18px;"></ul>
+              </div>
+            </div>
+
+            <!-- References -->
+            <div>
+              <h2 style="font-size: 16px; font-weight: 700; color: #2b2d30; border-bottom: 1.5px solid #33363b; padding-bottom: 5px; margin: 0 0 10px 0;">References</h2>
+              <p style="font-size: 11.8px; color: #374151; margin: 0;">References available upon request</p>
+            </div>
+          </div>
+
+          <div class="cv-brand-foot" style="font-size: 9px; color: #9ca3af; text-align: right; margin-top: 20px;"></div>
+        </div>
+
+      </div>
+    </div>
+
   </div>
 
   <div id="toastBox" class="fixed bottom-5 right-5 z-50"></div>
@@ -472,55 +597,55 @@
       'Electrician': {
         headline: 'ELECTRICIAN | INDUSTRIAL & COMMERCIAL WIRING | MAINTENANCE',
         summary: 'Hardworking and safety-focused Electrician with hands-on experience in residential, commercial, and industrial electrical installation, DB dressing, cable pulling, and fault troubleshooting. Skilled in reading electrical drawings and maintaining strict site safety standards.',
-        skills: 'Electrical Wiring & Conduiting, DB Dressing & Termination, Cable Pulling & Tray Work, Fault Finding & Troubleshooting, Power Tools Handling, Panel Maintenance, Site Safety & PPE, Teamwork & Reliability',
+        skills: 'Electrical Wiring, DB Dressing, Cable Pulling, Fault Troubleshooting, Power Tools, Panel Maintenance, Site Safety, Teamwork',
         bullets: 'Installed, tested, and maintained electrical wiring, lighting systems, sockets, and distribution boards.\nPerformed cable pulling, glanding, termination, and fault troubleshooting on project sites.\nFollowed all electrical safety procedures and coordinated with site engineers to finish work on time.'
       },
       'Plumber': {
         headline: 'PLUMBER | PIPE FITTING | SANITARY INSTALLATION & MAINTENANCE',
         summary: 'Skilled and reliable Plumber experienced in water supply piping, drainage systems, PPR/PVC/copper pipe installation, and sanitary fixture fitting. Committed to leak-free workmanship, blueprint reading, and workplace safety.',
-        skills: 'PPR & PVC Pipe Fitting, Drainage & Water Supply, Sanitary Ware Installation, Pressure Testing, Leak Detection & Repair, Blueprint Reading, Hand & Power Tools, Safety Compliance',
+        skills: 'PPR & PVC Piping, Drainage Systems, Sanitary Fitting, Pressure Testing, Leak Repair, Blueprint Reading, Power Tools, Safety Compliance',
         bullets: 'Installed and repaired water supply lines, drainage pipes, valves, and bathroom/kitchen sanitary fixtures.\nConducted pressure testing and inspections to ensure zero leakage and high quality.\nWorked closely with site supervisors to complete plumbing installations within project schedules.'
       },
       'HVAC / AC Technician': {
         headline: 'HVAC / AC TECHNICIAN | INSTALLATION | PREVENTIVE MAINTENANCE',
         summary: 'Dedicated HVAC & Air Conditioning Technician with practical experience in split, ducted, and central AC installation, gas charging, compressor troubleshooting, and preventive maintenance. Focused on cooling efficiency and customer satisfaction.',
-        skills: 'Split & Ducted AC Installation, Refrigerant Gas Charging, Compressor & Motor Repair, Preventive Maintenance, Copper Piping & Brazing, Ductwork Inspection, Fault Diagnosis, Safety Standards',
+        skills: 'Split & Ducted AC, Gas Charging, Compressor Repair, Preventive Maintenance, Copper Brazing, Ductwork Inspection, Fault Diagnosis, Safety Standards',
         bullets: 'Installed, serviced, and repaired split, package, and central air conditioning units.\nPerformed routine filter cleaning, gas pressure checks, coil servicing, and electrical fault diagnosis.\nEnsured safe handling of refrigerants and tools while maintaining clean work areas.'
       },
       'Welder / Fabricator': {
         headline: 'WELDER & FABRICATOR | ARC / MIG / TIG | STRUCTURAL & PIPE WORK',
         summary: 'Experienced and precision-oriented Welder skilled in structural steel fabrication, cutting, grinding, and ARC/MIG/TIG welding. Strong understanding of metal measurement, welding safety, and high-strength joint quality.',
-        skills: 'ARC / SMAW Welding, MIG & TIG Welding, Metal Cutting & Grinding, Structural Fabrication, Blueprint & Measurement, Welding Safety & PPE, Equipment Care, Quality Inspection',
+        skills: 'ARC / SMAW Welding, MIG & TIG Welding, Metal Cutting, Structural Fabrication, Blueprint Reading, Welding Safety, Equipment Care, Quality Inspection',
         bullets: 'Performed structural steel and pipe welding using ARC/MIG equipment according to project specifications.\nMeasured, cut, aligned, and ground metal components for accurate assembly.\nMaintained strict fire and welding safety practices using proper protective gear.'
       },
       'Mason / Tiles Fixer': {
         headline: 'MASON & TILES FIXER | BLOCK WORK | PLASTERING & FINISHING',
         summary: 'Skilled and hardworking Mason experienced in block laying, concrete work, wall plastering, and ceramic/porcelain floor and wall tiling. Known for neat alignment, accurate leveling, and timely project completion.',
-        skills: 'Block & Brick Laying, Wall Plastering, Floor & Wall Tiling, Concrete Mixing & Pouring, Surface Leveling & Alignment, Grouting & Finishing, Material Estimation, Site Safety',
+        skills: 'Block & Brick Laying, Wall Plastering, Floor & Wall Tiling, Concrete Mixing, Surface Leveling, Grouting & Finishing, Material Estimation, Site Safety',
         bullets: 'Executed block work, internal/external plastering, and ceramic/granite tile fixing with accurate leveling.\nPrepared mortar and concrete mixes in proper ratios for strong structural durability.\nMaintained clean, organized work zones and followed all construction site safety rules.'
       },
       'Helper / General Labour': {
         headline: 'GENERAL HELPER | SITE SUPPORT | MATERIAL HANDLING & LOGISTICS',
         summary: 'Physically fit, punctual, and hardworking General Helper with experience supporting construction, warehouse, and facility teams. Skilled in material loading/unloading, tool assistance, site cleaning, and following supervisor instructions safely.',
-        skills: 'Material Loading & Unloading, Technician & Site Assistance, Tool & Equipment Handling, Housekeeping & Site Cleaning, Packing & Shifting, Time Punctuality, Safety & PPE Compliance, Team Support',
+        skills: 'Material Handling, Site Assistance, Tool Handling, Site Cleaning, Packing & Shifting, Punctuality, Safety & PPE, Team Support',
         bullets: 'Assisted skilled technicians, masons, and engineers with tools, materials, and daily site preparation.\nHandled safe loading, unloading, and shifting of construction and warehouse materials.\nMaintained clean and hazard-free work areas while strictly following supervisor instructions.'
       },
       'Driver': {
         headline: 'PROFESSIONAL DRIVER | SAFE TRANSPORT | LOGISTICS & DELIVERY',
         summary: 'Responsible and punctual Driver with strong route knowledge, defensive driving habits, and experience in staff transport and material delivery. Committed to vehicle cleanliness, timely schedules, and traffic rule compliance.',
-        skills: 'Defensive & Safe Driving, GPS & Route Navigation, Timely Pickup & Delivery, Vehicle Daily Inspection, Traffic Rules Compliance, Logbook Maintenance, Customer Courtesy, Time Management',
+        skills: 'Safe Driving, GPS Navigation, Timely Delivery, Vehicle Inspection, Traffic Compliance, Logbook Keeping, Customer Courtesy, Time Management',
         bullets: 'Operated company vehicles safely for timely staff transportation and material deliveries.\nConducted daily vehicle checks (oil, tires, brakes, cleanliness) to ensure smooth operation.\nMaintained accurate trip logs and followed all local traffic and safety regulations.'
       },
       'Security Guard': {
         headline: 'SECURITY GUARD | ACCESS CONTROL | PATROLLING & CCTV MONITORING',
         summary: 'Alert, disciplined, and trustworthy Security Guard experienced in gate access control, visitor registration, regular site patrolling, and incident reporting. Dedicated to protecting company property, staff, and visitors.',
-        skills: 'Gate & Access Control, Visitor Log Management, Regular Site Patrolling, CCTV & Alarm Monitoring, Emergency Response, Incident Reporting, Discipline & Vigilance, Communication Skills',
+        skills: 'Access Control, Visitor Logs, Site Patrolling, CCTV Monitoring, Emergency Response, Incident Reporting, Vigilance, Communication',
         bullets: 'Monitored entry and exit gates, verified visitor IDs, and maintained accurate security logbooks.\nConducted regular foot patrols across premises to prevent unauthorized access or safety hazards.\nResponded calmly to emergencies and reported daily security updates to supervisors.'
       },
       'Document Controller': {
         headline: 'DOCUMENT CONTROLLER | ADMINISTRATION | DATA & RECORD MANAGEMENT',
         summary: 'Organized and detail-oriented Document Controller with strong experience in maintaining project files, tracking submissions, preparing Excel reports, and supporting office administration. Skilled in MS Office and accurate record keeping.',
-        skills: 'Document Control & Filing, MS Word, Excel & Outlook, Data Entry & Reporting, Tracking & Version Control, Office Administration, Team Coordination, Attention to Detail',
+        skills: 'Document Management, MS Word & Excel, Data Entry, Filing & Tracking, Office Admin, Report Preparation, Team Coordination, Attention to Detail',
         bullets: 'Maintained, organized, and updated project and office documents, records, and digital filing systems.\nSupported document distribution, tracking, retrieval, and accurate record keeping.\nPrepared daily/weekly reports and spreadsheets using MS Excel and coordinated with internal teams.'
       }
     };
@@ -533,6 +658,9 @@
       document.getElementById('p_trade').value = tradeName;
       document.getElementById('p_exp1_role').value = tradeName;
       document.getElementById('p_exp1_years').value = currentYears;
+      if (!document.getElementById('p_exp1_period').value.trim()) {
+        document.getElementById('p_exp1_period').value = '2023 - Present';
+      }
       document.getElementById('p_headline').value = preset.headline;
       document.getElementById('p_summary').value = preset.summary;
       document.getElementById('p_skills').value = preset.skills;
@@ -545,7 +673,7 @@
         document.getElementById('p_availability').value = 'Immediate';
       }
 
-      showToast(`AI auto-filled CV details for ${tradeName}`);
+      showToast(`AI auto-filled both resumes for ${tradeName}`);
     }
 
     function aiAutoGenerateFromInputs() {
@@ -570,11 +698,14 @@
 
       document.getElementById('p_exp1_role').value = rawTrade;
       document.getElementById('p_exp1_years').value = years;
+      if (!document.getElementById('p_exp1_period').value.trim()) {
+        document.getElementById('p_exp1_period').value = '2023 - Present';
+      }
       document.getElementById('p_headline').value = `${rawTrade.toUpperCase()} | OPERATIONS | QUALITY & SAFETY`;
       document.getElementById('p_summary').value =
         `Dedicated, punctual, and hardworking ${rawTrade} with ${years} of practical hands-on experience. Skilled in daily site operations, equipment handling, quality work, and following safety instructions to complete tasks on time.`;
       document.getElementById('p_skills').value =
-        `${rawTrade} Operations, Equipment & Tool Handling, Quality & Safety Compliance, Daily Site Reporting, Time Punctuality, Problem Solving, Supervisor Coordination, Teamwork & Reliability`;
+        `${rawTrade} Operations, Tool Handling, Safety Compliance, Daily Reporting, Punctuality, Problem Solving, Coordination, Teamwork`;
       document.getElementById('p_exp1_desc').value =
         `Executed daily ${rawTrade} duties and quality checks according to company and site standards.\nCoordinated with supervisors and team members to complete assigned tasks safely and on schedule.\nMaintained tools, materials, and clean working conditions across project locations.`;
 
@@ -585,7 +716,7 @@
         document.getElementById('p_availability').value = 'Immediate';
       }
 
-      showToast(`AI auto-filled CV details for ${rawTrade}`);
+      showToast(`AI auto-filled both resumes for ${rawTrade}`);
     }
 
     function startVoiceFill(inputId, btnId) {
@@ -719,6 +850,137 @@
         currentPhotoUrl = photo;
         document.getElementById('viewAvatar').innerHTML = `<img src="${photo}" crossorigin="anonymous" class="w-full h-full object-cover">`;
       }
+
+      populateBothResumes();
+    }
+
+    function populateBothResumes() {
+      const includeLogo = document.getElementById('includePdfLogoCheck').checked;
+      const name = document.getElementById('viewName').innerText;
+      const trade = document.getElementById('viewTrade').innerText;
+      const email = document.getElementById('viewEmail').innerText;
+      const loc = document.getElementById('viewLocation').innerText;
+      const phone = document.getElementById('viewPhone').innerText;
+      const regNo = document.getElementById('cardRegNo').innerText;
+      const extra = getExtraResumeMeta(email);
+
+      const summary = extra.summary ||
+        `Experienced ${trade} with practical hands-on expertise in daily operations, quality compliance, and team coordination. Proven track record of reliable work that meets project requirements.`;
+      const skillsRaw = extra.skills ||
+        `${trade} Operations, Equipment Handling, Safety Compliance, Record Keeping, Reporting, Team Coordination, Time Management, Problem Solving`;
+      const skillsArray = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+      const exp1Role = extra.exp1_role || trade;
+      const exp1Years = extra.exp1_years || '2+ Years';
+      const exp1Period = extra.exp1_period || '2023 - Present';
+      const exp1Desc = extra.exp1_desc ||
+        'Successfully managed daily operations and quality checks across project sites.\nDeveloped and implemented effective workflows to ensure timely task completion.\nMaintained tools, safety compliance, and clear communication with supervisors.';
+      const exp1BulletsHtml = exp1Desc.split('\n').map(l => l.trim()).filter(Boolean).map(line =>
+        `<li>${line.replace(/^[•\-]\s*/, '')}</li>`
+      ).join('');
+
+      const hasExp2 = extra.exp2_role && extra.exp2_role.trim() !== '';
+      const exp2BulletsHtml = hasExp2 ? (extra.exp2_desc || '').split('\n').map(l => l.trim()).filter(Boolean).map(line =>
+        `<li>${line.replace(/^[•\-]\s*/, '')}</li>`
+      ).join('') : '';
+
+      const eduRaw = extra.education || 'High School / Technical Diploma';
+      const eduLines = eduRaw.split('\n').map(l => l.trim()).filter(Boolean);
+
+      // Toggle Logo Elements in Masters Only
+      const m1 = document.getElementById('pdfMaster1');
+      const m2 = document.getElementById('pdfMaster2');
+
+      [m1, m2].forEach(master => {
+        master.querySelectorAll('.cv-brand-top').forEach(el => {
+          el.style.display = includeLogo ? 'flex' : 'none';
+        });
+        master.querySelectorAll('.cv-brand-foot').forEach(el => {
+          el.innerText = includeLogo ? 'VERIFIED VIA ELITE WORKFORCE SOLUTIONS' : '';
+        });
+      });
+
+      // --- POPULATE MASTER 1 (EXECUTIVE CORPORATE) ---
+      m1.querySelector('.cv1-ref').innerText = `Ref: ${regNo}`;
+      m1.querySelector('.cv1-name').innerText = name;
+      m1.querySelector('.cv1-subtitle').innerText = extra.headline || `${trade.toUpperCase()} | OPERATIONS | SITE SUPPORT`;
+      m1.querySelector('.cv1-contact').innerText = `${loc}  |  Phone: ${phone}  |  Email: ${email}`;
+      m1.querySelector('.cv1-summary').innerText = summary;
+      m1.querySelector('.cv1-skills').innerHTML = skillsArray.slice(0, 8).map(s => `<div>• ${s}</div>`).join('');
+      m1.querySelector('.cv1-exp1-head').innerText = `${exp1Role} | ${exp1Years}`;
+      m1.querySelector('.cv1-exp1-list').innerHTML = exp1BulletsHtml;
+
+      const m1Exp2Wrap = m1.querySelector('.cv1-exp2-wrap');
+      if (hasExp2) {
+        m1Exp2Wrap.style.display = 'block';
+        m1.querySelector('.cv1-exp2-head').innerText = `${extra.exp2_role}${extra.exp2_years ? ' | ' + extra.exp2_years : ''}`;
+        m1.querySelector('.cv1-exp2-list').innerHTML = exp2BulletsHtml;
+      } else {
+        m1Exp2Wrap.style.display = 'none';
+      }
+
+      m1.querySelector('.cv1-edu').innerHTML = eduLines.map(l => `<div>${l}</div>`).join('');
+      m1.querySelector('.cv1-loc').innerText = loc;
+      m1.querySelector('.cv1-lang').innerText = extra.languages || 'English, Hindi';
+      m1.querySelector('.cv1-avail').innerText = extra.availability || 'Immediate';
+
+      const certWrap = m1.querySelector('.cv1-cert-wrap');
+      if (extra.certs && extra.certs.trim() !== '') {
+        certWrap.style.display = 'inline';
+        m1.querySelector('.cv1-cert').innerText = extra.certs;
+      } else {
+        certWrap.style.display = 'none';
+      }
+
+      // --- POPULATE MASTER 2 (MODERN TWO-COLUMN PHOTO SIDEBAR) ---
+      m2.querySelector('.cv2-name').innerText = name;
+      m2.querySelector('.cv2-role').innerText = trade;
+      m2.querySelector('.cv2-email').innerText = email;
+      m2.querySelector('.cv2-phone').innerText = phone;
+      m2.querySelector('.cv2-loc').innerText = loc;
+      m2.querySelector('.cv2-summary').innerText = summary;
+
+      const photoBox2 = m2.querySelector('.cv2-photo');
+      if (currentPhotoUrl) {
+        photoBox2.innerHTML = `<img src="${currentPhotoUrl}" crossorigin="anonymous" style="width: 100%; height: 100%; object-fit: cover;">`;
+      } else {
+        photoBox2.innerText = name.charAt(0).toUpperCase();
+      }
+
+      m2.querySelector('.cv2-edu').innerHTML = eduLines.map(l => `<li style="margin-bottom: 6px;">${l}</li>`).join('');
+      m2.querySelector('.cv2-skills').innerHTML = skillsArray.slice(0, 7).map(s => `<div>${s} - Expert</div>`).join('');
+
+      m2.querySelector('.cv2-exp1-role').innerText = exp1Role;
+      m2.querySelector('.cv2-exp1-period').innerText = `${exp1Period} (${exp1Years})`;
+      m2.querySelector('.cv2-exp1-list').innerHTML = exp1BulletsHtml;
+
+      const m2Exp2Wrap = m2.querySelector('.cv2-exp2-wrap');
+      if (hasExp2) {
+        m2Exp2Wrap.style.display = 'block';
+        m2.querySelector('.cv2-exp2-role').innerText = extra.exp2_role;
+        m2.querySelector('.cv2-exp2-period').innerText = extra.exp2_years || '';
+        m2.querySelector('.cv2-exp2-list').innerHTML = exp2BulletsHtml;
+      } else {
+        m2Exp2Wrap.style.display = 'none';
+      }
+
+      // Clone Masters cleanly WITHOUT duplicate IDs for Live Previews
+      const preview1Container = document.getElementById('livePreview1');
+      const preview2Container = document.getElementById('livePreview2');
+      preview1Container.innerHTML = '';
+      preview2Container.innerHTML = '';
+
+      const clone1 = m1.cloneNode(true);
+      clone1.removeAttribute('id');
+      preview1Container.appendChild(clone1);
+
+      const clone2 = m2.cloneNode(true);
+      clone2.removeAttribute('id');
+      preview2Container.appendChild(clone2);
+    }
+
+    function refreshLiveResumes() {
+      populateBothResumes();
     }
 
     function openProfileForm(isEdit) {
@@ -730,7 +992,7 @@
         const extra = getExtraResumeMeta(savedWorkerData.email);
         const role = savedWorkerData.trade || 'Electrician';
 
-        document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-user-pen text-blue-700 mr-1"></i> Edit Profile & One-Page CV';
+        document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-user-pen text-blue-700 mr-1"></i> Edit Profile & Both Resumes';
         document.getElementById('existingRecordId').value = savedWorkerData.id;
         document.getElementById('p_name').value = savedWorkerData.full_name || '';
         document.getElementById('p_phone').value = savedWorkerData.phone_number || '';
@@ -742,6 +1004,7 @@
         document.getElementById('p_skills').value = extra.skills || '';
         document.getElementById('p_exp1_role').value = extra.exp1_role || role;
         document.getElementById('p_exp1_years').value = extra.exp1_years || '2+ Years';
+        document.getElementById('p_exp1_period').value = extra.exp1_period || '2023 - Present';
         document.getElementById('p_exp1_desc').value = extra.exp1_desc || '';
         document.getElementById('p_exp2_role').value = extra.exp2_role || '';
         document.getElementById('p_exp2_years').value = extra.exp2_years || '';
@@ -751,7 +1014,7 @@
         document.getElementById('p_availability').value = extra.availability || 'Immediate';
         document.getElementById('p_certs').value = extra.certs || '';
       } else {
-        document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Create Profile & CV';
+        document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Create Profile & Resumes';
         document.getElementById('existingRecordId').value = '';
       }
     }
@@ -790,6 +1053,7 @@
           skills: document.getElementById('p_skills').value.trim(),
           exp1_role: document.getElementById('p_exp1_role').value.trim() || trade,
           exp1_years: document.getElementById('p_exp1_years').value.trim() || '2+ Years',
+          exp1_period: document.getElementById('p_exp1_period').value.trim() || '2023 - Present',
           exp1_desc: document.getElementById('p_exp1_desc').value.trim(),
           exp2_role: document.getElementById('p_exp2_role').value.trim(),
           exp2_years: document.getElementById('p_exp2_years').value.trim(),
@@ -824,11 +1088,11 @@
         if (recordId) {
           const { error } = await _supabase.from('azad_workers').update(payload).eq('id', recordId);
           if (error) throw error;
-          showToast('Profile & CV updated!');
+          showToast('Profile & both resumes updated!');
         } else {
           const { error } = await _supabase.from('azad_workers').insert([payload]);
           if (error) throw error;
-          showToast('Profile & CV created!');
+          showToast('Profile & both resumes created!');
         }
 
         setTimeout(() => window.location.reload(), 800);
@@ -836,7 +1100,7 @@
         showToast('Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile & CV';
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile & Update Both Resumes';
       }
     }
 
@@ -859,93 +1123,24 @@
       });
     }
 
-    function downloadPDFResume() {
-      const includeLogo = document.getElementById('includePdfLogoCheck').checked;
-      showToast(includeLogo ? 'Generating Branded One-Page CV...' : 'Generating Clean One-Page CV...');
-
-      const topBrandBar = document.getElementById('cvBrandTopBar');
-      const footerBrandText = document.getElementById('cvBrandFooterText');
-
-      if (includeLogo) {
-        topBrandBar.style.display = 'flex';
-        footerBrandText.innerText = 'VERIFIED VIA ELITE WORKFORCE SOLUTIONS';
-      } else {
-        topBrandBar.style.display = 'none';
-        footerBrandText.innerText = '';
-      }
-
+    function downloadPDFResume(templateNum) {
+      populateBothResumes();
       const name = document.getElementById('viewName').innerText;
-      const trade = document.getElementById('viewTrade').innerText;
-      const email = document.getElementById('viewEmail').innerText;
-      const loc = document.getElementById('viewLocation').innerText;
-      const phone = document.getElementById('viewPhone').innerText;
-      const regNo = document.getElementById('cardRegNo').innerText;
-      const extra = getExtraResumeMeta(email);
+      const element = document.getElementById(templateNum === 2 ? 'pdfMaster2' : 'pdfMaster1');
+      const fileLabel = templateNum === 2 ? 'Modern_Sidebar_CV' : 'Executive_One_Page_CV';
 
-      document.getElementById('cvIdNo').innerText = `Ref: ${regNo}`;
-      document.getElementById('cvName').innerText = name;
-      document.getElementById('cvSubtitle').innerText = extra.headline || `${trade.toUpperCase()} | OPERATIONS | SITE SUPPORT`;
-      document.getElementById('cvContactLine').innerText = `${loc}  |  Phone: ${phone}  |  Email: ${email}`;
+      showToast(`Generating Resume ${templateNum} (PDF)...`);
 
-      document.getElementById('cvSummary').innerText = extra.summary ||
-        `Organized and detail-oriented ${trade} with practical experience in daily operations, safety compliance, and team coordination. Seeking an opportunity to contribute strong reliability and technical skills.`;
-
-      const skillsRaw = extra.skills ||
-        `${trade} Operations, Equipment & Tool Handling, Safety & Quality Compliance, Record Keeping, Reporting & Documentation, Team Coordination, Time Management, Attention to Detail`;
-      const skillsGrid = document.getElementById('cvSkillsGrid');
-      skillsGrid.innerHTML = skillsRaw.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8).map(skill =>
-        `<div>• ${skill}</div>`
-      ).join('');
-
-      const exp1Role = extra.exp1_role || trade;
-      const exp1Years = extra.exp1_years || '2+ Years';
-      const exp1Desc = extra.exp1_desc ||
-        'Executed daily assignments, maintenance, and quality checks according to company standards.\nCoordinated with supervisors and team members to ensure accurate and timely completion of work.\nMaintained records, tools, and safety compliance across work sites.';
-      document.getElementById('cvExp1Header').innerText = `${exp1Role} | ${exp1Years}`;
-      document.getElementById('cvExp1Bullets').innerHTML = exp1Desc.split('\n').map(l => l.trim()).filter(Boolean).map(line =>
-        `<li>${line.replace(/^[•\-]\s*/, '')}</li>`
-      ).join('');
-
-      const exp2Block = document.getElementById('cvExp2Block');
-      if (extra.exp2_role && extra.exp2_role.trim() !== '') {
-        exp2Block.style.display = 'block';
-        document.getElementById('cvExp2Header').innerText = `${extra.exp2_role}${extra.exp2_years ? ' | ' + extra.exp2_years : ''}`;
-        const exp2Lines = (extra.exp2_desc || '').split('\n').map(l => l.trim()).filter(Boolean);
-        document.getElementById('cvExp2Bullets').innerHTML = exp2Lines.map(line =>
-          `<li>${line.replace(/^[•\-]\s*/, '')}</li>`
-        ).join('');
-      } else {
-        exp2Block.style.display = 'none';
-      }
-
-      const eduRaw = extra.education || 'High School / Technical Certificate';
-      document.getElementById('cvEducationList').innerHTML = eduRaw.split('\n').map(l => l.trim()).filter(Boolean).map(line =>
-        `<div>${line}</div>`
-      ).join('');
-
-      document.getElementById('cvInfoLocation').innerText = loc;
-      document.getElementById('cvInfoLanguages').innerText = extra.languages || 'English, Hindi';
-      document.getElementById('cvInfoAvail').innerText = extra.availability || 'Immediate';
-
-      const certWrap = document.getElementById('cvInfoCertWrap');
-      if (extra.certs && extra.certs.trim() !== '') {
-        certWrap.style.display = 'inline';
-        document.getElementById('cvInfoCerts').innerText = extra.certs;
-      } else {
-        certWrap.style.display = 'none';
-      }
-
-      const element = document.getElementById('resumePdfTemplate');
       const opt = {
         margin: 0,
-        filename: `${name.replace(/\s+/g, '_')}_One_Page_CV.pdf`,
+        filename: `${name.replace(/\s+/g, '_')}_${fileLabel}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: 'px', format: [794, 1122], orientation: 'portrait' }
       };
 
       html2pdf().set(opt).from(element).save().then(() => {
-        showToast('One-Page CV downloaded!');
+        showToast(`Resume ${templateNum} PDF downloaded!`);
       }).catch(() => {
         showToast('PDF export error, please try again.', true);
       });
