@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Profile & Resumes | Elite Workforce Solutions</title>
+  <title>My Profile, Digital ID & Resumes | Elite Workforce Solutions</title>
   <link rel="icon" type="image/png" href="elite-workforce-favicon-42x42.png?v=5">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
     .mic-pulse { animation: pulse 1.2s infinite; background: #ef4444 !important; color: #fff !important; }
@@ -32,6 +33,16 @@
       transform: scale(0.428);
       transform-origin: top left;
       pointer-events: none;
+    }
+    .tick-card input:checked + .tick-box {
+      background-color: #0b3d91;
+      border-color: #0b3d91;
+      color: #ffffff;
+    }
+    .tick-card-green input:checked + .tick-box {
+      background-color: #059669;
+      border-color: #059669;
+      color: #ffffff;
     }
   </style>
 </head>
@@ -59,7 +70,7 @@
     <!-- 1. LOADING STATE -->
     <div id="loadingBox" class="text-center py-20">
       <i class="fa-solid fa-spinner fa-spin text-3xl text-blue-600 mb-3"></i>
-      <p class="text-sm font-semibold text-slate-500">Loading your profile & resumes...</p>
+      <p class="text-sm font-semibold text-slate-500">Syncing your profile & resumes...</p>
     </div>
 
     <!-- 2. NOT LOGGED IN STATE -->
@@ -79,7 +90,7 @@
       </div>
       <h2 class="text-lg font-extrabold text-slate-800 mb-1">No Profile Found</h2>
       <p class="text-xs text-slate-500 mb-5">
-        Create your Digital ID Card and Two Professional Resumes in seconds using our <strong>1-Tap AI Form Assistant</strong>.
+        Create your Verified Digital ID Card and Two Professional Resumes in seconds using our <strong>1-Tap AI Form Assistant</strong>.
       </p>
       <button onclick="openProfileForm(false)"
         class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl shadow transition text-xs inline-flex items-center justify-center gap-2">
@@ -90,7 +101,7 @@
     <!-- 4. PROFILE VIEW: ID CARD + BOTH LIVE RESUMES -->
     <div id="profileViewBox" class="hidden space-y-5">
       
-      <!-- SECTION A: DIGITAL ID CARD -->
+      <!-- SECTION A: DIGITAL ID CARD WITH LIVE QR & VERIFIED TAGS -->
       <div class="space-y-2.5 max-w-[380px] mx-auto">
         <div id="workerIDCard" class="bg-white rounded-2xl shadow-xl border border-slate-300 overflow-hidden w-full relative">
           <div class="bg-[#061b3a] p-3 text-white border-b-2 border-amber-400">
@@ -109,37 +120,45 @@
             </div>
           </div>
 
-          <div class="p-4 bg-slate-50 relative">
-            <div class="flex gap-4 items-center">
+          <div class="p-3.5 bg-slate-50 relative">
+            <div class="flex gap-3 items-center">
               <div id="viewAvatar" class="w-20 h-24 rounded-lg bg-slate-200 border border-slate-300 shadow-inner flex items-center justify-center text-2xl overflow-hidden shrink-0">
                 <i class="fa-solid fa-user text-slate-400"></i>
               </div>
               <div class="min-w-0 flex-1">
-                <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Name</div>
-                <div id="viewName" class="text-base font-black text-[#061b3a] leading-tight truncate">Worker Name</div>
+                <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Full Name</div>
+                <div id="viewName" class="text-sm font-black text-[#061b3a] leading-tight truncate">Worker Name</div>
                 
-                <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Role / Profession</div>
-                <div id="viewTrade" class="inline-block bg-amber-400/25 text-[#061b3a] font-extrabold text-[11px] px-2 py-0.5 rounded mt-0.5">Electrician</div>
+                <div class="text-[8.5px] text-slate-400 font-bold uppercase tracking-wider mt-1">Role / Trade</div>
+                <div id="viewTrade" class="inline-block bg-amber-400/25 text-[#061b3a] font-extrabold text-[10.5px] px-2 py-0.5 rounded mt-0.5">Electrician</div>
 
-                <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1.5">Email</div>
-                <div id="viewEmail" class="text-[10px] text-slate-600 font-medium truncate">worker@gmail.com</div>
+                <div class="text-[8.5px] text-slate-400 font-bold uppercase tracking-wider mt-1">Email</div>
+                <div id="viewEmail" class="text-[9.5px] text-slate-600 font-medium truncate">worker@gmail.com</div>
+              </div>
+              <!-- LIVE QR CODE -->
+              <div class="shrink-0 bg-white p-1.5 rounded-lg border border-slate-200 text-center">
+                <div id="cardQrBox" class="w-14 h-14 flex items-center justify-center"></div>
+                <span class="text-[6.5px] font-extrabold text-slate-500 uppercase tracking-tight block mt-0.5">Scan Verify</span>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-200/80">
+            <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-200/80">
               <div class="bg-white p-2 rounded-lg border border-slate-200">
-                <span class="text-[8px] text-slate-400 font-bold uppercase block">🌍 City & Country</span>
-                <strong id="viewLocation" class="text-[11px] font-extrabold text-slate-800">Ajman, UAE</strong>
+                <span class="text-[7.5px] text-slate-400 font-bold uppercase block">🌍 City & Country</span>
+                <strong id="viewLocation" class="text-[10.5px] font-extrabold text-slate-800">Dubai, UAE</strong>
               </div>
               <div class="bg-white p-2 rounded-lg border border-slate-200">
-                <span class="text-[8px] text-slate-400 font-bold uppercase block">📞 WhatsApp / Phone</span>
-                <strong id="viewPhone" class="text-[11px] font-extrabold text-slate-800">+971 50 123 4567</strong>
+                <span class="text-[7.5px] text-slate-400 font-bold uppercase block">📞 WhatsApp / Phone</span>
+                <strong id="viewPhone" class="text-[10.5px] font-extrabold text-slate-800">+971 50 123 4567</strong>
               </div>
             </div>
 
-            <div class="mt-3 pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-[9px] text-slate-500 font-semibold">
+            <!-- DOCUMENT & ELIGIBILITY CHIPS ON ID CARD -->
+            <div id="cardEligibilityChips" class="flex flex-wrap gap-1 mt-2.5"></div>
+
+            <div class="mt-2.5 pt-2 border-t border-slate-200/80 flex items-center justify-between text-[8.5px] text-slate-500 font-semibold">
               <span id="cardExpText">Experience: 3+ Years</span>
-              <span>Status: <strong class="text-emerald-700">Active</strong></span>
+              <span>Status: <strong class="text-emerald-700">● Active Verified</strong></span>
             </div>
           </div>
 
@@ -158,10 +177,24 @@
             class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold py-2.5 px-2 rounded-xl shadow transition text-[11px] flex items-center justify-center gap-1">
             <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> Edit / AI
           </button>
-          <button onclick="shareIDCardWhatsApp()"
+          <button onclick="shareFullProfileWhatsApp()"
             class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-2 rounded-xl shadow transition text-[11px] flex items-center justify-center gap-1">
-            <i class="fa-brands fa-whatsapp"></i> Share
+            <i class="fa-brands fa-whatsapp"></i> Share CV
           </button>
+        </div>
+
+        <!-- DIRECT JOB APPLY READY BANNER -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-cloud-check text-emerald-600 text-sm"></i>
+            <div>
+              <div class="text-[10.5px] font-extrabold text-emerald-900">Google Cloud Sync & 1-Click Apply</div>
+              <div class="text-[9px] text-emerald-700">Backed up on Google Drive & ready for instant job applications.</div>
+            </div>
+          </div>
+          <a href="index.html#job-vacancies" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0">
+            Apply Jobs →
+          </a>
         </div>
       </div>
 
@@ -170,9 +203,9 @@
         <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
           <div>
             <h2 class="text-sm font-black text-slate-800">My Resumes (Live Preview)</h2>
-            <p class="text-[10px] text-slate-500">Choose & download any format in PDF</p>
+            <p class="text-[10px] text-slate-500">All eligibility ticks & QR code reflected automatically</p>
           </div>
-          <span class="text-[10px] font-extrabold bg-blue-50 text-blue-700 px-2 py-1 rounded-lg">2 Templates</span>
+          <span class="text-[10px] font-extrabold bg-blue-50 text-blue-700 px-2 py-1 rounded-lg">2 Formats</span>
         </div>
 
         <!-- OPTIONAL COMPANY LOGO CHECKBOX -->
@@ -221,12 +254,6 @@
         </div>
       </div>
 
-      <div class="max-w-[380px] mx-auto">
-        <a href="index.html#job-vacancies" class="block w-full text-center bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
-          <i class="fa-solid fa-briefcase mr-1 text-blue-700"></i> Browse Live Job Openings
-        </a>
-      </div>
-
     </div>
 
     <!-- 5. CREATE / EDIT PROFILE & AI CV FORM BOX -->
@@ -249,7 +276,7 @@
           <span class="text-[9px] font-bold bg-blue-600 text-white px-1.5 py-0.5 rounded">1-Tap Auto Fill</span>
         </div>
         <p class="text-[10.5px] text-slate-600 leading-snug mb-2">
-          Select your trade below to automatically write your professional summary, core skills, and work experience for both resumes.
+          Select your trade below to auto-fill summary, skills, and work duties across both resumes.
         </p>
 
         <div class="flex flex-wrap gap-1.5 mb-2.5">
@@ -270,9 +297,10 @@
         </button>
       </div>
 
-      <form id="myProfileForm" onsubmit="saveMyProfile(event)" class="space-y-3">
+      <form id="myProfileForm" onsubmit="saveMyProfile(event)" class="space-y-3.5">
         <input type="hidden" id="existingRecordId">
 
+        <!-- BASIC DETAILS -->
         <div>
           <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Full Name *</label>
           <div class="flex gap-1.5">
@@ -323,20 +351,104 @@
           </div>
         </div>
 
+        <!-- 1-TAP TICK-OUT ELIGIBILITY & DOCUMENTS SECTION -->
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-black text-slate-800 uppercase tracking-wide">
+              <i class="fa-solid fa-clipboard-check text-amber-600 mr-1"></i> Quick Eligibility Tick-Out
+            </span>
+            <span class="text-[8.5px] font-bold text-amber-800 bg-amber-200/70 px-1.5 py-0.5 rounded">Shows on ID & CVs</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <label class="tick-card-green cursor-pointer select-none">
+              <input type="checkbox" id="tick_passport" class="hidden">
+              <div class="tick-box border border-slate-300 bg-white rounded-lg p-2 text-center transition">
+                <i class="fa-solid fa-passport text-xs block mb-0.5"></i>
+                <div class="text-[9.5px] font-extrabold leading-tight">Passport</div>
+                <div class="text-[8px] opacity-80">Valid</div>
+              </div>
+            </label>
+
+            <label class="tick-card-green cursor-pointer select-none">
+              <input type="checkbox" id="tick_emirates_id" class="hidden">
+              <div class="tick-box border border-slate-300 bg-white rounded-lg p-2 text-center transition">
+                <i class="fa-solid fa-address-card text-xs block mb-0.5"></i>
+                <div class="text-[9.5px] font-extrabold leading-tight">Emirates ID</div>
+                <div class="text-[8px] opacity-80">Available</div>
+              </div>
+            </label>
+
+            <label class="tick-card cursor-pointer select-none">
+              <input type="checkbox" id="tick_license" onchange="toggleLicenseCountryBox()" class="hidden">
+              <div class="tick-box border border-slate-300 bg-white rounded-lg p-2 text-center transition">
+                <i class="fa-solid fa-car text-xs block mb-0.5"></i>
+                <div class="text-[9.5px] font-extrabold leading-tight">Driving Lic.</div>
+                <div class="text-[8px] opacity-80">Yes / No</div>
+              </div>
+            </label>
+          </div>
+
+          <!-- CONDITIONAL DRIVING LICENSE COUNTRY & TYPE -->
+          <div id="licenseDetailsBox" class="hidden bg-white border border-blue-200 rounded-lg p-2.5 space-y-2">
+            <div class="text-[9.5px] font-extrabold text-[#0b3d91]">Where is your Driving License from?</div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="p_license_country" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50">
+                <option value="UAE">🇦🇪 UAE License</option>
+                <option value="Saudi Arabia">🇸🇦 Saudi License</option>
+                <option value="Qatar">🇶🇦 Qatar License</option>
+                <option value="Oman / Kuwait / Bahrain">🌍 Other GCC</option>
+                <option value="India">🇮🇳 India License</option>
+                <option value="Pakistan / Nepal / Home Country">🌐 Home Country</option>
+              </select>
+              <select id="p_license_type" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50">
+                <option value="Light Vehicle (Manual/Auto)">Light Vehicle</option>
+                <option value="Heavy Truck / Bus">Heavy Vehicle</option>
+                <option value="Bike / Delivery">Bike / Rider</option>
+                <option value="Forklift / Equipment">Forklift / Plant</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- VISA STATUS & GULF EXPERIENCE -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[9px] font-bold text-slate-600 uppercase mb-1">Current Visa Status</label>
+              <select id="p_visa_status" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                <option value="Visit Visa (UAE)">Visit Visa (UAE)</option>
+                <option value="Cancelled Visa (Ready to Join)">Cancelled Visa</option>
+                <option value="Own / Freelance Visa">Own / Freelance Visa</option>
+                <option value="Employment Visa">Employment Visa</option>
+                <option value="Home Country (Ready to Travel)">Home Country</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-600 uppercase mb-1">Gulf / UAE Experience</label>
+              <select id="p_gulf_exp" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                <option value="UAE Experienced">UAE Experienced</option>
+                <option value="GCC Return (Saudi/Qatar/Oman)">GCC Experienced</option>
+                <option value="Home Country Experienced">Home Country Exp.</option>
+                <option value="Fresher">Fresher</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESUME CONTENT FIELDS -->
         <div>
-          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">CV Header Tagline <span class="text-blue-600 font-normal lowercase">(auto-filled)</span></label>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">CV Header Tagline</label>
           <input type="text" id="p_headline" placeholder="e.g. ELECTRICIAN | INSTALLATION | MAINTENANCE"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
         </div>
 
         <div>
-          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Professional Summary <span class="text-blue-600 font-normal lowercase">(auto-filled)</span></label>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Professional Summary</label>
           <textarea id="p_summary" rows="3" placeholder="Click an AI trade button above to auto-fill your summary..."
             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-600"></textarea>
         </div>
 
         <div>
-          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Core Skills <span class="text-blue-600 font-normal lowercase">(auto-filled)</span></label>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Core Skills</label>
           <input type="text" id="p_skills" placeholder="Wiring, Maintenance, Safety Compliance..."
             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
         </div>
@@ -356,7 +468,7 @@
           <div class="grid grid-cols-2 gap-2">
             <input type="text" id="p_exp2_role" placeholder="Role (Optional)"
               class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
-            <input type="text" id="p_exp2_years" placeholder="Period / Duration (e.g. 2021 - 2023)"
+            <input type="text" id="p_exp2_years" placeholder="Period (e.g. 2021 - 2023)"
               class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
           </div>
           <textarea id="p_exp2_desc" rows="2" placeholder="Optional..."
@@ -383,20 +495,46 @@
         </div>
 
         <div>
-          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Certifications / License (Optional)</label>
-          <input type="text" id="p_certs" placeholder="e.g. UAE Driving License / Safety Card"
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Extra Trade Certificates (Optional)</label>
+          <input type="text" id="p_certs" placeholder="e.g. Safety Training / Technical Trade Certificate"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
         </div>
 
-        <div>
-          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Profile Photo (For ID Card & Resume 2)</label>
-          <input type="file" id="p_photo" accept="image/*"
-            class="w-full px-2 py-1.5 rounded-xl border border-slate-300 text-[10px] bg-slate-50">
+        <!-- SMART PHOTO STUDIO (SAVES DIRECTLY TO GOOGLE DRIVE) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-[10px] font-bold text-slate-700 uppercase">Profile Photo (Google Drive Storage)</label>
+            <span class="text-[8.5px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">Drive Sync</span>
+          </div>
+          <input type="file" id="p_photo" accept="image/*" onchange="previewStudioPhoto(event)"
+            class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-[10px] bg-white">
+          
+          <div id="photoStudioControls" class="hidden pt-1 space-y-2">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-full overflow-hidden border-2 border-blue-600 shrink-0 bg-slate-200">
+                <img id="studioPreviewImg" class="w-full h-full object-cover" alt="Preview">
+              </div>
+              <div class="flex-1 space-y-1.5">
+                <div>
+                  <div class="flex justify-between text-[9px] font-bold text-slate-600">
+                    <span>Zoom</span><span id="zoomValText">100%</span>
+                  </div>
+                  <input type="range" id="photoZoomRange" min="100" max="160" value="100" oninput="updateStudioPreview()" class="w-full h-1.5 accent-blue-600">
+                </div>
+                <div>
+                  <div class="flex justify-between text-[9px] font-bold text-slate-600">
+                    <span>Brightness</span><span id="brightValText">105%</span>
+                  </div>
+                  <input type="range" id="photoBrightRange" min="85" max="135" value="105" oninput="updateStudioPreview()" class="w-full h-1.5 accent-amber-500">
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <button type="submit" id="saveProfileBtn"
           class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow transition text-xs">
-          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile & Update Both Resumes
+          <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Save to Google Drive & Update CVs
         </button>
       </form>
     </div>
@@ -407,37 +545,43 @@
   <div style="position: fixed; left: -9999px; top: 0;">
 
     <!-- MASTER TEMPLATE 1: EXECUTIVE CORPORATE ONE-PAGE CV -->
-    <div id="pdfMaster1" style="width: 794px; min-height: 1122px; background: #ffffff; color: #1e293b; font-family: 'Inter', Arial, sans-serif; padding: 38px 46px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+    <div id="pdfMaster1" style="width: 794px; min-height: 1122px; background: #ffffff; color: #1e293b; font-family: 'Inter', Arial, sans-serif; padding: 36px 46px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
       <div>
         <div class="cv-brand-top" style="display: none; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0;">
           <div style="display: flex; align-items: center; gap: 8px;">
-            <img src="logo-48.png?v=3" crossorigin="anonymous" alt="Logo" style="width: 22px; height: 22px; object-fit: contain;">
+            <img src="logo-48.png?v=3" alt="Logo" style="width: 22px; height: 22px; object-fit: contain;">
             <span style="font-size: 10px; font-weight: 800; color: #153054; letter-spacing: 0.6px;">ELITE WORKFORCE SOLUTIONS</span>
           </div>
           <span style="font-size: 9px; color: #64748b; font-weight: 600;" class="cv1-ref">Ref: EWS-2026</span>
         </div>
 
-        <div style="background: #16325c; color: #ffffff; padding: 22px 26px; margin-bottom: 22px;">
-          <h1 class="cv1-name" style="font-size: 26px; font-weight: 800; color: #ffffff; margin: 0 0 5px 0; text-transform: uppercase; letter-spacing: 0.6px;">WORKER NAME</h1>
-          <div class="cv1-subtitle" style="font-size: 11.5px; font-weight: 700; color: #eab308; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;">
-            SKILLED PROFESSIONAL | OPERATIONS | SITE SUPPORT
+        <div style="background: #16325c; color: #ffffff; padding: 20px 26px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px;">
+          <div>
+            <h1 class="cv1-name" style="font-size: 26px; font-weight: 800; color: #ffffff; margin: 0 0 5px 0; text-transform: uppercase; letter-spacing: 0.6px;">WORKER NAME</h1>
+            <div class="cv1-subtitle" style="font-size: 11px; font-weight: 700; color: #eab308; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;">
+              SKILLED PROFESSIONAL | OPERATIONS | SITE SUPPORT
+            </div>
+            <div class="cv1-contact" style="font-size: 10.8px; color: #e2e8f0; font-weight: 400;">
+              Dubai, UAE &nbsp;|&nbsp; Phone: +971 50 000 0000 &nbsp;|&nbsp; Email: worker@gmail.com
+            </div>
           </div>
-          <div class="cv1-contact" style="font-size: 11px; color: #e2e8f0; font-weight: 400;">
-            Dubai, UAE &nbsp;|&nbsp; Phone: +971 50 000 0000 &nbsp;|&nbsp; Email: worker@gmail.com
+          <div style="background: #ffffff; padding: 5px; border-radius: 6px; text-align: center; flex-shrink: 0;">
+            <div class="cv1-qr" style="width: 56px; height: 56px;"></div>
+            <div style="font-size: 7px; font-weight: 800; color: #16325c; margin-top: 2px;">VERIFY ID</div>
           </div>
         </div>
 
-        <div style="margin-bottom: 18px;">
+        <div style="margin-bottom: 16px;">
           <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">PROFESSIONAL SUMMARY</h2>
           <p class="cv1-summary" style="font-size: 11px; color: #334155; line-height: 1.55; margin: 0;"></p>
         </div>
 
-        <div style="margin-bottom: 20px;">
+        <div style="margin-bottom: 18px;">
           <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 8px 0;">CORE SKILLS</h2>
           <div class="cv1-skills" style="background: #f1f5f9; padding: 12px 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; font-size: 10.5px; color: #1e293b; font-weight: 500;"></div>
         </div>
 
-        <div style="margin-bottom: 18px;">
+        <div style="margin-bottom: 16px;">
           <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 10px 0;">WORK EXPERIENCE</h2>
           <div style="margin-bottom: 12px;">
             <div class="cv1-exp1-head" style="font-size: 11.5px; font-weight: 800; color: #0f172a; margin-bottom: 5px;"></div>
@@ -449,28 +593,18 @@
           </div>
         </div>
 
-        <div style="margin-bottom: 18px;">
+        <div style="margin-bottom: 16px;">
           <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">EDUCATION</h2>
           <div class="cv1-edu" style="font-size: 11px; color: #1e293b; line-height: 1.6;"></div>
         </div>
 
         <div>
-          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 6px 0;">ADDITIONAL INFORMATION</h2>
-          <div style="font-size: 10.8px; color: #334155; line-height: 1.65;">
-            <div>
-              <strong>Location:</strong> <span class="cv1-loc"></span> &nbsp;&nbsp;&nbsp;
-              <strong>Languages:</strong> <span class="cv1-lang"></span>
-            </div>
-            <div>
-              <span class="cv1-cert-wrap"><strong>Certifications:</strong> <span class="cv1-cert"></span> &nbsp;&nbsp;&nbsp;</span>
-              <strong>Availability:</strong> <span class="cv1-avail"></span>
-            </div>
-            <div style="margin-top: 8px; color: #475569;">References available upon request.</div>
-          </div>
+          <h2 style="font-size: 12px; font-weight: 800; color: #16325c; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 8px 0;">DOCUMENTS, ELIGIBILITY & ADDITIONAL INFO</h2>
+          <div class="cv1-eligibility-grid" style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 14px; border-radius: 6px; font-size: 10.5px; color: #1e293b; line-height: 1.7; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 16px;"></div>
         </div>
       </div>
 
-      <div style="margin-top: 24px;">
+      <div style="margin-top: 20px;">
         <div style="height: 2px; background: #d4af37; margin-bottom: 6px;"></div>
         <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #64748b; font-weight: 600; letter-spacing: 0.4px;">
           <span class="cv-brand-foot"></span>
@@ -483,14 +617,15 @@
     <div id="pdfMaster2" style="width: 794px; min-height: 1122px; background: #ffffff; color: #2b2d30; font-family: 'Inter', Arial, sans-serif; box-sizing: border-box; display: flex; flex-direction: column; position: relative;">
       
       <!-- TOP DARK CHARCOAL HEADER -->
-      <div style="background: #33363b; color: #ffffff; height: 175px; padding: 38px 46px 24px 295px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; position: relative;">
-        <div class="cv-brand-top" style="display: none; position: absolute; top: 14px; right: 24px; align-items: center; gap: 6px; background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 6px;">
-          <img src="logo-48.png?v=3" crossorigin="anonymous" alt="Logo" style="width: 16px; height: 16px; object-fit: contain; background: #fff; border-radius: 3px; padding: 1px;">
-          <span style="font-size: 8.5px; font-weight: 700; color: #fbbf24; letter-spacing: 0.5px;">ELITE WORKFORCE</span>
+      <div style="background: #33363b; color: #ffffff; height: 175px; padding: 34px 42px 24px 295px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; position: relative;">
+        <div>
+          <h1 class="cv2-name" style="font-size: 32px; font-weight: 500; color: #ffffff; margin: 0 0 6px 0; letter-spacing: 0.3px; line-height: 1.15;">Worker Name</h1>
+          <div class="cv2-role" style="font-size: 15px; font-weight: 400; color: #e2e8f0; letter-spacing: 0.2px;">Skilled Professional</div>
         </div>
-
-        <h1 class="cv2-name" style="font-size: 34px; font-weight: 500; color: #ffffff; margin: 0 0 6px 0; letter-spacing: 0.3px; line-height: 1.15;">Worker Name</h1>
-        <div class="cv2-role" style="font-size: 16px; font-weight: 400; color: #e2e8f0; letter-spacing: 0.2px;">Skilled Professional</div>
+        <div style="background: #ffffff; padding: 5px; border-radius: 6px; text-align: center;">
+          <div class="cv2-qr" style="width: 54px; height: 54px;"></div>
+          <div style="font-size: 6.5px; font-weight: 800; color: #33363b; margin-top: 2px;">VERIFY</div>
+        </div>
       </div>
 
       <!-- TWO-COLUMN BODY -->
@@ -502,40 +637,46 @@
         </div>
 
         <!-- LEFT WARM BEIGE SIDEBAR -->
-        <div style="width: 255px; background: #e6dfd8; padding: 48px 26px 36px 34px; box-sizing: border-box; flex-shrink: 0;">
+        <div style="width: 255px; background: #e6dfd8; padding: 44px 24px 30px 30px; box-sizing: border-box; flex-shrink: 0;">
           
           <!-- Contact Details -->
-          <div style="margin-bottom: 28px;">
-            <h3 style="font-size: 15px; font-weight: 700; color: #2b2d30; margin: 0 0 14px 0;">Contact Details</h3>
+          <div style="margin-bottom: 22px;">
+            <h3 style="font-size: 14.5px; font-weight: 700; color: #2b2d30; margin: 0 0 12px 0;">Contact Details</h3>
             
-            <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 11px;">
-              <span style="width: 20px; height: 20px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; margin-top: 1px;">✉</span>
-              <span class="cv2-email" style="font-size: 11px; color: #33363b; text-decoration: underline; word-break: break-all; line-height: 1.4;">worker@gmail.com</span>
+            <div style="display: flex; align-items: flex-start; gap: 9px; margin-bottom: 9px;">
+              <span style="width: 19px; height: 19px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; flex-shrink: 0; margin-top: 1px;">✉</span>
+              <span class="cv2-email" style="font-size: 10.5px; color: #33363b; text-decoration: underline; word-break: break-all; line-height: 1.4;">worker@gmail.com</span>
             </div>
 
-            <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 11px;">
-              <span style="width: 20px; height: 20px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; margin-top: 1px;">📞</span>
-              <span class="cv2-phone" style="font-size: 11px; color: #33363b; line-height: 1.4;">+971 50 000 0000</span>
+            <div style="display: flex; align-items: flex-start; gap: 9px; margin-bottom: 9px;">
+              <span style="width: 19px; height: 19px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; flex-shrink: 0; margin-top: 1px;">📞</span>
+              <span class="cv2-phone" style="font-size: 10.5px; color: #33363b; line-height: 1.4;">+971 50 000 0000</span>
             </div>
 
-            <div style="display: flex; align-items: flex-start; gap: 10px;">
-              <span style="width: 20px; height: 20px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; margin-top: 1px;">📍</span>
-              <span class="cv2-loc" style="font-size: 11px; color: #33363b; line-height: 1.45;">Dubai, UAE</span>
+            <div style="display: flex; align-items: flex-start; gap: 9px;">
+              <span style="width: 19px; height: 19px; border-radius: 50%; background: #33363b; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; flex-shrink: 0; margin-top: 1px;">📍</span>
+              <span class="cv2-loc" style="font-size: 10.5px; color: #33363b; line-height: 1.45;">Dubai, UAE</span>
             </div>
           </div>
 
+          <!-- Documents & Eligibility -->
+          <div style="margin-bottom: 22px;">
+            <h3 style="font-size: 14.5px; font-weight: 700; color: #2b2d30; margin: 0 0 10px 0;">Documents & Status</h3>
+            <div class="cv2-eligibility" style="font-size: 10.8px; color: #2b2d30; line-height: 1.75;"></div>
+          </div>
+
           <!-- Education -->
-          <div style="margin-bottom: 28px;">
-            <h3 style="font-size: 15px; font-weight: 700; color: #2b2d30; margin: 0 0 12px 0;">Education</h3>
-            <ul class="cv2-edu" style="font-size: 11.5px; color: #2b2d30; line-height: 1.55; margin: 0; padding-left: 16px;">
+          <div style="margin-bottom: 22px;">
+            <h3 style="font-size: 14.5px; font-weight: 700; color: #2b2d30; margin: 0 0 10px 0;">Education</h3>
+            <ul class="cv2-edu" style="font-size: 11px; color: #2b2d30; line-height: 1.5; margin: 0; padding-left: 16px;">
               <li>High School / Technical Diploma</li>
             </ul>
           </div>
 
           <!-- Skills -->
           <div>
-            <h3 style="font-size: 15px; font-weight: 700; color: #2b2d30; margin: 0 0 12px 0;">Skills</h3>
-            <div class="cv2-skills" style="font-size: 11.5px; color: #33363b; line-height: 1.85;">
+            <h3 style="font-size: 14.5px; font-weight: 700; color: #2b2d30; margin: 0 0 10px 0;">Skills</h3>
+            <div class="cv2-skills" style="font-size: 11px; color: #33363b; line-height: 1.75;">
               <div>Site Operations - Expert</div>
             </div>
           </div>
@@ -543,35 +684,35 @@
         </div>
 
         <!-- RIGHT WHITE MAIN CONTENT -->
-        <div style="flex: 1; padding: 34px 44px 36px 38px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+        <div style="flex: 1; padding: 32px 42px 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <!-- Summary -->
-            <div style="margin-bottom: 26px;">
+            <div style="margin-bottom: 24px;">
               <h2 style="font-size: 16px; font-weight: 700; color: #2b2d30; border-bottom: 1.5px solid #33363b; padding-bottom: 5px; margin: 0 0 10px 0;">Summary</h2>
-              <p class="cv2-summary" style="font-size: 11.8px; color: #374151; line-height: 1.65; margin: 0;"></p>
+              <p class="cv2-summary" style="font-size: 11.5px; color: #374151; line-height: 1.65; margin: 0;"></p>
             </div>
 
             <!-- Work Experience -->
-            <div style="margin-bottom: 26px;">
+            <div style="margin-bottom: 24px;">
               <h2 style="font-size: 16px; font-weight: 700; color: #2b2d30; border-bottom: 1.5px solid #33363b; padding-bottom: 5px; margin: 0 0 12px 0;">Work Experience</h2>
 
               <div style="margin-bottom: 16px;">
                 <div class="cv2-exp1-role" style="font-size: 12.5px; font-weight: 700; color: #1f2937; margin-bottom: 2px;"></div>
                 <div class="cv2-exp1-period" style="font-size: 11px; color: #6b7280; margin-bottom: 7px;"></div>
-                <ul class="cv2-exp1-list" style="font-size: 11.5px; color: #374151; line-height: 1.6; margin: 0; padding-left: 18px;"></ul>
+                <ul class="cv2-exp1-list" style="font-size: 11.3px; color: #374151; line-height: 1.6; margin: 0; padding-left: 18px;"></ul>
               </div>
 
               <div class="cv2-exp2-wrap">
                 <div class="cv2-exp2-role" style="font-size: 12.5px; font-weight: 700; color: #1f2937; margin-bottom: 2px;"></div>
                 <div class="cv2-exp2-period" style="font-size: 11px; color: #6b7280; margin-bottom: 7px;"></div>
-                <ul class="cv2-exp2-list" style="font-size: 11.5px; color: #374151; line-height: 1.6; margin: 0; padding-left: 18px;"></ul>
+                <ul class="cv2-exp2-list" style="font-size: 11.3px; color: #374151; line-height: 1.6; margin: 0; padding-left: 18px;"></ul>
               </div>
             </div>
 
             <!-- References -->
             <div>
               <h2 style="font-size: 16px; font-weight: 700; color: #2b2d30; border-bottom: 1.5px solid #33363b; padding-bottom: 5px; margin: 0 0 10px 0;">References</h2>
-              <p style="font-size: 11.8px; color: #374151; margin: 0;">References available upon request</p>
+              <p style="font-size: 11.5px; color: #374151; margin: 0;">References available upon request</p>
             </div>
           </div>
 
@@ -590,8 +731,14 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_kiZxMM-2_11uQA_GQctlxw_DoEo_pu1';
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    // CONNECTED GOOGLE APPS SCRIPT WEB APP URL:
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKDX_v8AGuV3qyEZa9qLWLpRg_Hsu8Yq3GCNtXRLzCVO9hGIf-7978tIhZa3zFzCfP/exec';
+
     let savedWorkerData = null;
     let currentPhotoUrl = '';
+    let currentExportPhoto = '';
+    let currentVerifyUrl = '';
+    let studioPreviewDataUrl = '';
 
     const AI_TRADE_TEMPLATES = {
       'Electrician': {
@@ -650,6 +797,20 @@
       }
     };
 
+    function isGoogleScriptConfigured() {
+      return GOOGLE_SCRIPT_URL && GOOGLE_SCRIPT_URL.startsWith('https://script.google.com/') && !GOOGLE_SCRIPT_URL.includes('YOUR_DEPLOYED_SCRIPT_ID');
+    }
+
+    function toggleLicenseCountryBox() {
+      const hasLicense = document.getElementById('tick_license').checked;
+      const box = document.getElementById('licenseDetailsBox');
+      if (hasLicense) {
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
     function applyAITradePreset(tradeName) {
       const preset = AI_TRADE_TEMPLATES[tradeName];
       if (!preset) return;
@@ -665,6 +826,11 @@
       document.getElementById('p_summary').value = preset.summary;
       document.getElementById('p_skills').value = preset.skills;
       document.getElementById('p_exp1_desc').value = preset.bullets;
+
+      if (tradeName === 'Driver') {
+        document.getElementById('tick_license').checked = true;
+        toggleLicenseCountryBox();
+      }
 
       if (!document.getElementById('p_languages').value.trim()) {
         document.getElementById('p_languages').value = 'English, Hindi';
@@ -763,7 +929,8 @@
 
     function getExtraResumeMeta(email) {
       try {
-        return JSON.parse(localStorage.getItem('ews_cv_v2_' + email)) || {};
+        return JSON.parse(localStorage.getItem('ews_cv_v3_' + email)) ||
+               JSON.parse(localStorage.getItem('ews_cv_v2_' + email)) || {};
       } catch (e) {
         return {};
       }
@@ -771,36 +938,148 @@
 
     function saveExtraResumeMeta(email, meta) {
       try {
-        localStorage.setItem('ews_cv_v2_' + email, JSON.stringify(meta));
+        localStorage.setItem('ews_cv_v3_' + email, JSON.stringify(meta));
       } catch (e) {}
     }
 
-    function compressImage(file, maxWidth = 600, maxHeight = 600, quality = 0.7) {
+    function saveCachedExportPhoto(email, base64Data) {
+      try {
+        if (base64Data && base64Data.startsWith('data:image/')) {
+          localStorage.setItem('ews_photo_b64_' + email, base64Data);
+        }
+      } catch (e) {}
+    }
+
+    function getCachedExportPhoto(email) {
+      try {
+        return localStorage.getItem('ews_photo_b64_' + email) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function toSafeDataUrl(url) {
       return new Promise((resolve) => {
-        if (!file || !file.type.startsWith('image/')) return resolve(file);
+        if (!url) return resolve('');
+        if (url.startsWith('data:image/')) return resolve(url);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || 300;
+            canvas.height = img.naturalHeight || 300;
+            canvas.getContext('2d').drawImage(img, 0, 0);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          } catch (e) {
+            resolve('');
+          }
+        };
+        img.onerror = () => resolve('');
+        img.src = url;
+      });
+    }
+
+    function syncQuickApplyProfile(worker, meta) {
+      try {
+        const combinedProfile = {
+          ...worker,
+          ...meta,
+          passport_available: meta.has_passport ? 'Yes' : 'No',
+          emirates_id_available: meta.has_emirates_id ? 'Yes' : 'No',
+          driving_license: meta.has_license ? `Yes (${meta.license_country} - ${meta.license_type})` : 'No'
+        };
+        localStorage.setItem('selected_profile_data', JSON.stringify(combinedProfile));
+        localStorage.setItem('selected_profile_type', 'worker');
+      } catch (e) {}
+    }
+
+    function previewStudioPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        studioPreviewDataUrl = e.target.result;
+        document.getElementById('studioPreviewImg').src = studioPreviewDataUrl;
+        document.getElementById('photoStudioControls').classList.remove('hidden');
+        updateStudioPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateStudioPreview() {
+      const zoom = document.getElementById('photoZoomRange').value;
+      const bright = document.getElementById('photoBrightRange').value;
+      document.getElementById('zoomValText').innerText = zoom + '%';
+      document.getElementById('brightValText').innerText = bright + '%';
+
+      const img = document.getElementById('studioPreviewImg');
+      img.style.transform = `scale(${zoom / 100})`;
+      img.style.filter = `brightness(${bright}%) contrast(104%)`;
+    }
+
+    function processStudioImageToBase64(file) {
+      return new Promise((resolve) => {
+        if (!file || !file.type.startsWith('image/')) return resolve('');
+        const zoom = parseInt(document.getElementById('photoZoomRange').value || '100', 10) / 100;
+        const bright = parseInt(document.getElementById('photoBrightRange').value || '105', 10);
+
         const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onload = e => {
           const img = new Image();
           img.src = e.target.result;
           img.onload = () => {
-            let w = img.width, h = img.height;
-            if (w > h && w > maxWidth) { h *= maxWidth / w; w = maxWidth; }
-            else if (h > maxHeight) { w *= maxHeight / h; h = maxHeight; }
+            const size = 480;
             const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            canvas.toBlob(blob => resolve(new File([blob], file.name, { type: 'image/jpeg' })), 'image/jpeg', quality);
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            ctx.filter = `brightness(${bright}%) contrast(104%)`;
+            const minSide = Math.min(img.width, img.height);
+            const cropSide = minSide / zoom;
+            const sx = (img.width - cropSide) / 2;
+            const sy = (img.height - cropSide) / 2;
+
+            ctx.drawImage(img, sx, sy, cropSide, cropSide, 0, 0, size, size);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
           };
         };
       });
     }
 
+    function renderQrIntoElement(containerEl, text, size) {
+      if (!containerEl || typeof QRCode === 'undefined') return;
+      containerEl.innerHTML = '';
+      new QRCode(containerEl, {
+        text: text,
+        width: size,
+        height: size,
+        colorDark: '#061b3a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    async function fetchCloudMetaFromGoogle(email) {
+      if (!isGoogleScriptConfigured()) return null;
+      try {
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=get_profile&email=${encodeURIComponent(email)}`);
+        const json = await res.json();
+        if (json && json.status === 'success' && json.meta) {
+          saveExtraResumeMeta(email, json.meta);
+          return json;
+        }
+      } catch (e) {}
+      return null;
+    }
+
     async function initMyProfilePage() {
       const { data: { session } } = await _supabase.auth.getSession();
-      document.getElementById('loadingBox').classList.add('hidden');
 
       if (!session || !session.user) {
+        document.getElementById('loadingBox').classList.add('hidden');
         document.getElementById('notLoggedInBox').classList.remove('hidden');
         return;
       }
@@ -813,48 +1092,106 @@
       document.getElementById('p_name').value = defaultName;
       if (defaultAvatar) currentPhotoUrl = defaultAvatar;
 
-      const { data: worker } = await _supabase
-        .from('azad_workers')
-        .select('*')
-        .eq('email', user.email)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const [{ data: worker }, cloudData] = await Promise.all([
+        _supabase
+          .from('azad_workers')
+          .select('*')
+          .eq('email', user.email)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        fetchCloudMetaFromGoogle(user.email)
+      ]);
+
+      document.getElementById('loadingBox').classList.add('hidden');
 
       if (worker) {
+        if (cloudData && cloudData.photoUrl && !worker.file_uri) {
+          worker.file_uri = cloudData.photoUrl;
+        }
         savedWorkerData = worker;
-        showExistingProfile(worker, defaultAvatar);
+        const extra = (cloudData && cloudData.meta) ? cloudData.meta : getExtraResumeMeta(worker.email);
+        syncQuickApplyProfile(worker, extra);
+        await showExistingProfile(worker, defaultAvatar);
       } else {
         document.getElementById('noProfileBox').classList.remove('hidden');
       }
     }
 
-    function showExistingProfile(worker, fallbackAvatar) {
+    function buildEligibilitySummary(extra) {
+      const hasPassport = extra.has_passport !== false;
+      const hasEID = Boolean(extra.has_emirates_id);
+      const hasLicense = Boolean(extra.has_license);
+      const licCountry = extra.license_country || 'UAE';
+      const licType = extra.license_type || 'Light Vehicle';
+      const visa = extra.visa_status || 'Visit Visa (UAE)';
+      const gulfExp = extra.gulf_exp || 'UAE Experienced';
+
+      const licenseLabel = hasLicense ? `Yes (${licCountry} - ${licType})` : 'No';
+
+      return {
+        hasPassport,
+        hasEID,
+        hasLicense,
+        licenseLabel,
+        visa,
+        gulfExp
+      };
+    }
+
+    async function showExistingProfile(worker, fallbackAvatar) {
       document.getElementById('noProfileBox').classList.add('hidden');
       document.getElementById('profileFormBox').classList.add('hidden');
       document.getElementById('profileViewBox').classList.remove('hidden');
 
       const extra = getExtraResumeMeta(worker.email);
+      const elig = buildEligibilitySummary(extra);
       const expText = extra.exp1_years || '2+ Years';
+      const regCode = `EWS-ID-${worker.id || '2026'}`;
 
       document.getElementById('viewName').innerText = worker.full_name || 'Worker';
       document.getElementById('viewTrade').innerText = worker.trade || 'Skilled Professional';
       document.getElementById('viewEmail').innerText = worker.email || '';
-      document.getElementById('viewLocation').innerText = worker.location || 'Global';
+      document.getElementById('viewLocation').innerText = worker.location || 'Dubai, UAE';
       document.getElementById('viewPhone').innerText = worker.phone_number || 'Not added';
-      document.getElementById('cardRegNo').innerText = `EWS-ID-${worker.id || '2026'}`;
-      document.getElementById('cardExpText').innerText = `Experience: ${expText}`;
+      document.getElementById('cardRegNo').innerText = regCode;
+      document.getElementById('cardExpText').innerText = `Exp: ${expText} • ${elig.gulfExp}`;
 
+      const chipsBox = document.getElementById('cardEligibilityChips');
+      const chips = [];
+      if (elig.hasPassport) chips.push(`<span class="text-[8px] font-extrabold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">✓ Passport</span>`);
+      if (elig.hasEID) chips.push(`<span class="text-[8px] font-extrabold bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">✓ Emirates ID</span>`);
+      if (elig.hasLicense) chips.push(`<span class="text-[8px] font-extrabold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">✓ ${extra.license_country || 'UAE'} License</span>`);
+      chips.push(`<span class="text-[8px] font-bold bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded">${elig.visa}</span>`);
+      chipsBox.innerHTML = chips.join('');
+
+      const cachedB64 = getCachedExportPhoto(worker.email);
       const photo = worker.file_uri || fallbackAvatar;
-      if (photo) {
-        currentPhotoUrl = photo;
-        document.getElementById('viewAvatar').innerHTML = `<img src="${photo}" crossorigin="anonymous" class="w-full h-full object-cover">`;
+      currentPhotoUrl = photo || cachedB64;
+
+      if (cachedB64) {
+        currentExportPhoto = cachedB64;
+      } else if (currentPhotoUrl) {
+        const safeConverted = await toSafeDataUrl(currentPhotoUrl);
+        if (safeConverted) {
+          currentExportPhoto = safeConverted;
+          saveCachedExportPhoto(worker.email, safeConverted);
+        } else {
+          currentExportPhoto = '';
+        }
       }
 
-      populateBothResumes();
+      if (currentExportPhoto) {
+        document.getElementById('viewAvatar').innerHTML = `<img src="${currentExportPhoto}" class="w-full h-full object-cover">`;
+      }
+
+      currentVerifyUrl = `${window.location.origin}${window.location.pathname}?verify=${encodeURIComponent(regCode)}`;
+      renderQrIntoElement(document.getElementById('cardQrBox'), currentVerifyUrl, 52);
+
+      populateBothResumes(currentVerifyUrl);
     }
 
-    function populateBothResumes() {
+    function populateBothResumes(verifyUrl) {
       const includeLogo = document.getElementById('includePdfLogoCheck').checked;
       const name = document.getElementById('viewName').innerText;
       const trade = document.getElementById('viewTrade').innerText;
@@ -863,6 +1200,7 @@
       const phone = document.getElementById('viewPhone').innerText;
       const regNo = document.getElementById('cardRegNo').innerText;
       const extra = getExtraResumeMeta(email);
+      const elig = buildEligibilitySummary(extra);
 
       const summary = extra.summary ||
         `Experienced ${trade} with practical hands-on expertise in daily operations, quality compliance, and team coordination. Proven track record of reliable work that meets project requirements.`;
@@ -887,7 +1225,6 @@
       const eduRaw = extra.education || 'High School / Technical Diploma';
       const eduLines = eduRaw.split('\n').map(l => l.trim()).filter(Boolean);
 
-      // Toggle Logo Elements in Masters Only
       const m1 = document.getElementById('pdfMaster1');
       const m2 = document.getElementById('pdfMaster2');
 
@@ -900,10 +1237,14 @@
         });
       });
 
-      // --- POPULATE MASTER 1 (EXECUTIVE CORPORATE) ---
+      const qrLink = verifyUrl || currentVerifyUrl || window.location.href;
+      renderQrIntoElement(m1.querySelector('.cv1-qr'), qrLink, 56);
+      renderQrIntoElement(m2.querySelector('.cv2-qr'), qrLink, 54);
+
+      // --- POPULATE MASTER 1 ---
       m1.querySelector('.cv1-ref').innerText = `Ref: ${regNo}`;
       m1.querySelector('.cv1-name').innerText = name;
-      m1.querySelector('.cv1-subtitle').innerText = extra.headline || `${trade.toUpperCase()} | OPERATIONS | SITE SUPPORT`;
+      m1.querySelector('.cv1-subtitle').innerText = extra.headline || `${trade.toUpperCase()} | ${elig.gulfExp.toUpperCase()} | ${elig.visa.toUpperCase()}`;
       m1.querySelector('.cv1-contact').innerText = `${loc}  |  Phone: ${phone}  |  Email: ${email}`;
       m1.querySelector('.cv1-summary').innerText = summary;
       m1.querySelector('.cv1-skills').innerHTML = skillsArray.slice(0, 8).map(s => `<div>• ${s}</div>`).join('');
@@ -920,32 +1261,44 @@
       }
 
       m1.querySelector('.cv1-edu').innerHTML = eduLines.map(l => `<div>${l}</div>`).join('');
-      m1.querySelector('.cv1-loc').innerText = loc;
-      m1.querySelector('.cv1-lang').innerText = extra.languages || 'English, Hindi';
-      m1.querySelector('.cv1-avail').innerText = extra.availability || 'Immediate';
 
-      const certWrap = m1.querySelector('.cv1-cert-wrap');
-      if (extra.certs && extra.certs.trim() !== '') {
-        certWrap.style.display = 'inline';
-        m1.querySelector('.cv1-cert').innerText = extra.certs;
-      } else {
-        certWrap.style.display = 'none';
+      const eligItems1 = [
+        `<div><strong>Valid Passport:</strong> ${elig.hasPassport ? 'Yes (Available)' : 'No'}</div>`,
+        `<div><strong>Emirates ID:</strong> ${elig.hasEID ? 'Yes (Available)' : 'No'}</div>`,
+        `<div><strong>Driving License:</strong> ${elig.licenseLabel}</div>`,
+        `<div><strong>Visa Status:</strong> ${elig.visa}</div>`,
+        `<div><strong>Gulf Experience:</strong> ${elig.gulfExp}</div>`,
+        `<div><strong>Languages:</strong> ${extra.languages || 'English, Hindi'}</div>`,
+        `<div><strong>Availability:</strong> ${extra.availability || 'Immediate'}</div>`
+      ];
+      if (extra.certs && extra.certs.trim()) {
+        eligItems1.push(`<div><strong>Certifications:</strong> ${extra.certs}</div>`);
       }
+      m1.querySelector('.cv1-eligibility-grid').innerHTML = eligItems1.join('');
 
-      // --- POPULATE MASTER 2 (MODERN TWO-COLUMN PHOTO SIDEBAR) ---
+      // --- POPULATE MASTER 2 ---
       m2.querySelector('.cv2-name').innerText = name;
-      m2.querySelector('.cv2-role').innerText = trade;
+      m2.querySelector('.cv2-role').innerText = `${trade} • ${elig.gulfExp}`;
       m2.querySelector('.cv2-email').innerText = email;
       m2.querySelector('.cv2-phone').innerText = phone;
       m2.querySelector('.cv2-loc').innerText = loc;
       m2.querySelector('.cv2-summary').innerText = summary;
 
       const photoBox2 = m2.querySelector('.cv2-photo');
-      if (currentPhotoUrl) {
-        photoBox2.innerHTML = `<img src="${currentPhotoUrl}" crossorigin="anonymous" style="width: 100%; height: 100%; object-fit: cover;">`;
+      if (currentExportPhoto) {
+        photoBox2.innerHTML = `<img src="${currentExportPhoto}" style="width: 100%; height: 100%; object-fit: cover;">`;
       } else {
         photoBox2.innerText = name.charAt(0).toUpperCase();
       }
+
+      m2.querySelector('.cv2-eligibility').innerHTML = `
+        <div><strong>Passport:</strong> ${elig.hasPassport ? 'Yes ✓' : 'No'}</div>
+        <div><strong>Emirates ID:</strong> ${elig.hasEID ? 'Yes ✓' : 'No'}</div>
+        <div><strong>License:</strong> ${elig.licenseLabel}</div>
+        <div><strong>Visa:</strong> ${elig.visa}</div>
+        <div><strong>Languages:</strong> ${extra.languages || 'English, Hindi'}</div>
+        <div><strong>Joining:</strong> ${extra.availability || 'Immediate'}</div>
+      `;
 
       m2.querySelector('.cv2-edu').innerHTML = eduLines.map(l => `<li style="margin-bottom: 6px;">${l}</li>`).join('');
       m2.querySelector('.cv2-skills').innerHTML = skillsArray.slice(0, 7).map(s => `<div>${s} - Expert</div>`).join('');
@@ -964,7 +1317,6 @@
         m2Exp2Wrap.style.display = 'none';
       }
 
-      // Clone Masters cleanly WITHOUT duplicate IDs for Live Previews
       const preview1Container = document.getElementById('livePreview1');
       const preview2Container = document.getElementById('livePreview2');
       preview1Container.innerHTML = '';
@@ -980,7 +1332,7 @@
     }
 
     function refreshLiveResumes() {
-      populateBothResumes();
+      populateBothResumes(currentVerifyUrl);
     }
 
     function openProfileForm(isEdit) {
@@ -999,6 +1351,15 @@
         document.getElementById('p_trade').value = role;
         document.getElementById('p_location').value = savedWorkerData.location || '';
 
+        document.getElementById('tick_passport').checked = extra.has_passport !== false;
+        document.getElementById('tick_emirates_id').checked = Boolean(extra.has_emirates_id);
+        document.getElementById('tick_license').checked = Boolean(extra.has_license);
+        toggleLicenseCountryBox();
+        if (extra.license_country) document.getElementById('p_license_country').value = extra.license_country;
+        if (extra.license_type) document.getElementById('p_license_type').value = extra.license_type;
+        if (extra.visa_status) document.getElementById('p_visa_status').value = extra.visa_status;
+        if (extra.gulf_exp) document.getElementById('p_gulf_exp').value = extra.gulf_exp;
+
         document.getElementById('p_headline').value = extra.headline || `${role.toUpperCase()} | OPERATIONS | SITE SUPPORT`;
         document.getElementById('p_summary').value = extra.summary || '';
         document.getElementById('p_skills').value = extra.skills || '';
@@ -1016,6 +1377,8 @@
       } else {
         document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Create Profile & Resumes';
         document.getElementById('existingRecordId').value = '';
+        document.getElementById('tick_passport').checked = true;
+        toggleLicenseCountryBox();
       }
     }
 
@@ -1032,7 +1395,7 @@
       e.preventDefault();
       const btn = document.getElementById('saveProfileBtn');
       btn.disabled = true;
-      btn.innerText = 'Saving...';
+      btn.innerText = 'Saving to Google Drive...';
 
       try {
         if (!document.getElementById('p_summary').value.trim() && document.getElementById('p_trade').value.trim()) {
@@ -1047,7 +1410,14 @@
         const location = document.getElementById('p_location').value.trim();
         const rawPhoto = document.getElementById('p_photo').files[0];
 
-        saveExtraResumeMeta(email, {
+        const extraMeta = {
+          has_passport: document.getElementById('tick_passport').checked,
+          has_emirates_id: document.getElementById('tick_emirates_id').checked,
+          has_license: document.getElementById('tick_license').checked,
+          license_country: document.getElementById('p_license_country').value,
+          license_type: document.getElementById('p_license_type').value,
+          visa_status: document.getElementById('p_visa_status').value,
+          gulf_exp: document.getElementById('p_gulf_exp').value,
           headline: document.getElementById('p_headline').value.trim(),
           summary: document.getElementById('p_summary').value.trim(),
           skills: document.getElementById('p_skills').value.trim(),
@@ -1062,19 +1432,45 @@
           languages: document.getElementById('p_languages').value.trim(),
           availability: document.getElementById('p_availability').value.trim(),
           certs: document.getElementById('p_certs').value.trim()
-        });
+        };
+
+        saveExtraResumeMeta(email, extraMeta);
 
         let photoUrl = currentPhotoUrl;
+        let photoBase64 = '';
 
         if (rawPhoto) {
-          const compressed = await compressImage(rawPhoto);
-          const fileName = `worker_${Date.now()}_${compressed.name.replace(/\s+/g, '_')}`;
-          const { error: uploadErr } = await _supabase.storage.from('photos').upload(fileName, compressed);
-          if (uploadErr) throw uploadErr;
-          const { data: urlData } = _supabase.storage.from('photos').getPublicUrl(fileName);
-          photoUrl = urlData.publicUrl;
+          photoBase64 = await processStudioImageToBase64(rawPhoto);
+          saveCachedExportPhoto(email, photoBase64);
         }
 
+        // 1. Upload Photo & Full CV Data to Google Drive + Google Sheet (Zero Supabase Storage!)
+        if (isGoogleScriptConfigured()) {
+          const driveRes = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              email: email,
+              fullName: fullName,
+              phone: phone,
+              trade: trade,
+              location: location,
+              existingPhotoUrl: currentPhotoUrl,
+              photoBase64: photoBase64,
+              meta: extraMeta
+            })
+          });
+          const driveJson = await driveRes.json();
+          if (driveJson.status === 'success' && driveJson.photoUrl) {
+            photoUrl = driveJson.photoUrl;
+          } else if (driveJson.status === 'error') {
+            throw new Error('Google Drive Sync: ' + driveJson.message);
+          }
+        } else if (photoBase64) {
+          photoUrl = photoBase64;
+        }
+
+        // 2. Save ONLY Lightweight Text Row in Supabase (0 KB Storage Used)
         const payload = {
           full_name: fullName,
           email: email,
@@ -1086,21 +1482,23 @@
         };
 
         if (recordId) {
-          const { error } = await _supabase.from('azad_workers').update(payload).eq('id', recordId);
+          const { data: updatedRows, error } = await _supabase.from('azad_workers').update(payload).eq('id', recordId).select();
           if (error) throw error;
-          showToast('Profile & both resumes updated!');
+          if (updatedRows && updatedRows[0]) syncQuickApplyProfile(updatedRows[0], extraMeta);
+          showToast('Saved to Google Drive & updated!');
         } else {
-          const { error } = await _supabase.from('azad_workers').insert([payload]);
+          const { data: insertedRows, error } = await _supabase.from('azad_workers').insert([payload]).select();
           if (error) throw error;
-          showToast('Profile & both resumes created!');
+          if (insertedRows && insertedRows[0]) syncQuickApplyProfile(insertedRows[0], extraMeta);
+          showToast('Saved to Google Drive & created!');
         }
 
-        setTimeout(() => window.location.reload(), 800);
+        setTimeout(() => window.location.reload(), 900);
       } catch (err) {
         showToast('Error: ' + err.message, true);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile & Update Both Resumes';
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Save to Google Drive & Update CVs';
       }
     }
 
@@ -1124,7 +1522,7 @@
     }
 
     function downloadPDFResume(templateNum) {
-      populateBothResumes();
+      populateBothResumes(currentVerifyUrl);
       const name = document.getElementById('viewName').innerText;
       const element = document.getElementById(templateNum === 2 ? 'pdfMaster2' : 'pdfMaster1');
       const fileLabel = templateNum === 2 ? 'Modern_Sidebar_CV' : 'Executive_One_Page_CV';
@@ -1146,17 +1544,22 @@
       });
     }
 
-    function shareIDCardWhatsApp() {
+    function shareFullProfileWhatsApp() {
       const name = document.getElementById('viewName').innerText;
       const trade = document.getElementById('viewTrade').innerText;
       const phone = document.getElementById('viewPhone').innerText;
       const loc = document.getElementById('viewLocation').innerText;
+      const email = document.getElementById('viewEmail').innerText;
+      const extra = getExtraResumeMeta(email);
+      const elig = buildEligibilitySummary(extra);
 
-      const text = `*PROFESSIONAL PROFILE — ${encodeURIComponent(name.toUpperCase())}*%0A` +
-                   `🛠️ *Role:* ${encodeURIComponent(trade)}%0A` +
+      const text = `*VERIFIED CANDIDATE PROFILE — ${encodeURIComponent(name.toUpperCase())}*%0A` +
+                   `🛠️ *Role:* ${encodeURIComponent(trade)} (${encodeURIComponent(elig.gulfExp)})%0A` +
                    `🌍 *Location:* ${encodeURIComponent(loc)}%0A` +
+                   `🛂 *Visa:* ${encodeURIComponent(elig.visa)}%0A` +
+                   `📄 *Docs:* Passport (${elig.hasPassport ? 'Yes' : 'No'}) | Emirates ID (${elig.hasEID ? 'Yes' : 'No'}) | License: ${encodeURIComponent(elig.licenseLabel)}%0A` +
                    `📞 *WhatsApp:* ${encodeURIComponent(phone)}%0A` +
-                   `🌐 *Profile Link:* ${encodeURIComponent(window.location.href)}`;
+                   `🌐 *Verify Profile:* ${encodeURIComponent(currentVerifyUrl || window.location.href)}`;
 
       window.open(`https://wa.me/?text=${text}`, '_blank');
     }
