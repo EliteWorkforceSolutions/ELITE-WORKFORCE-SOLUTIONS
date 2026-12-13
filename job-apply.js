@@ -4,8 +4,89 @@
   let myAppliedJobIds = [];
 
   // =========================================================================
+  // SCI-FI HERO-STYLE BUTTON THEME INJECTOR
+  // =========================================================================
+  function injectSciFiButtonStyles() {
+    if (document.getElementById('ews-scifi-btn-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'ews-scifi-btn-styles';
+    style.textContent = `
+      @keyframes ewsCyberSweep {
+        0% { left: -120%; }
+        60%, 100% { left: 140%; }
+      }
+
+      /* Futuristic Sci-Fi Quick Apply Button */
+      button[onclick*="openApplyModal"],
+      .ews-scifi-apply-btn {
+        position: relative !important;
+        overflow: hidden !important;
+        background: linear-gradient(135deg, #061b3a 0%, #0b3d91 52%, #0284c7 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(56, 189, 248, 0.65) !important;
+        border-radius: 12px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.35px !important;
+        box-shadow: 0 4px 15px rgba(2, 132, 199, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+        transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
+      }
+
+      button[onclick*="openApplyModal"]::after,
+      .ews-scifi-apply-btn::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -120%;
+        width: 55%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(186, 230, 253, 0.35), transparent);
+        transform: skewX(-22deg);
+        animation: ewsCyberSweep 3.8s infinite;
+        pointer-events: none;
+      }
+
+      button[onclick*="openApplyModal"]:active,
+      .ews-scifi-apply-btn:active {
+        transform: scale(0.96) !important;
+        box-shadow: 0 2px 10px rgba(56, 189, 248, 0.5) !important;
+      }
+
+      /* Applied Verified Sci-Fi State */
+      button[onclick*="openApplyModal"].ews-applied-state,
+      .ews-scifi-apply-btn.ews-applied-state {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f766e 100%) !important;
+        border: 1px solid rgba(45, 212, 191, 0.6) !important;
+        color: #ccfbf1 !important;
+        box-shadow: 0 4px 14px rgba(13, 148, 136, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+      }
+
+      button[onclick*="openApplyModal"].ews-applied-state::after {
+        display: none !important;
+      }
+
+      /* Matching Sci-Fi Emerald WhatsApp Button on Job Cards */
+      .ews-scifi-wa-btn {
+        position: relative !important;
+        overflow: hidden !important;
+        background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #10b981 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(52, 211, 153, 0.65) !important;
+        border-radius: 12px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.3px !important;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+        transition: transform 0.18s ease, box-shadow 0.22s ease !important;
+      }
+
+      .ews-scifi-wa-btn:active {
+        transform: scale(0.96) !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // =========================================================================
   // PART 1: MAIN PAGE (index.html) - 1-CLICK APPLY + COMPANY/MANPOWER FORM
-  // (No Company/Manpower badges shown publicly on main page)
   // =========================================================================
   async function syncJobApplicationStats() {
     try {
@@ -25,17 +106,51 @@
     } catch (e) {}
   }
 
+  function updateCardCountDisplay(btn, count) {
+    const card = btn.closest('div')?.parentElement || btn.parentElement;
+    if (!card) return;
+    const countEl = Array.from(card.querySelectorAll('span, div, p')).find(el =>
+      el.children.length <= 1 && /^\s*\d+\s+Applied\s*$/i.test(el.textContent || '')
+    );
+    if (countEl) {
+      countEl.innerHTML = `<i class="fa-solid fa-user-check" style="color:#0284c7;"></i> <strong>${count}</strong> Applied`;
+    }
+  }
+
   function decorateJobCardsWithStats() {
+    injectSciFiButtonStyles();
+
     document.querySelectorAll('button[onclick*="openApplyModal"]').forEach(btn => {
       const onclickAttr = btn.getAttribute('onclick') || '';
       const match = onclickAttr.match(/openApplyModal\(\s*['"]?([^'",)]+)['"]?/);
       if (!match) return;
       const jobId = String(match[1]);
+      const count = liveJobCounts[jobId] || 0;
+
+      // Style sibling WhatsApp button in matching Sci-Fi Emerald look
+      const btnRow = btn.parentElement;
+      if (btnRow) {
+        const waBtn = Array.from(btnRow.querySelectorAll('a, button')).find(el =>
+          el !== btn && (el.textContent || '').toLowerCase().includes('whatsapp')
+        );
+        if (waBtn && !waBtn.classList.contains('ews-scifi-wa-btn')) {
+          waBtn.classList.add('ews-scifi-wa-btn');
+        }
+      }
+
+      if (count > 0) {
+        updateCardCountDisplay(btn, count);
+      }
 
       if (myAppliedJobIds.includes(jobId)) {
-        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Applied ✓';
-        btn.style.background = '#334155';
-        btn.style.color = '#ffffff';
+        btn.classList.add('ews-applied-state');
+        btn.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#5eead4;"></i> Applied ✓';
+      } else if (!btn.disabled) {
+        btn.classList.remove('ews-applied-state');
+        if (!btn.dataset.ewsStyled) {
+          btn.innerHTML = '<i class="fa-solid fa-bolt" style="color:#7dd3fc;"></i> Quick Apply';
+          btn.dataset.ewsStyled = '1';
+        }
       }
     });
   }
@@ -145,8 +260,13 @@
     };
   }
 
-  async function sendApplicationToCompany(jobData, profile) {
+  async function sendApplicationToCompany(jobData, profile, btnEl) {
     const verifyUrl = `${window.location.origin}/my-profile.html?verify=${encodeURIComponent('EWS-ID-' + (profile.id || '2026'))}`;
+
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" style="color:#7dd3fc;"></i> Applying...';
+    }
 
     const resp = await fetch(JOB_ALERTS_SCRIPT_URL, {
       method: 'POST',
@@ -172,8 +292,14 @@
     });
     const result = await resp.json();
 
+    if (btnEl) btnEl.disabled = false;
+
     if (result.status === 'already_applied') {
-      alert('You have already applied for this job! The company/manpower already has your profile.');
+      if (!myAppliedJobIds.includes(String(jobData.id))) {
+        myAppliedJobIds.push(String(jobData.id));
+        decorateJobCardsWithStats();
+      }
+      if (typeof showToast === 'function') showToast('Already applied for this job!');
       return;
     }
 
@@ -187,49 +313,40 @@
       try { trackApplyClick(Number(jobData.id) || jobData.id); } catch (e) {}
     }
 
-    const emailNote = result.emailSent
-      ? `${jobData.company_name} has been notified via Email!`
-      : `Your verified profile has been sent to ${jobData.company_name}!`;
-
-    const cleanCompWa = String(jobData.whatsapp || '').replace(/[^0-9]/g, '');
-    if (cleanCompWa) {
-      const sendWa = confirm(`Applied Successfully!\n${emailNote}\n\nDo you also want to send your profile directly to ${jobData.company_name} on WhatsApp?`);
-      if (sendWa) {
-        const waMsg = `*JOB APPLICATION: ${encodeURIComponent(jobData.title.toUpperCase())}*%0A` +
-                      `*Name:* ${encodeURIComponent(profile.full_name)}%0A` +
-                      `*Trade:* ${encodeURIComponent(profile.trade)} (${encodeURIComponent(profile.gulf_exp || 'Experienced')})%0A` +
-                      `*Visa:* ${encodeURIComponent(profile.visa_status || 'UAE')}%0A` +
-                      `*Docs:* Passport (${profile.passport_available || 'Yes'}) | EID (${profile.emirates_id_available || 'No'}) | License (${profile.driving_license || 'No'})%0A` +
-                      `*Phone:* ${encodeURIComponent(profile.phone_number)}%0A` +
-                      `*Verified ID:* ${encodeURIComponent(verifyUrl)}`;
-        window.open(`https://wa.me/${cleanCompWa}?text=${waMsg}`, '_blank');
-      }
-    } else {
-      alert(`Applied Successfully!\n${emailNote}`);
+    if (typeof showToast === 'function') {
+      showToast(`Applied ✓ ${jobData.company_name} notified!`);
     }
   }
 
   const originalOpenApplyModal = window.openApplyModal;
   window.openApplyModal = async function (jobId, jobTitle) {
     const profile = await getLoggedInWorkerProfile();
+    const clickedBtn = Array.from(document.querySelectorAll('button[onclick*="openApplyModal"]')).find(b => {
+      const m = (b.getAttribute('onclick') || '').match(/openApplyModal\(\s*['"]?([^'",)]+)['"]?/);
+      return m && String(m[1]) === String(jobId);
+    });
 
     if (profile && !profile.incomplete) {
+      if (myAppliedJobIds.includes(String(jobId))) {
+        if (typeof showToast === 'function') showToast('Already applied ✓');
+        return;
+      }
       const jobData = await findJobDetails(jobId, jobTitle);
-      const ok = confirm(`Apply to "${jobData.title}" at ${jobData.company_name} using your Verified Profile (${profile.full_name} - ${profile.trade})?`);
-      if (!ok) return;
       try {
-        await sendApplicationToCompany(jobData, profile);
+        await sendApplicationToCompany(jobData, profile, clickedBtn);
       } catch (err) {
-        alert('Could not send application right now. Please try again.');
+        if (clickedBtn) {
+          clickedBtn.disabled = false;
+          clickedBtn.innerHTML = '<i class="fa-solid fa-bolt" style="color:#7dd3fc;"></i> Quick Apply';
+        }
+        if (typeof showToast === 'function') showToast('Could not send application. Please try again.', 'error');
       }
       return;
     }
 
     if (profile && profile.incomplete) {
-      if (confirm('Create your Verified Digital ID & Profile in 30 seconds to apply in 1-Click?')) {
-        window.location.href = 'my-profile.html';
-        return;
-      }
+      window.location.href = 'my-profile.html';
+      return;
     }
 
     if (typeof originalOpenApplyModal === 'function') {
@@ -343,7 +460,7 @@
     return origFetch.apply(this, arguments);
   };
 
-  let jobPosterMap = {}; // Maps jobId -> 'Direct Company' | 'Manpower Supplier'
+  let jobPosterMap = {};
 
   async function renderPrivatePostedJobsPanel() {
     if (!isPrivetRcmPage() || document.getElementById('ewsPrivateJobsCard')) return;
@@ -360,7 +477,7 @@
           <div style="font-size:15px;font-weight:800;color:#061b3a;">🔒 Posted Jobs Source (Private View)</div>
           <div style="font-size:11px;color:#64748b;">Only visible to you: Direct Company vs Manpower</div>
         </div>
-        <button type="button" id="refreshPrivateJobsBtn" style="background:#0f172a;color:#fff;border:none;padding:6px 11px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;">
+        <button type="button" id="refreshPrivateJobsBtn" class="ews-scifi-apply-btn" style="padding:7px 13px;font-size:11px;cursor:pointer;">
           Refresh
         </button>
       </div>
@@ -443,7 +560,7 @@
           <div style="font-size:15px;font-weight:800;color:#061b3a;">🔥 Interested Job Applicants</div>
           <div style="font-size:11px;color:#64748b;">Workers who clicked Quick Apply on your jobs</div>
         </div>
-        <button type="button" id="refreshApplicantsBtn" style="background:#0b3d91;color:#fff;border:none;padding:6px 11px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;">
+        <button type="button" id="refreshApplicantsBtn" class="ews-scifi-apply-btn" style="padding:7px 13px;font-size:11px;cursor:pointer;">
           Refresh
         </button>
       </div>
@@ -504,9 +621,9 @@
             <div style="font-size:10.5px;color:#64748b;margin-top:3px;">
               📍 ${app.workerLocation || '-'} • 🛂 ${app.visaStatus || '-'} • 📄 Passport: ${app.passport || 'Yes'} | EID: ${app.emiratesId || 'No'}
             </div>
-            <div style="display:flex;gap:6px;margin-top:8px;">
-              ${cleanWa ? `<a href="${waHref}" target="_blank" style="flex:1;text-align:center;background:#059669;color:#fff;text-decoration:none;font-size:11px;font-weight:700;padding:6px;border-radius:7px;">WhatsApp</a>` : ''}
-              ${app.verifyUrl ? `<a href="${app.verifyUrl}" target="_blank" style="flex:1;text-align:center;background:#0b3d91;color:#fff;text-decoration:none;font-size:11px;font-weight:700;padding:6px;border-radius:7px;">Verify ID</a>` : ''}
+            <div style="display:flex;gap:8px;margin-top:9px;">
+              ${cleanWa ? `<a href="${waHref}" target="_blank" class="ews-scifi-wa-btn" style="flex:1;text-align:center;text-decoration:none;font-size:11px;padding:7px;">WhatsApp</a>` : ''}
+              ${app.verifyUrl ? `<a href="${app.verifyUrl}" target="_blank" class="ews-scifi-apply-btn" style="flex:1;text-align:center;text-decoration:none;font-size:11px;padding:7px;">Verify ID</a>` : ''}
             </div>
           </div>
         `;
@@ -517,6 +634,7 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
+    injectSciFiButtonStyles();
     if (isPrivetRcmPage()) {
       setTimeout(async () => {
         injectCrmCompanyAndManpowerFields();
@@ -526,12 +644,13 @@
     } else {
       setTimeout(() => {
         enhanceMainPagePostJobForm();
+        decorateJobCardsWithStats();
         syncJobApplicationStats();
-      }, 1200);
+      }, 1000);
       setInterval(() => {
         enhanceMainPagePostJobForm();
         decorateJobCardsWithStats();
-      }, 2500);
+      }, 2200);
     }
   });
 })();
