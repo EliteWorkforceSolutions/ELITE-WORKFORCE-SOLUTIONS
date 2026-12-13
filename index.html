@@ -2250,15 +2250,91 @@ textarea{min-height:115px;resize:vertical}
     const menuLogout = document.getElementById('menuLogoutOption');
     const adminNavLink = document.getElementById('adminNavLink'); // Admin Navbar Button
 
-    if (session && session.user) {
-      const user = session.user;
-      const userName = user.user_metadata.full_name || user.user_metadata.name || user.email.split('@')[0];
-      const userRole = user.user_metadata.role;
-      const socialAvatar = user.user_metadata.avatar_url || user.user_metadata.picture;
+      if (session && session.user) {
+    const user = session.user;
+    const userEmail = (user.email || '').trim().toLowerCase();
+    let userName = user.user_metadata.full_name || user.user_metadata.name || userEmail.split('@')[0];
+    let userRole = user.user_metadata.role || localStorage.getItem('selected_profile_type');
+    let socialAvatar = user.user_metadata.avatar_url || user.user_metadata.picture;
+    const hasLocalProfile = Boolean(localStorage.getItem('selected_profile_data'));
 
-      if (!userRole) {
-        document.getElementById('googleRoleModal').style.display = 'flex';
+    // Auto-Recovery: Logout ya naye phone par Supabase + Google Sheet se ek saath profile laayein
+    if ((!userRole || !hasLocalProfile) && userEmail) {
+      try {
+        const supabasePromise = _supabase
+          .from('azad_workers')
+          .select('*')
+          .eq('email', userEmail)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const sheetPromise = (typeof GOOGLE_SCRIPT_URL !== 'undefined')
+          ? fetch(`${GOOGLE_SCRIPT_URL}?action=get_profile&email=${encodeURIComponent(userEmail)}`).then(r => r.json())
+          : Promise.resolve(null);
+
+        const [sbResult, sheetResult] = await Promise.allSettled([supabasePromise, sheetPromise]);
+
+        const sbWorker = (sbResult.status === 'fulfilled' && sbResult.value?.data) ? sbResult.value.data : null;
+        const sheetJson = (sheetResult.status === 'fulfilled' && sheetResult.value?.status === 'success') ? sheetResult.value : null;
+        const sheetMeta = sheetJson?.meta || null;
+
+        if (sbWorker || sheetMeta) {
+          userRole = 'worker';
+          userName = sheetMeta?.full_name || sheetMeta?.fullName || sbWorker?.full_name || userName;
+          socialAvatar = sheetJson?.photoUrl || sheetMeta?.file_uri || sbWorker?.file_uri || socialAvatar;
+
+          const mergedProfile = {
+            ...(sbWorker || {}),
+            ...(sheetMeta || {}),
+            id: sbWorker?.id || sheetMeta?.id || '2026',
+            email: userEmail,
+            full_name: userName,
+            phone_number: sheetMeta?.phone_number || sheetMeta?.phone || sbWorker?.phone_number || '',
+            trade: sheetMeta?.trade || sbWorker?.trade || '',
+            location: sheetMeta?.location || sbWorker?.location || '',
+            file_uri: socialAvatar || ''
+          };
+
+          localStorage.setItem('selected_profile_type', 'worker');
+          localStorage.setItem('selected_profile_data', JSON.stringify(mergedProfile));
+          localStorage.setItem('ews_cv_v3_' + userEmail, JSON.stringify(mergedProfile));
+
+          if (user.user_metadata.role !== 'worker') {
+            await _supabase.auth.updateUser({ data: { role: 'worker', full_name: userName } });
+          }
+        } else if (!userRole) {
+          const { data: postedJob } = await _supabase
+            .from('job_vacancies')
+            .select('company_name, poster_type')
+            .eq('company_email', userEmail)
+            .limit(1)
+            .maybeSingle();
+
+          if (postedJob) {
+            userRole = 'employer';
+            userName = postedJob.company_name || userName;
+            const companyProfile = {
+              email: userEmail,
+              company_name: userName,
+              full_name: userName,
+              poster_type: postedJob.poster_type || 'Direct Company',
+              file_uri: socialAvatar || ''
+            };
+            localStorage.setItem('selected_profile_type', 'employer');
+            localStorage.setItem('selected_profile_data', JSON.stringify(companyProfile));
+            await _supabase.auth.updateUser({ data: { role: 'employer', full_name: userName } });
+          }
+        }
+      } catch (recoveryErr) {
+        console.warn('Profile auto-recovery skipped:', recoveryErr);
       }
+    }
+
+    const roleModal = document.getElementById('googleRoleModal');
+    if (roleModal) {
+      roleModal.style.display = userRole ? 'none' : 'flex';
+    }
 
       // Agar user ka role admin hai, tabhi Admin Panel ka button dikhega
       if (userRole === 'admin' || user.email === 'mohdmanjur022@gmail.com') {
