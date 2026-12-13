@@ -774,8 +774,9 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_kiZxMM-2_11uQA_GQctlxw_DoEo_pu1';
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // CONNECTED GOOGLE APPS SCRIPT WEB APP URL:
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKDX_v8AGuV3qyEZa9qLWLpRg_Hsu8Yq3GCNtXRLzCVO9hGIf-7978tIhZa3zFzCfP/exec';
+    // CONNECTED GOOGLE APPS SCRIPT WEB APP URL (FIXED Glf / tlh):
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKDX_v8AGuV3qyEZa9qLWLpRg_Hsu8Yq3GCNtXRLZCVO9hGlf-7978tlhZa3zFzCfP/exec';
+    const VERIFIED_SHEET_ID = '13-1I0F4ErUv6YxR48Yier0584jW_kTpInKYuKxyco';
 
     let savedWorkerData = null;
     let currentPhotoUrl = '';
@@ -1493,6 +1494,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
+              spreadsheetId: VERIFIED_SHEET_ID,
               email: email,
               fullName: fullName,
               phone: phone,
