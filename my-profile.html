@@ -17,50 +17,122 @@
     .mic-pulse { animation: pulse 1.2s infinite; background: #ef4444 !important; color: #fff !important; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-    /* HERO SECTION MATCHING CTA BUTTON STYLES */
+    @keyframes ewsCyberSweep {
+      0% { left: -120%; }
+      60%, 100% { left: 140%; }
+    }
+
+    /* HERO SECTION MATCHING FUTURISTIC SCI-FI CTA BUTTON STYLES */
+    .ews-btn-gold,
+    .ews-btn-blue,
+    .ews-btn-navy,
+    .ews-btn-green {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px !important;
+      letter-spacing: 0.35px;
+      transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      cursor: pointer;
+    }
+
+    .ews-btn-gold::after,
+    .ews-btn-blue::after,
+    .ews-btn-navy::after,
+    .ews-btn-green::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+      transform: skewX(-22deg);
+      animation: ewsCyberSweep 3.8s infinite;
+      pointer-events: none;
+    }
+
+    .ews-btn-gold:active,
+    .ews-btn-blue:active,
+    .ews-btn-navy:active,
+    .ews-btn-green:active {
+      transform: scale(0.96);
+    }
+
     .ews-btn-gold {
-      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 52%, #d97706 100%);
       color: #061b3a;
-      border: 1px solid #d97706;
-      box-shadow: 0 3px 8px rgba(245, 158, 11, 0.28);
-      transition: all 0.18s ease;
+      border: 1px solid rgba(253, 224, 71, 0.85);
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
     .ews-btn-gold:hover {
-      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
       transform: translateY(-1px);
     }
+
     .ews-btn-blue {
-      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      background: linear-gradient(135deg, #061b3a 0%, #0b3d91 52%, #0284c7 100%);
       color: #ffffff;
-      border: 1px solid #0369a1;
-      box-shadow: 0 3px 8px rgba(2, 132, 199, 0.28);
-      transition: all 0.18s ease;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 4px 15px rgba(2, 132, 199, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
     .ews-btn-blue:hover {
-      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35);
       transform: translateY(-1px);
     }
+
     .ews-btn-navy {
-      background: linear-gradient(180deg, #0f3460 0%, #061b3a 100%);
+      background: linear-gradient(135deg, #090d16 0%, #0f172a 52%, #1e3a8a 100%);
       color: #ffffff;
-      border: 1px solid #1e3a8a;
-      box-shadow: 0 3px 8px rgba(6, 27, 58, 0.28);
-      transition: all 0.18s ease;
+      border: 1px solid rgba(96, 165, 250, 0.55);
+      box-shadow: 0 4px 15px rgba(30, 58, 138, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
     .ews-btn-navy:hover {
-      background: linear-gradient(180deg, #16325c 0%, #0a2540 100%);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
       transform: translateY(-1px);
     }
+
     .ews-btn-green {
-      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #10b981 100%);
       color: #ffffff;
-      border: 1px solid #047857;
-      box-shadow: 0 3px 8px rgba(5, 150, 105, 0.28);
-      transition: all 0.18s ease;
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
     }
     .ews-btn-green:hover {
-      background: linear-gradient(180deg, #059669 0%, #047857 100%);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35);
       transform: translateY(-1px);
+    }
+
+    /* Sci-Fi Navbar & AI Preset Pill Buttons */
+    .ews-nav-pill {
+      background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(56,189,248,0.18) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      transition: all 0.18s ease;
+    }
+    .ews-nav-pill:active { transform: scale(0.95); }
+
+    .ews-nav-danger {
+      background: linear-gradient(135deg, rgba(153,27,27,0.55) 0%, rgba(220,38,38,0.45) 100%);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      box-shadow: 0 2px 10px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      transition: all 0.18s ease;
+    }
+    .ews-nav-danger:active { transform: scale(0.95); }
+
+    .ews-ai-chip {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.85) 0%, rgba(30, 58, 138, 0.65) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      transition: all 0.18s ease;
+    }
+    .ews-ai-chip:hover, .ews-ai-chip:active {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+      color: #061b3a !important;
+      border-color: #fde047;
+      transform: scale(0.97);
     }
 
     .cv-preview-viewport {
@@ -98,14 +170,14 @@
   <!-- TOP NAVBAR -->
   <header class="bg-[#061b3a] text-white shadow-md sticky top-0 z-50 border-b border-amber-400/30">
     <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
-      <a href="index.html" class="flex items-center gap-1.5 font-extrabold text-xs bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2 rounded-lg transition">
+      <a href="index.html" class="ews-nav-pill flex items-center gap-1.5 font-extrabold text-xs px-3 py-2 text-white">
         <i class="fa-solid fa-arrow-left text-amber-400"></i> Home
       </a>
       <div class="flex items-center gap-1.5">
         <img src="logo-48.png?v=3" alt="Logo" class="w-7 h-7 object-contain bg-white p-0.5 rounded">
         <span class="font-extrabold tracking-wider text-xs uppercase text-amber-400">PROFILE & CVs</span>
       </div>
-      <button onclick="logoutProfile()" class="text-xs font-extrabold bg-red-500/20 border border-red-400/30 text-red-200 hover:bg-red-600 hover:text-white px-3 py-2 rounded-lg transition">
+      <button onclick="logoutProfile()" class="ews-nav-danger text-xs font-extrabold text-red-100 hover:bg-red-600 hover:text-white px-3 py-2">
         <i class="fa-solid fa-right-from-bracket"></i> Logout
       </button>
     </div>
@@ -214,7 +286,7 @@
           </div>
         </div>
 
-        <!-- HERO-STYLE 3-BUTTON ACTION BAR -->
+        <!-- HERO-STYLE SCI-FI 3-BUTTON ACTION BAR -->
         <div class="grid grid-cols-3 gap-2">
           <button onclick="downloadDigitalIDCard()"
             class="ews-btn-gold font-extrabold py-2.5 px-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5">
@@ -222,22 +294,22 @@
           </button>
           <button onclick="openProfileForm(true)"
             class="ews-btn-blue font-extrabold py-2.5 px-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-user-pen"></i> Edit / AI
+            <i class="fa-solid fa-user-pen text-sky-300"></i> Edit / AI
           </button>
           <button onclick="shareFullProfileWhatsApp()"
             class="ews-btn-green font-extrabold py-2.5 px-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5">
-            <i class="fa-brands fa-whatsapp"></i> Share CV
+            <i class="fa-brands fa-whatsapp text-emerald-200"></i> Share CV
           </button>
         </div>
 
         <!-- HERO-STYLE FULL-WIDTH APPLY BUTTON BANNER -->
         <a href="index.html#job-vacancies"
-          class="ews-btn-green w-full py-2.5 px-3.5 rounded-lg flex items-center justify-between text-xs font-extrabold">
+          class="ews-btn-blue w-full py-3 px-3.5 rounded-lg flex items-center justify-between text-xs font-extrabold">
           <span class="flex items-center gap-2">
-            <i class="fa-solid fa-briefcase"></i>
+            <i class="fa-solid fa-bolt text-sky-300"></i>
             <span>Apply Jobs Instantly (1-Click Sync)</span>
           </span>
-          <i class="fa-solid fa-arrow-right"></i>
+          <i class="fa-solid fa-arrow-right text-sky-300"></i>
         </a>
       </div>
 
@@ -305,7 +377,7 @@
         <h2 id="formHeading" class="text-sm font-extrabold text-slate-800">
           <i class="fa-solid fa-user-plus text-emerald-600 mr-1"></i> Edit Profile & Resumes
         </h2>
-        <button type="button" onclick="cancelForm()" class="text-[10px] font-extrabold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-100">
+        <button type="button" onclick="cancelForm()" class="text-[10px] font-extrabold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-100 shadow-sm active:scale-95 transition">
           Cancel
         </button>
       </div>
@@ -323,19 +395,19 @@
         </p>
 
         <div class="flex flex-wrap gap-1.5 mb-2.5">
-          <button type="button" onclick="applyAITradePreset('Electrician')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">⚡ Electrician</button>
-          <button type="button" onclick="applyAITradePreset('Plumber')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🔧 Plumber</button>
-          <button type="button" onclick="applyAITradePreset('HVAC / AC Technician')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">❄️ AC / HVAC</button>
-          <button type="button" onclick="applyAITradePreset('Welder / Fabricator')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🔥 Welder</button>
-          <button type="button" onclick="applyAITradePreset('Mason / Tiles Fixer')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🧱 Mason</button>
-          <button type="button" onclick="applyAITradePreset('Helper / General Labour')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">👷 Helper</button>
-          <button type="button" onclick="applyAITradePreset('Driver')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🚚 Driver</button>
-          <button type="button" onclick="applyAITradePreset('Security Guard')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">🛡️ Security</button>
-          <button type="button" onclick="applyAITradePreset('Document Controller')" class="text-[10px] font-bold bg-white/10 hover:bg-amber-400 hover:text-[#061b3a] text-white border border-white/20 px-2 py-1 rounded-lg transition">💻 Office / Doc</button>
+          <button type="button" onclick="applyAITradePreset('Electrician')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">⚡ Electrician</button>
+          <button type="button" onclick="applyAITradePreset('Plumber')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">🔧 Plumber</button>
+          <button type="button" onclick="applyAITradePreset('HVAC / AC Technician')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">❄️ AC / HVAC</button>
+          <button type="button" onclick="applyAITradePreset('Welder / Fabricator')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">🔥 Welder</button>
+          <button type="button" onclick="applyAITradePreset('Mason / Tiles Fixer')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">🧱 Mason</button>
+          <button type="button" onclick="applyAITradePreset('Helper / General Labour')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">👷 Helper</button>
+          <button type="button" onclick="applyAITradePreset('Driver')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">🚚 Driver</button>
+          <button type="button" onclick="applyAITradePreset('Security Guard')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">🛡️ Security</button>
+          <button type="button" onclick="applyAITradePreset('Document Controller')" class="ews-ai-chip text-[10px] font-bold text-white px-2.5 py-1">💻 Office / Doc</button>
         </div>
 
         <button type="button" onclick="aiAutoGenerateFromInputs()"
-          class="ews-btn-gold w-full font-extrabold py-2 rounded-lg text-[10.5px] flex items-center justify-center gap-1.5">
+          class="ews-btn-gold w-full font-extrabold py-2.5 rounded-lg text-[10.5px] flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Fill CV From My Job Title
         </button>
       </div>
@@ -350,8 +422,8 @@
             <input type="text" id="p_name" required placeholder="e.g. Manjur Ansari"
               class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
             <button type="button" id="micNameBtn" onclick="startVoiceFill('p_name', 'micNameBtn')" title="Speak your name"
-              class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-300 text-xs">
-              <i class="fa-solid fa-microphone"></i>
+              class="ews-btn-blue px-3 py-2 text-xs">
+              <i class="fa-solid fa-microphone text-sky-300"></i>
             </button>
           </div>
         </div>
@@ -374,8 +446,8 @@
               <input type="text" id="p_location" required placeholder="Dubai, UAE"
                 class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:border-blue-600">
               <button type="button" id="micLocBtn" onclick="startVoiceFill('p_location', 'micLocBtn')" title="Speak your city"
-                class="px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-300 text-xs shrink-0">
-                <i class="fa-solid fa-microphone"></i>
+                class="ews-btn-blue px-2.5 py-2 text-xs shrink-0">
+                <i class="fa-solid fa-microphone text-sky-300"></i>
               </button>
             </div>
           </div>
