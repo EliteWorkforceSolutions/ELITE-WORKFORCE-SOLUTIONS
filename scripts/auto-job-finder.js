@@ -2,9 +2,38 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SECRET_KEY;
 
+async function callGemini(prompt, useSearch = true) {
+  const models = ["gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
+  let lastError = null;
+
+  for (const model of models) {
+    const body = { contents: [{ parts: [{ text: prompt }] }] };
+    if (useSearch) body.tools = [{ google_search: {} }];
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      }
+    );
+
+    const data = await res.json();
+    if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+      console.log(`Success using model: ${model} (search=${useSearch})`);
+      return data.candidates[0].content.parts[0].text;
+    }
+    lastError = { model, status: res.status, error: data.error?.message || data };
+    console.warn(`Model ${model} failed:`, lastError.error);
+  }
+
+  throw new Error("All models failed. Last error: " + JSON.stringify(lastError));
+}
+
 async function runJobFinder() {
   if (!GEMINI_KEY || !SB_URL || !SB_KEY) {
-    throw new Error("Missing one or more GitHub Secrets (GEMINI_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY)");
+    throw new Error("Missing GitHub Secrets.");
   }
 
   // 1. 7 din se purani jobs auto-delete karna
@@ -14,33 +43,14 @@ async function runJobFinder() {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
 
-  // 2. Gemini + Google Search se genuine UAE jobs dhundhna
+  // 2. Genuine UAE jobs dhundhna
   const prompt = `Search for genuine UAE walk-in interviews and direct company vacancies posted in the last 48 hours in Dubai, Ajman, Sharjah, and Abu Dhabi for Electrician, Plumber, Welder, HVAC Technician, Storekeeper, Mason, and General Helper.
   STRICT RULE: Exclude any job asking for visa fees, agency charges, or unverified WhatsApp-only forwarding posts.
   Estimate accurate area Latitude and Longitude in UAE.
   Return ONLY a raw JSON array (no markdown, no explanation) with exact keys:
   title, company, location, salary, contact, type, lat, lng`;
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        tools: [{ google_search: {} }]
-      })
-    }
-  );
-
-  const data = await res.json();
-
-  if (!res.ok || !data.candidates || !data.candidates[0]?.content?.parts?.[0]?.text) {
-    console.error("Gemini API Response:", JSON.stringify(data, null, 2));
-    throw new Error("Gemini API did not return valid candidates. Check log above.");
-  }
-
-  const rawText = data.candidates[0].content.parts[0].text;
+  const rawText = await callGemini(prompt, true);
   const jsonMatch = rawText.match(/\[[\s\S]*\]/);
   if (!jsonMatch) {
     console.error("Raw Gemini Text:", rawText);
