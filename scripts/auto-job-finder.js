@@ -3,6 +3,10 @@ const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SECRET_KEY;
 
 async function runJobFinder() {
+  if (!GEMINI_KEY || !SB_URL || !SB_KEY) {
+    throw new Error("Missing one or more GitHub Secrets (GEMINI_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY)");
+  }
+
   // 1. 7 din se purani jobs auto-delete karna
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   await fetch(`${SB_URL}/rest/v1/ai_jobs?created_at=lt.${encodeURIComponent(sevenDaysAgo)}`, {
@@ -14,7 +18,7 @@ async function runJobFinder() {
   const prompt = `Search for genuine UAE walk-in interviews and direct company vacancies posted in the last 48 hours in Dubai, Ajman, Sharjah, and Abu Dhabi for Electrician, Plumber, Welder, HVAC Technician, Storekeeper, Mason, and General Helper.
   STRICT RULE: Exclude any job asking for visa fees, agency charges, or unverified WhatsApp-only forwarding posts.
   Estimate accurate area Latitude and Longitude in UAE.
-  Return ONLY a raw JSON array (no markdown) with exact keys:
+  Return ONLY a raw JSON array (no markdown, no explanation) with exact keys:
   title, company, location, salary, contact, type, lat, lng`;
 
   const res = await fetch(
@@ -30,15 +34,27 @@ async function runJobFinder() {
   );
 
   const data = await res.json();
-  const raw = data.candidates[0].content.parts[0].text.replace(/```json|```/g, "").trim();
-  const jobs = JSON.parse(raw);
+
+  if (!res.ok || !data.candidates || !data.candidates[0]?.content?.parts?.[0]?.text) {
+    console.error("Gemini API Response:", JSON.stringify(data, null, 2));
+    throw new Error("Gemini API did not return valid candidates. Check log above.");
+  }
+
+  const rawText = data.candidates[0].content.parts[0].text;
+  const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+  if (!jsonMatch) {
+    console.error("Raw Gemini Text:", rawText);
+    throw new Error("Could not find JSON array in Gemini response.");
+  }
+
+  const jobs = JSON.parse(jsonMatch[0]);
 
   // 3. Duplicate jobs filter karna
   const existingRes = await fetch(`${SB_URL}/rest/v1/ai_jobs?select=company,contact`, {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
   const existing = await existingRes.json();
-  const seen = new Set(existing.map(j => `${j.company}_${j.contact}`.toLowerCase()));
+  const seen = new Set((Array.isArray(existing) ? existing : []).map(j => `${j.company}_${j.contact}`.toLowerCase()));
 
   const freshJobs = jobs
     .filter(j => j.title && !seen.has(`${j.company}_${j.contact}`.toLowerCase()))
