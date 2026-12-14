@@ -2,33 +2,24 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SECRET_KEY;
 
-async function callGemini(prompt, useSearch = true) {
-  const models = ["gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
-  let lastError = null;
-
-  for (const model of models) {
-    const body = { contents: [{ parts: [{ text: prompt }] }] };
-    if (useSearch) body.tools = [{ google_search: {} }];
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+async function fetchLiveFeeds() {
+  const feeds = [
+    "https://www.gulftalent.com/uae/jobs/rss",
+    "https://www.bayt.com/en/uae/jobs/rss/"
+  ];
+  let combined = "";
+  for (const url of feeds) {
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+      if (r.ok) {
+        const xml = await r.text();
+        combined += xml.slice(0, 18000) + "\n";
       }
-    );
-
-    const data = await res.json();
-    if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
-      console.log(`Success using model: ${model} (search=${useSearch})`);
-      return data.candidates[0].content.parts[0].text;
+    } catch (e) {
+      console.warn("Feed skipped:", url);
     }
-    lastError = { model, status: res.status, error: data.error?.message || data };
-    console.warn(`Model ${model} failed:`, lastError.error);
   }
-
-  throw new Error("All models failed. Last error: " + JSON.stringify(lastError));
+  return combined;
 }
 
 async function runJobFinder() {
@@ -43,40 +34,63 @@ async function runJobFinder() {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
 
-  // 2. Genuine UAE jobs dhundhna
-  const prompt = `Search for genuine UAE walk-in interviews and direct company vacancies posted in the last 48 hours in Dubai, Ajman, Sharjah, and Abu Dhabi for Electrician, Plumber, Welder, HVAC Technician, Storekeeper, Mason, and General Helper.
-  STRICT RULE: Exclude any job asking for visa fees, agency charges, or unverified WhatsApp-only forwarding posts.
-  Estimate accurate area Latitude and Longitude in UAE.
-  Return ONLY a raw JSON array (no markdown, no explanation) with exact keys:
-  title, company, location, salary, contact, type, lat, lng`;
-
-  const rawText = await callGemini(prompt, true);
-  const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-  if (!jsonMatch) {
-    console.error("Raw Gemini Text:", rawText);
-    throw new Error("Could not find JSON array in Gemini response.");
+  // 2. Live RSS feeds se raw data lana
+  const feedData = await fetchLiveFeeds();
+  if (!feedData.trim()) {
+    throw new Error("Could not fetch live UAE job feeds.");
   }
+
+  // 3. Gemini se clean JSON jobs extract karna (bina paid search tool ke)
+  const prompt = `Extract genuine UAE vacancies (Dubai, Ajman, Sharjah, Abu Dhabi) from the XML job feed below. Prioritize technical, skilled, storekeeper, technician, driver, or helper roles if present, or other genuine UAE direct company roles.
+  STRICT RULE: Exclude any job asking for visa fees or agency charges.
+  Estimate accurate UAE area Latitude and Longitude.
+  Return ONLY a raw JSON array (no markdown) with exact keys:
+  title, company, location, salary, contact, type, lat, lng
+
+  FEED DATA:
+  ${feedData}`;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }]
+      })
+    }
+  );
+
+  const data = await res.json();
+  if (!res.ok || !data.candidates?.[0]?.content?.parts?.[0]?.text) {
+    console.error("Gemini Response:", JSON.stringify(data, null, 2));
+    throw new Error("Gemini failed on free tier. Use Option 2 (Billing or Groq API).");
+  }
+
+  const rawText = data.candidates[0].content.parts[0].text;
+  const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+  if (!jsonMatch) throw new Error("No JSON array returned.");
 
   const jobs = JSON.parse(jsonMatch[0]);
 
-  // 3. Duplicate jobs filter karna
-  const existingRes = await fetch(`${SB_URL}/rest/v1/ai_jobs?select=company,contact`, {
+  // 4. Duplicate filter + Supabase mein save
+  const existingRes = await fetch(`${SB_URL}/rest/v1/ai_jobs?select=company,title`, {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
   const existing = await existingRes.json();
-  const seen = new Set((Array.isArray(existing) ? existing : []).map(j => `${j.company}_${j.contact}`.toLowerCase()));
+  const seen = new Set((Array.isArray(existing) ? existing : []).map(j => `${j.company}_${j.title}`.toLowerCase()));
 
   const freshJobs = jobs
-    .filter(j => j.title && !seen.has(`${j.company}_${j.contact}`.toLowerCase()))
+    .filter(j => j.title && !seen.has(`${j.company}_${j.title}`.toLowerCase()))
     .map(j => ({
       title: j.title,
-      company: j.company,
-      location: j.location,
-      salary: j.salary,
-      contact: j.contact,
+      company: j.company || "UAE Employer",
+      location: j.location || "Dubai, UAE",
+      salary: j.salary || "As per company standards",
+      contact: j.contact || "Apply via Portal",
       type: j.type || "Urgent",
-      lat: parseFloat(j.lat) || null,
-      lng: parseFloat(j.lng) || null,
+      lat: parseFloat(j.lat) || 25.2048,
+      lng: parseFloat(j.lng) || 55.2708,
       maps_link: j.lat && j.lng ? `https://www.google.com/maps?q=${j.lat},${j.lng}` : ""
     }));
 
@@ -85,7 +99,6 @@ async function runJobFinder() {
     return;
   }
 
-  // 4. Nayi jobs Supabase mein save karna
   const insertRes = await fetch(`${SB_URL}/rest/v1/ai_jobs`, {
     method: "POST",
     headers: {
