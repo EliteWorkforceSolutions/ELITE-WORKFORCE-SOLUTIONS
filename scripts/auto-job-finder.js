@@ -22,6 +22,38 @@ async function fetchLiveFeeds() {
   return combined;
 }
 
+async function generateFreeTier(prompt) {
+  const models = [
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite"
+  ];
+  let lastError = null;
+
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      }
+    );
+    const data = await res.json();
+    if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+      console.log("Success with free model:", model);
+      return data.candidates[0].content.parts[0].text;
+    }
+    lastError = { model, error: data.error?.message || data };
+    console.warn(`Skipped ${model}:`, lastError.error);
+  }
+  throw new Error("No free tier model available: " + JSON.stringify(lastError));
+}
+
 async function runJobFinder() {
   if (!GEMINI_KEY || !SB_URL || !SB_KEY) {
     throw new Error("Missing GitHub Secrets.");
@@ -34,13 +66,12 @@ async function runJobFinder() {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
 
-  // 2. Live RSS feeds se raw data lana
+  // 2. Live RSS feeds se UAE vacancies lana
   const feedData = await fetchLiveFeeds();
   if (!feedData.trim()) {
     throw new Error("Could not fetch live UAE job feeds.");
   }
 
-  // 3. Gemini se clean JSON jobs extract karna (bina paid search tool ke)
   const prompt = `Extract genuine UAE vacancies (Dubai, Ajman, Sharjah, Abu Dhabi) from the XML job feed below. Prioritize technical, skilled, storekeeper, technician, driver, or helper roles if present, or other genuine UAE direct company roles.
   STRICT RULE: Exclude any job asking for visa fees or agency charges.
   Estimate accurate UAE area Latitude and Longitude.
@@ -50,30 +81,13 @@ async function runJobFinder() {
   FEED DATA:
   ${feedData}`;
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }]
-      })
-    }
-  );
-
-  const data = await res.json();
-  if (!res.ok || !data.candidates?.[0]?.content?.parts?.[0]?.text) {
-    console.error("Gemini Response:", JSON.stringify(data, null, 2));
-    throw new Error("Gemini failed on free tier. Use Option 2 (Billing or Groq API).");
-  }
-
-  const rawText = data.candidates[0].content.parts[0].text;
+  const rawText = await generateFreeTier(prompt);
   const jsonMatch = rawText.match(/\[[\s\S]*\]/);
   if (!jsonMatch) throw new Error("No JSON array returned.");
 
   const jobs = JSON.parse(jsonMatch[0]);
 
-  // 4. Duplicate filter + Supabase mein save
+  // 3. Duplicate filter + Supabase mein save
   const existingRes = await fetch(`${SB_URL}/rest/v1/ai_jobs?select=company,title`, {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
