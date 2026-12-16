@@ -94,7 +94,8 @@
         transform: scale(0.96) !important;
       }
 
-      .ews-ai-pill {
+      .ews-ai-pill,
+      .ews-ai-type-pill {
         padding: 6px 12px;
         border-radius: 999px;
         font-size: 11.5px;
@@ -106,7 +107,8 @@
         white-space: nowrap;
         transition: all 0.15s ease;
       }
-      .ews-ai-pill.active {
+      .ews-ai-pill.active,
+      .ews-ai-type-pill.active {
         background: linear-gradient(135deg, #061b3a 0%, #0284c7 100%);
         color: #ffffff;
         border-color: #38bdf8;
@@ -121,7 +123,18 @@
   // =========================================================================
   function isDailyJobType(rawTypeOrText) {
     const t = String(rawTypeOrText || '').toLowerCase();
-    return t.includes('daily');
+    return (
+      t.includes('daily') ||
+      t.includes('per day') ||
+      t.includes('/day') ||
+      t.includes('urgent') ||
+      t.includes('immediate') ||
+      t.includes('short term') ||
+      t.includes('short-term') ||
+      t.includes('shutdown') ||
+      t.includes('walk-in') ||
+      t.includes('walk in')
+    );
   }
 
   function normalizeJobListToDailyOrPermanent() {
@@ -141,7 +154,6 @@
     }
   }
 
-  // Hook filterJobCategory if present so non-daily jobs always appear under Permanent Jobs
   function hookCategoryFilter() {
     if (typeof window.filterJobCategory === 'function' && !window.filterJobCategory._ewsHooked) {
       const origFilter = window.filterJobCategory;
@@ -173,7 +185,6 @@
     hookCategoryFilter();
 
     document.querySelectorAll('button[onclick*="openApplyModal"]').forEach(btn => {
-      // Skip cards inside AI Jobs section (already styled)
       if (btn.closest('#ewsAiJobsSection')) return;
 
       const onclickAttr = btn.getAttribute('onclick') || '';
@@ -183,7 +194,6 @@
       const jobId = String(match[1]);
       if (jobId.startsWith('ai_')) return;
 
-      // Find the outer card container
       let card = btn.parentElement;
       for (let i = 0; i < 4 && card; i++) {
         if (card.parentElement && (
@@ -191,7 +201,6 @@
           card.parentElement.id === 'jobsContainer' ||
           card.parentElement.children.length > 1
         )) {
-          // Verify this element actually holds the job title & apply button
           if ((card.innerText || '').includes('Applied') || card.querySelector('h3, h4, strong')) {
             break;
           }
@@ -202,14 +211,12 @@
 
       const fullCardText = card.innerText || '';
 
-      // Hide broken auto-scraper garbage cards so workers never see messy text
       if (isBrokenScraperText(fullCardText)) {
         card.style.display = 'none';
         card.dataset.ewsUnifiedCard = '1';
         return;
       }
 
-      // Lookup structured job object from allFetchedJobs if available
       let jobObj = null;
       if (typeof allFetchedJobs !== 'undefined' && Array.isArray(allFetchedJobs)) {
         jobObj = allFetchedJobs.find(j => String(j.id) === jobId);
@@ -239,7 +246,6 @@
       const count = liveJobCounts[jobId] || 0;
       const safeTitle = String(jobTitle).replace(/'/g, "\\'");
 
-      // Apply exact same clean card shell as AI Verified Jobs
       card.style.cssText = 'background:#ffffff;border:1px solid #dbeafe;border-radius:16px;padding:15px;box-shadow:0 4px 14px rgba(15,23,42,0.05);display:flex;flex-direction:column;justify-content:space-between;gap:10px;margin-bottom:14px;text-align:left;';
       card.dataset.ewsUnifiedCard = '1';
 
@@ -672,7 +678,6 @@
         const enrichRow = (row) => {
           if (emailVal) row.company_email = emailVal;
           row.poster_type = posterTypeVal;
-          // Ensure any job that is not Daily Work is saved under Permanent Job
           const existingType = row.job_type || row.category_type || row.work_type || '';
           if (!isDailyJobType(existingType)) {
             row.job_type = 'Permanent Job';
@@ -770,6 +775,11 @@
 
       html += data.map(j => {
         const isApproved = (j.status || 'approved') === 'approved';
+        const isDaily = isDailyJobType(j.type || j.title);
+        const typeBadge = isDaily
+          ? `<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">⚡ Daily Work</span>`
+          : `<span style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">💼 Permanent</span>`;
+
         const statusBadge = isApproved
           ? `<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">✓ LIVE</span>`
           : `<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">⏳ PENDING</span>`;
@@ -780,9 +790,9 @@
 
         return `
           <div style="text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;margin-bottom:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <strong style="font-size:12.5px;color:#061b3a;">${j.title || 'UAE Vacancy'}</strong>
-              ${statusBadge}
+              <div style="display:flex;gap:4px;align-items:center;">${typeBadge} ${statusBadge}</div>
             </div>
             <div style="font-size:11px;color:#334155;margin-top:3px;">
               🏢 ${j.company || 'UAE Employer'} • <span style="color:#0284c7;font-weight:700;">${j.category || 'General'}</span>
@@ -1014,10 +1024,11 @@
   }
 
   // =========================================================================
-  // PART 3: LIVE VERIFIED AI UAE JOBS + EMIRATE/TRADE FILTERS ON MAIN PAGE
+  // PART 3: LIVE VERIFIED AI UAE JOBS + DAILY/PERMANENT + EMIRATE FILTERS
   // =========================================================================
   let selectedAiEmirate = 'ALL';
   let selectedAiCategory = 'ALL';
+  let selectedAiWorkType = 'ALL';
   let workerMatchedTrade = '';
 
   async function initLiveAiJobsSection() {
@@ -1049,7 +1060,7 @@
             <span style="background:linear-gradient(135deg,#061b3a,#0284c7);color:#fff;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:0.4px;">🤖 AI VERIFIED LIVE</span>
             <span style="font-size:11px;font-weight:700;color:#059669;">• Zero Agency Fee</span>
           </div>
-          <h3 style="margin:5px 0 2px 0;font-size:17px;font-weight:800;color:#061b3a;">Latest UAE Walk-In & Direct Company Jobs</h3>
+          <h3 style="margin:5px 0 2px 0;font-size:17px;font-weight:800;color:#061b3a;">Latest UAE Daily & Permanent Company Jobs</h3>
           <p style="margin:0;font-size:11.5px;color:#475569;">Updated automatically every 24 hours across Dubai, Ajman, Sharjah & Abu Dhabi</p>
         </div>
         <select id="ewsAiCategorySelect" style="padding:8px 12px;border-radius:10px;border:1px solid #93c5fd;background:#ffffff;color:#061b3a;font-size:12px;font-weight:700;cursor:pointer;">
@@ -1061,6 +1072,12 @@
           <option value="Logistics / Storekeeper">📦 Logistics / Storekeeper</option>
           <option value="General Helper">👷 General Helper</option>
         </select>
+      </div>
+
+      <div id="ewsAiWorkTypePills" style="display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;">
+        <button type="button" class="ews-ai-type-pill active" data-worktype="ALL">📋 All Jobs</button>
+        <button type="button" class="ews-ai-type-pill" data-worktype="DAILY">⚡ Daily Work</button>
+        <button type="button" class="ews-ai-type-pill" data-worktype="PERMANENT">💼 Permanent Jobs</button>
       </div>
 
       <div id="ewsAiEmiratePills" style="display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px;">
@@ -1087,6 +1104,15 @@
       renderFilteredAiJobs();
     });
 
+    document.querySelectorAll('#ewsAiWorkTypePills .ews-ai-type-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('#ewsAiWorkTypePills .ews-ai-type-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        selectedAiWorkType = pill.dataset.worktype;
+        renderFilteredAiJobs();
+      });
+    });
+
     document.querySelectorAll('#ewsAiEmiratePills .ews-ai-pill').forEach(pill => {
       pill.addEventListener('click', () => {
         document.querySelectorAll('#ewsAiEmiratePills .ews-ai-pill').forEach(p => p.classList.remove('active'));
@@ -1110,7 +1136,7 @@
         .select('*')
         .eq('status', 'approved')
         .order('created_at', { ascending: false })
-        .limit(30);
+        .limit(35);
 
       if (error) throw error;
       cachedAiJobs = data || [];
@@ -1125,16 +1151,22 @@
     if (!grid) return;
 
     const filtered = cachedAiJobs.filter(job => {
+      const isDaily = isDailyJobType(`${job.type || ''} ${job.title || ''} ${job.salary || ''}`);
+      const typeOk =
+        selectedAiWorkType === 'ALL' ||
+        (selectedAiWorkType === 'DAILY' && isDaily) ||
+        (selectedAiWorkType === 'PERMANENT' && !isDaily);
+
       const emirateOk = selectedAiEmirate === 'ALL' ||
         (job.emirate || job.location || '').toLowerCase().includes(selectedAiEmirate.toLowerCase());
       const catOk = selectedAiCategory === 'ALL' ||
         (job.category || '').toLowerCase() === selectedAiCategory.toLowerCase();
-      return emirateOk && catOk;
+      return typeOk && emirateOk && catOk;
     });
 
     if (filtered.length === 0) {
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:18px;background:#fff;border-radius:12px;border:1px dashed #cbd5e1;color:#475569;font-size:13px;">
-        No AI-verified vacancies found for this filter right now. Try selecting <b>All UAE</b> or <b>All Trades</b>.
+        No AI-verified vacancies found for this filter right now. Try selecting <b>All Jobs</b> or <b>All UAE</b>.
       </div>`;
       return;
     }
@@ -1147,6 +1179,11 @@
       const isTradeMatch = workerMatchedTrade &&
         (`${job.title} ${job.category}`).toLowerCase().includes(workerMatchedTrade);
 
+      const isDaily = isDailyJobType(`${job.type || ''} ${job.title || ''} ${job.salary || ''}`);
+      const workTypeBadge = isDaily
+        ? `<span style="font-size:10.5px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:2px 8px;border-radius:6px;">⚡ Daily Work</span>`
+        : `<span style="font-size:10.5px;font-weight:800;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;padding:2px 8px;border-radius:6px;">💼 Permanent Job</span>`;
+
       const hasValidUrl = job.apply_url && /^https?:\/\//i.test(job.apply_url);
       const cleanWa = String(job.contact || '').replace(/[^0-9]/g, '');
 
@@ -1154,7 +1191,10 @@
         <div style="background:#ffffff;border:1px solid ${isTradeMatch ? '#38bdf8' : '#dbeafe'};border-radius:14px;padding:14px;box-shadow:0 4px 12px rgba(15,23,42,0.05);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-              <span style="font-size:10.5px;font-weight:700;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:6px;">${job.category || 'Technical'}</span>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                ${workTypeBadge}
+                <span style="font-size:10.5px;font-weight:700;background:#f1f5f9;color:#334155;padding:2px 8px;border-radius:6px;">${job.category || 'Technical'}</span>
+              </div>
               <span style="font-size:10.5px;font-weight:700;background:#ecfdf5;color:#047857;padding:2px 8px;border-radius:6px;">✓ Trust ${job.trust_score || 8}/10</span>
             </div>
 
