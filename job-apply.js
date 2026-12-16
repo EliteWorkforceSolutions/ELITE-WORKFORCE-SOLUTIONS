@@ -123,17 +123,19 @@
   // =========================================================================
   function isDailyJobType(rawTypeOrText) {
     const t = String(rawTypeOrText || '').toLowerCase();
+    const hasMonthlySalary = /\b[1-9][0-9]{3}\b/.test(t) && !t.includes('per day') && !t.includes('/day') && !t.includes('daily');
+    if (hasMonthlySalary && !t.includes('shutdown') && !t.includes('short term') && !t.includes('short-term')) {
+      return false;
+    }
     return (
       t.includes('daily') ||
       t.includes('per day') ||
       t.includes('/day') ||
-      t.includes('urgent') ||
-      t.includes('immediate') ||
       t.includes('short term') ||
       t.includes('short-term') ||
       t.includes('shutdown') ||
-      t.includes('walk-in') ||
-      t.includes('walk in')
+      t.includes('immediate helper') ||
+      t.includes('immediate joining')
     );
   }
 
@@ -141,7 +143,7 @@
     if (typeof allFetchedJobs !== 'undefined' && Array.isArray(allFetchedJobs)) {
       allFetchedJobs.forEach(job => {
         const rawType = job.job_type || job.category_type || job.work_type || job.type || '';
-        if (!isDailyJobType(rawType)) {
+        if (!isDailyJobType(`${rawType} ${job.job_title || job.title || ''} ${job.salary || ''}`)) {
           job.job_type = 'Permanent Job';
           job.category_type = 'Permanent Jobs';
           job.work_type = 'Permanent';
@@ -222,8 +224,7 @@
         jobObj = allFetchedJobs.find(j => String(j.id) === jobId);
       }
 
-      const rawType = (jobObj && (jobObj.job_type || jobObj.category_type || jobObj.work_type)) ||
-                      (isDailyJobType(fullCardText) ? 'Daily Work' : 'Permanent Job');
+      const rawType = (jobObj && `${jobObj.job_type || ''} ${jobObj.job_title || jobObj.title || ''} ${jobObj.salary || ''}`) || fullCardText;
       const isDaily = isDailyJobType(rawType);
       const typeLabel = isDaily ? '⚡ Daily Work' : '💼 Permanent Job';
       const typeStyle = isDaily
@@ -678,7 +679,7 @@
         const enrichRow = (row) => {
           if (emailVal) row.company_email = emailVal;
           row.poster_type = posterTypeVal;
-          const existingType = row.job_type || row.category_type || row.work_type || '';
+          const existingType = `${row.job_type || ''} ${row.job_title || row.title || ''} ${row.salary || ''}`;
           if (!isDailyJobType(existingType)) {
             row.job_type = 'Permanent Job';
           }
@@ -775,7 +776,7 @@
 
       html += data.map(j => {
         const isApproved = (j.status || 'approved') === 'approved';
-        const isDaily = isDailyJobType(j.type || j.title);
+        const isDaily = isDailyJobType(`${j.type || ''} ${j.title || ''} ${j.salary || ''}`);
         const typeBadge = isDaily
           ? `<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">⚡ Daily Work</span>`
           : `<span style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">💼 Permanent</span>`;
@@ -914,7 +915,7 @@
 
       listBox.innerHTML = jobs.map(j => {
         const isManpower = jobPosterMap[String(j.id)] === 'Manpower Supplier';
-        const isDaily = isDailyJobType(j.job_type);
+        const isDaily = isDailyJobType(`${j.job_type || ''} ${j.job_title || j.title || ''}`);
         const typeTag = isDaily ? '⚡ Daily' : '💼 Permanent';
         const badgeHtml = isManpower
           ? `<span style="font-size:10px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 7px;border-radius:6px;">👷 Manpower</span>`
