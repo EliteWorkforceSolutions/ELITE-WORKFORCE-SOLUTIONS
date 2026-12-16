@@ -117,6 +117,174 @@
   }
 
   // =========================================================================
+  // NORMALIZE JOB TYPE: NON-DAILY JOBS AUTOMATICALLY GO TO PERMANENT JOBS
+  // =========================================================================
+  function isDailyJobType(rawTypeOrText) {
+    const t = String(rawTypeOrText || '').toLowerCase();
+    return t.includes('daily');
+  }
+
+  function normalizeJobListToDailyOrPermanent() {
+    if (typeof allFetchedJobs !== 'undefined' && Array.isArray(allFetchedJobs)) {
+      allFetchedJobs.forEach(job => {
+        const rawType = job.job_type || job.category_type || job.work_type || job.type || '';
+        if (!isDailyJobType(rawType)) {
+          job.job_type = 'Permanent Job';
+          job.category_type = 'Permanent Jobs';
+          job.work_type = 'Permanent';
+        } else {
+          job.job_type = 'Daily Work';
+          job.category_type = 'Daily Work';
+          job.work_type = 'Daily';
+        }
+      });
+    }
+  }
+
+  // Hook filterJobCategory if present so non-daily jobs always appear under Permanent Jobs
+  function hookCategoryFilter() {
+    if (typeof window.filterJobCategory === 'function' && !window.filterJobCategory._ewsHooked) {
+      const origFilter = window.filterJobCategory;
+      window.filterJobCategory = function (cat, btn) {
+        normalizeJobListToDailyOrPermanent();
+        return origFilter.apply(this, arguments);
+      };
+      window.filterJobCategory._ewsHooked = true;
+    }
+  }
+
+  // =========================================================================
+  // UNIFY PRIVET RCM / PUBLIC JOB CARDS TO MATCH CLEAN AI VERIFIED CARD DESIGN
+  // =========================================================================
+  function isBrokenScraperText(txt) {
+    const lower = String(txt || '').toLowerCase();
+    return (
+      lower.includes('location_new') ||
+      lower.includes('salarynew') ||
+      lower.includes('commitmentfull') ||
+      lower.includes('yearsgender') ||
+      lower.includes('other - benefits included')
+    );
+  }
+
+  function restylePublicJobCardsToAiStyle() {
+    if (isPrivetRcmPage()) return;
+    normalizeJobListToDailyOrPermanent();
+    hookCategoryFilter();
+
+    document.querySelectorAll('button[onclick*="openApplyModal"]').forEach(btn => {
+      // Skip cards inside AI Jobs section (already styled)
+      if (btn.closest('#ewsAiJobsSection')) return;
+
+      const onclickAttr = btn.getAttribute('onclick') || '';
+      const match = onclickAttr.match(/openApplyModal\(\s*['"]?([^'",)]+)['"]?(?:\s*,\s*['"]([^'"]*)['"])?/);
+      if (!match) return;
+
+      const jobId = String(match[1]);
+      if (jobId.startsWith('ai_')) return;
+
+      // Find the outer card container
+      let card = btn.parentElement;
+      for (let i = 0; i < 4 && card; i++) {
+        if (card.parentElement && (
+          card.parentElement.id === 'dynamicJobsList' ||
+          card.parentElement.id === 'jobsContainer' ||
+          card.parentElement.children.length > 1
+        )) {
+          // Verify this element actually holds the job title & apply button
+          if ((card.innerText || '').includes('Applied') || card.querySelector('h3, h4, strong')) {
+            break;
+          }
+        }
+        card = card.parentElement;
+      }
+      if (!card || card.dataset.ewsUnifiedCard === '1') return;
+
+      const fullCardText = card.innerText || '';
+
+      // Hide broken auto-scraper garbage cards so workers never see messy text
+      if (isBrokenScraperText(fullCardText)) {
+        card.style.display = 'none';
+        card.dataset.ewsUnifiedCard = '1';
+        return;
+      }
+
+      // Lookup structured job object from allFetchedJobs if available
+      let jobObj = null;
+      if (typeof allFetchedJobs !== 'undefined' && Array.isArray(allFetchedJobs)) {
+        jobObj = allFetchedJobs.find(j => String(j.id) === jobId);
+      }
+
+      const rawType = (jobObj && (jobObj.job_type || jobObj.category_type || jobObj.work_type)) ||
+                      (isDailyJobType(fullCardText) ? 'Daily Work' : 'Permanent Job');
+      const isDaily = isDailyJobType(rawType);
+      const typeLabel = isDaily ? '⚡ Daily Work' : '💼 Permanent Job';
+      const typeStyle = isDaily
+        ? 'background:#fef3c7;color:#92400e;border:1px solid #fde68a;'
+        : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;';
+
+      const tradeName = (jobObj && (jobObj.trade || jobObj.category)) ||
+                        (card.querySelector('span')?.textContent || 'Technical Trade').trim();
+      const jobTitle = (jobObj && (jobObj.job_title || jobObj.title)) ||
+                       match[2] ||
+                       (card.querySelector('h3, h4')?.textContent || 'UAE Job Vacancy').trim();
+      const companyName = (jobObj && (jobObj.company_name || jobObj.company)) || 'Direct UAE Employer';
+      const locationText = (jobObj && (jobObj.location || jobObj.emirate)) || 'UAE';
+      const salaryText = (jobObj && (jobObj.salary || jobObj.pay_rate)) || 'As per UAE labor standards';
+      const detailsText = (jobObj && (jobObj.requirement_details || jobObj.description)) || '';
+      const rawPhone = (jobObj && (jobObj.whatsapp_number || jobObj.phone || jobObj.contact)) || '';
+      const cleanWa = String(rawPhone).replace(/[^0-9]/g, '');
+
+      const isApplied = myAppliedJobIds.includes(jobId);
+      const count = liveJobCounts[jobId] || 0;
+      const safeTitle = String(jobTitle).replace(/'/g, "\\'");
+
+      // Apply exact same clean card shell as AI Verified Jobs
+      card.style.cssText = 'background:#ffffff;border:1px solid #dbeafe;border-radius:16px;padding:15px;box-shadow:0 4px 14px rgba(15,23,42,0.05);display:flex;flex-direction:column;justify-content:space-between;gap:10px;margin-bottom:14px;text-align:left;';
+      card.dataset.ewsUnifiedCard = '1';
+
+      card.innerHTML = `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px;">
+            <span style="font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:6px;${typeStyle}">${typeLabel}</span>
+            <span style="font-size:10.5px;font-weight:700;background:#ecfdf5;color:#047857;padding:3px 8px;border-radius:6px;">✓ Verified Direct</span>
+          </div>
+
+          <div style="font-size:16px;font-weight:800;color:#061b3a;line-height:1.3;">${jobTitle}</div>
+          <div style="font-size:12.5px;font-weight:700;color:#334155;margin-top:3px;">🏢 ${companyName}</div>
+
+          <div style="font-size:12px;color:#475569;margin-top:7px;line-height:1.55;">
+            <div>🛠️ Trade: <strong>${tradeName}</strong></div>
+            <div>📍 Location: <strong>${locationText}</strong></div>
+            <div>💰 Salary: <strong>${salaryText}</strong></div>
+            ${detailsText ? `<div style="margin-top:5px;padding:7px 9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:11.5px;color:#334155;">${detailsText}</div>` : ''}
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#64748b;margin-bottom:8px;">
+            <span><i class="fa-solid fa-user-check" style="color:#0284c7;"></i> <strong>${count}</strong> Applied</span>
+            <span style="font-size:10.5px;color:#059669;font-weight:700;">Zero Agency Fee</span>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button type="button" onclick="openApplyModal('${jobId}', '${safeTitle}')"
+              class="ews-scifi-apply-btn ${isApplied ? 'ews-applied-state' : ''}"
+              style="flex:1;padding:10px 12px;font-size:12.5px;cursor:pointer;">
+              ${isApplied ? '<i class="fa-solid fa-circle-check" style="color:#5eead4;"></i> Applied ✓' : '<i class="fa-solid fa-bolt" style="color:#7dd3fc;"></i> Quick Apply'}
+            </button>
+
+            ${cleanWa.length >= 9
+              ? `<a href="https://wa.me/${cleanWa}" target="_blank" class="ews-scifi-wa-btn" style="padding:10px 14px;font-size:12.5px;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:5px;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`
+              : ''
+            }
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  // =========================================================================
   // PART 1: MAIN PAGE (index.html) - 1-CLICK APPLY + COMPANY/MANPOWER FORM
   // =========================================================================
   async function syncJobApplicationStats() {
@@ -151,6 +319,7 @@
 
   function decorateJobCardsWithStats() {
     injectSciFiButtonStyles();
+    restylePublicJobCardsToAiStyle();
 
     document.querySelectorAll('button[onclick*="openApplyModal"]').forEach(btn => {
       const onclickAttr = btn.getAttribute('onclick') || '';
@@ -503,6 +672,11 @@
         const enrichRow = (row) => {
           if (emailVal) row.company_email = emailVal;
           row.poster_type = posterTypeVal;
+          // Ensure any job that is not Daily Work is saved under Permanent Job
+          const existingType = row.job_type || row.category_type || row.work_type || '';
+          if (!isDailyJobType(existingType)) {
+            row.job_type = 'Permanent Job';
+          }
         };
         if (Array.isArray(parsed)) parsed.forEach(enrichRow);
         else if (parsed && typeof parsed === 'object') enrichRow(parsed);
@@ -713,7 +887,7 @@
     try {
       const { data: jobs, error } = await db
         .from('job_vacancies')
-        .select('id, job_title, title, company_name, poster_type, company_email, created_at')
+        .select('id, job_title, title, company_name, poster_type, company_email, job_type, created_at')
         .order('created_at', { ascending: false })
         .limit(15);
 
@@ -730,14 +904,16 @@
 
       listBox.innerHTML = jobs.map(j => {
         const isManpower = jobPosterMap[String(j.id)] === 'Manpower Supplier';
+        const isDaily = isDailyJobType(j.job_type);
+        const typeTag = isDaily ? '⚡ Daily' : '💼 Permanent';
         const badgeHtml = isManpower
-          ? `<span style="font-size:10px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 7px;border-radius:6px;">👷 Manpower Supplier</span>`
-          : `<span style="font-size:10px;font-weight:700;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;padding:2px 7px;border-radius:6px;">🏢 Direct Company</span>`;
+          ? `<span style="font-size:10px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 7px;border-radius:6px;">👷 Manpower</span>`
+          : `<span style="font-size:10px;font-weight:700;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;padding:2px 7px;border-radius:6px;">🏢 Company</span>`;
 
         return `
           <div style="text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:9px 11px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
-              <div style="font-size:12.5px;font-weight:700;color:#061b3a;">${j.job_title || j.title || 'Job'}</div>
+              <div style="font-size:12.5px;font-weight:700;color:#061b3a;">${j.job_title || j.title || 'Job'} <span style="font-size:10px;color:#0284c7;">(${typeTag})</span></div>
               <div style="font-size:11px;color:#475569;">${j.company_name || '-'} ${j.company_email ? '• ' + j.company_email : ''}</div>
             </div>
             <div style="flex-shrink:0;">${badgeHtml}</div>
@@ -1029,12 +1205,16 @@
       }, 600);
     } else {
       setTimeout(() => {
+        normalizeJobListToDailyOrPermanent();
+        hookCategoryFilter();
         enhanceMainPagePostJobForm();
         initLiveAiJobsSection();
         decorateJobCardsWithStats();
         syncJobApplicationStats();
       }, 1000);
       setInterval(() => {
+        normalizeJobListToDailyOrPermanent();
+        hookCategoryFilter();
         enhanceMainPagePostJobForm();
         decorateJobCardsWithStats();
       }, 2200);
