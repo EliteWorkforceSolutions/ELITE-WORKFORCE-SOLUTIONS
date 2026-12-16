@@ -4,6 +4,20 @@
   let myAppliedJobIds = [];
   let cachedAiJobs = [];
 
+  function getDbClient() {
+    if (typeof _supabase !== 'undefined') return _supabase;
+    if (typeof supabaseClient !== 'undefined') return supabaseClient;
+    if (typeof sb !== 'undefined') return sb;
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      window._supabase = window.supabase.createClient(
+        'https://maakqzczkhkoimlmnvws.supabase.co',
+        'sb_publishable_kiZxMM-2_11uQA_GQctlxw_DoEo_pu1'
+      );
+      return window._supabase;
+    }
+    return null;
+  }
+
   // =========================================================================
   // SCI-FI HERO-STYLE BUTTON THEME INJECTOR
   // =========================================================================
@@ -17,7 +31,6 @@
         60%, 100% { left: 140%; }
       }
 
-      /* Futuristic Sci-Fi Quick Apply Button */
       button[onclick*="openApplyModal"],
       .ews-scifi-apply-btn {
         position: relative !important;
@@ -52,7 +65,6 @@
         box-shadow: 0 2px 10px rgba(56, 189, 248, 0.5) !important;
       }
 
-      /* Applied Verified Sci-Fi State */
       button[onclick*="openApplyModal"].ews-applied-state,
       .ews-scifi-apply-btn.ews-applied-state {
         background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f766e 100%) !important;
@@ -65,7 +77,6 @@
         display: none !important;
       }
 
-      /* Matching Sci-Fi Emerald WhatsApp Button on Job Cards */
       .ews-scifi-wa-btn {
         position: relative !important;
         overflow: hidden !important;
@@ -83,7 +94,6 @@
         transform: scale(0.96) !important;
       }
 
-      /* AI Jobs Filter Pills */
       .ews-ai-pill {
         padding: 6px 12px;
         border-radius: 999px;
@@ -112,8 +122,9 @@
   async function syncJobApplicationStats() {
     try {
       let userEmail = '';
-      if (typeof _supabase !== 'undefined') {
-        const { data: { session } } = await _supabase.auth.getSession();
+      const db = getDbClient();
+      if (db) {
+        const { data: { session } } = await db.auth.getSession();
         if (session && session.user) userEmail = session.user.email;
       }
 
@@ -221,8 +232,9 @@
   }
 
   async function getLoggedInWorkerProfile() {
-    if (typeof _supabase === 'undefined') return null;
-    const { data: { session } } = await _supabase.auth.getSession();
+    const db = getDbClient();
+    if (!db) return null;
+    const { data: { session } } = await db.auth.getSession();
     if (!session || !session.user) return null;
 
     const email = session.user.email;
@@ -236,7 +248,7 @@
       return cached;
     }
 
-    const { data: worker } = await _supabase
+    const { data: worker } = await db
       .from('azad_workers')
       .select('*')
       .eq('email', email)
@@ -260,14 +272,14 @@
 
   async function findJobDetails(jobId, fallbackTitle) {
     const idStr = String(jobId);
+    const db = getDbClient();
 
-    // Check AI Jobs first if ID starts with ai_
     if (idStr.startsWith('ai_')) {
       const rawId = idStr.replace('ai_', '');
       let aiJob = cachedAiJobs.find(j => String(j.id) === rawId);
-      if (!aiJob && typeof _supabase !== 'undefined') {
+      if (!aiJob && db) {
         try {
-          const { data } = await _supabase.from('ai_jobs').select('*').eq('id', rawId).maybeSingle();
+          const { data } = await db.from('ai_jobs').select('*').eq('id', rawId).maybeSingle();
           aiJob = data;
         } catch (e) {}
       }
@@ -285,9 +297,9 @@
     if (typeof allFetchedJobs !== 'undefined' && Array.isArray(allFetchedJobs)) {
       job = allFetchedJobs.find(j => String(j.id) === idStr);
     }
-    if (!job && typeof _supabase !== 'undefined') {
+    if (!job && db) {
       try {
-        const { data } = await _supabase.from('job_vacancies').select('*').eq('id', jobId).maybeSingle();
+        const { data } = await db.from('job_vacancies').select('*').eq('id', jobId).maybeSingle();
         job = data;
       } catch (e) {}
     }
@@ -396,7 +408,7 @@
   };
 
   // =========================================================================
-  // PART 2: PRIVET RCM (privet-rcm.html) - PRIVATE BADGES, EMAIL & APPLICANTS
+  // PART 2: PRIVET RCM (privet-rcm.html) - AI JOBS + SOCIAL POST + CRM PANELS
   // =========================================================================
   function isPrivetRcmPage() {
     return (document.body.innerText || '').includes('Privet RCM') ||
@@ -500,6 +512,157 @@
     return origFetch.apply(this, arguments);
   };
 
+  // --- SUPABASE AI JOBS & SOCIAL POST MANAGER IN PRIVET RCM ---
+  async function renderCrmAiJobsPanel() {
+    if (!isPrivetRcmPage() || document.getElementById('ewsCrmAiJobsCard')) return;
+
+    const mainContainer = document.querySelector('main, .container, body');
+    if (!mainContainer) return;
+
+    const card = document.createElement('div');
+    card.id = 'ewsCrmAiJobsCard';
+    card.style.cssText = 'max-width:480px;margin:18px auto 14px auto;background:#ffffff;border:1px solid #93c5fd;border-radius:16px;padding:16px;box-shadow:0 6px 18px rgba(6,27,58,0.08);font-family:Inter,Arial,sans-serif;';
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
+        <div>
+          <div style="font-size:15px;font-weight:800;color:#061b3a;">🤖 AI UAE Jobs & Social Post</div>
+          <div style="font-size:11px;color:#64748b;">Supabase AI Jobs: Approve/Hide & Copy FB/IG Caption</div>
+        </div>
+        <button type="button" id="refreshCrmAiJobsBtn" class="ews-scifi-apply-btn" style="padding:7px 13px;font-size:11px;cursor:pointer;">
+          Refresh
+        </button>
+      </div>
+      <div id="ewsCrmAiJobsContent" style="font-size:12px;color:#475569;text-align:center;padding:10px 0;">
+        Loading AI UAE jobs from Supabase...
+      </div>
+    `;
+
+    const lastCard = Array.from(document.querySelectorAll('div')).find(d => d.contains(document.getElementById('crmCompanyEmail')));
+    if (lastCard && lastCard.parentNode) {
+      lastCard.parentNode.insertBefore(card, lastCard.nextSibling);
+    } else {
+      mainContainer.appendChild(card);
+    }
+
+    document.getElementById('refreshCrmAiJobsBtn').addEventListener('click', loadCrmAiJobsData);
+    await loadCrmAiJobsData();
+  }
+
+  async function loadCrmAiJobsData() {
+    const box = document.getElementById('ewsCrmAiJobsContent');
+    if (!box) return;
+
+    const db = getDbClient();
+    if (!db) {
+      box.innerHTML = 'Supabase database not connected on this page.';
+      return;
+    }
+
+    box.innerHTML = 'Syncing AI jobs from Supabase...';
+
+    try {
+      const { data, error } = await db
+        .from('ai_jobs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(25);
+
+      if (error) {
+        box.innerHTML = `<div style="color:#dc2626;font-weight:600;">Error: ${error.message}</div>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        box.innerHTML = 'No AI jobs in Supabase yet. Run Daily UAE AI Job Finder workflow in GitHub Actions.';
+        return;
+      }
+
+      const latestCaptionItem = data.find(j => j.social_caption && j.social_caption.trim().length > 0);
+      const captionText = latestCaptionItem
+        ? latestCaptionItem.social_caption
+        : 'No social caption generated yet.';
+
+      let html = `
+        <div style="text-align:left;background:linear-gradient(135deg,#061b3a 0%,#0b3d91 100%);color:#fff;padding:12px;border-radius:12px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+            <strong style="font-size:12px;">📱 Facebook & Instagram Caption</strong>
+            <button type="button" onclick="ewsCopyCrmAiCaption()" style="background:#10b981;color:#fff;border:0;padding:5px 10px;border-radius:7px;font-weight:700;font-size:11px;cursor:pointer;">
+              Copy Caption
+            </button>
+          </div>
+          <textarea id="crmAiSocialCaptionBox" readonly style="width:100%;min-height:85px;background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.28);border-radius:8px;padding:8px;font-size:11.5px;line-height:1.45;box-sizing:border-box;">${captionText}</textarea>
+        </div>
+      `;
+
+      html += data.map(j => {
+        const isApproved = (j.status || 'approved') === 'approved';
+        const statusBadge = isApproved
+          ? `<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">✓ LIVE</span>`
+          : `<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">⏳ PENDING</span>`;
+
+        const toggleBtn = isApproved
+          ? `<button type="button" onclick="ewsUpdateCrmAiJobStatus(${j.id}, 'pending')" style="background:#f59e0b;color:#fff;border:0;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Hide</button>`
+          : `<button type="button" onclick="ewsUpdateCrmAiJobStatus(${j.id}, 'approved')" style="background:#059669;color:#fff;border:0;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Approve</button>`;
+
+        return `
+          <div style="text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="font-size:12.5px;color:#061b3a;">${j.title || 'UAE Vacancy'}</strong>
+              ${statusBadge}
+            </div>
+            <div style="font-size:11px;color:#334155;margin-top:3px;">
+              🏢 ${j.company || 'UAE Employer'} • <span style="color:#0284c7;font-weight:700;">${j.category || 'General'}</span>
+            </div>
+            <div style="font-size:10.5px;color:#64748b;margin-top:2px;">
+              📍 ${j.emirate || 'UAE'} — ${j.location || ''} • 💰 ${j.salary || '-'} • 📞 ${j.contact || '-'}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+              <span style="font-size:10.5px;font-weight:700;color:#475569;">Trust: ${j.trust_score || 8}/10</span>
+              <div style="display:flex;gap:6px;">
+                ${toggleBtn}
+                <button type="button" onclick="ewsDeleteCrmAiJob(${j.id})" style="background:#ef4444;color:#fff;border:0;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Delete</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.innerHTML = html;
+    } catch (e) {
+      box.innerHTML = 'Could not load AI jobs.';
+    }
+  }
+
+  window.ewsUpdateCrmAiJobStatus = async function (id, newStatus) {
+    const db = getDbClient();
+    if (!db) return;
+    const { error } = await db.from('ai_jobs').update({ status: newStatus }).eq('id', id);
+    if (error) alert('Error: ' + error.message);
+    else loadCrmAiJobsData();
+  };
+
+  window.ewsDeleteCrmAiJob = async function (id) {
+    const db = getDbClient();
+    if (!db) return;
+    if (!confirm('Delete this AI job permanently?')) return;
+    const { error } = await db.from('ai_jobs').delete().eq('id', id);
+    if (error) alert('Error: ' + error.message);
+    else loadCrmAiJobsData();
+  };
+
+  window.ewsCopyCrmAiCaption = function () {
+    const box = document.getElementById('crmAiSocialCaptionBox');
+    if (!box) return;
+    box.select();
+    box.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(box.value).then(() => {
+      alert('Caption copied! Ab Facebook / Instagram par paste kar dein.');
+    }).catch(() => {
+      document.execCommand('copy');
+      alert('Caption copied!');
+    });
+  };
+
   let jobPosterMap = {};
 
   async function renderPrivatePostedJobsPanel() {
@@ -510,7 +673,7 @@
 
     const card = document.createElement('div');
     card.id = 'ewsPrivateJobsCard';
-    card.style.cssText = 'max-width:480px;margin:18px auto 14px auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:16px;box-shadow:0 4px 14px rgba(15,23,42,0.06);font-family:Inter,Arial,sans-serif;';
+    card.style.cssText = 'max-width:480px;margin:14px auto 14px auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:16px;box-shadow:0 4px 14px rgba(15,23,42,0.06);font-family:Inter,Arial,sans-serif;';
     card.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
         <div>
@@ -526,9 +689,9 @@
       </div>
     `;
 
-    const lastCard = Array.from(document.querySelectorAll('div')).find(d => d.contains(document.getElementById('crmCompanyEmail')));
-    if (lastCard && lastCard.parentNode) {
-      lastCard.parentNode.insertBefore(card, lastCard.nextSibling);
+    const aiCard = document.getElementById('ewsCrmAiJobsCard');
+    if (aiCard && aiCard.parentNode) {
+      aiCard.parentNode.insertBefore(card, aiCard.nextSibling);
     } else {
       mainContainer.appendChild(card);
     }
@@ -541,13 +704,14 @@
     const listBox = document.getElementById('ewsPrivateJobsList');
     if (!listBox) return;
 
-    if (typeof _supabase === 'undefined') {
+    const db = getDbClient();
+    if (!db) {
       listBox.innerHTML = 'Database not connected on this view.';
       return;
     }
 
     try {
-      const { data: jobs, error } = await _supabase
+      const { data: jobs, error } = await db
         .from('job_vacancies')
         .select('id, job_title, title, company_name, poster_type, company_email, created_at')
         .order('created_at', { ascending: false })
@@ -682,15 +846,14 @@
 
   async function initLiveAiJobsSection() {
     if (isPrivetRcmPage() || document.getElementById('ewsAiJobsSection')) return;
-    if (typeof _supabase === 'undefined') return;
+    const db = getDbClient();
+    if (!db) return;
 
-    // Detect logged-in worker's trade for smart match badge
     try {
       const prof = await getLoggedInWorkerProfile();
       if (prof && prof.trade) workerMatchedTrade = String(prof.trade).toLowerCase();
     } catch (e) {}
 
-    // Find best place to mount (right after existing dynamic jobs container or main section)
     const existingJobsAnchor =
       document.getElementById('dynamicJobsList') ||
       document.getElementById('jobsContainer') ||
@@ -743,7 +906,6 @@
       document.body.appendChild(section);
     }
 
-    // Bind filters
     document.getElementById('ewsAiCategorySelect').addEventListener('change', (e) => {
       selectedAiCategory = e.target.value;
       renderFilteredAiJobs();
@@ -763,10 +925,11 @@
 
   async function fetchApprovedAiJobs() {
     const grid = document.getElementById('ewsAiJobsGrid');
-    if (!grid) return;
+    const db = getDbClient();
+    if (!grid || !db) return;
 
     try {
-      const { data, error } = await _supabase
+      const { data, error } = await db
         .from('ai_jobs')
         .select('*')
         .eq('status', 'approved')
@@ -860,6 +1023,7 @@
     if (isPrivetRcmPage()) {
       setTimeout(async () => {
         injectCrmCompanyAndManpowerFields();
+        await renderCrmAiJobsPanel();
         await renderPrivatePostedJobsPanel();
         renderCrmApplicantsPanel();
       }, 600);
