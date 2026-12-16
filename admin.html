@@ -36,13 +36,17 @@ header{background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:15
 .admin-tab-btn:hover{background:var(--blue2);color:#fff;}
 .admin-tab-btn.active{background:var(--blue);color:#fff;}
 .admin-table-wrap{overflow-x:auto;background:var(--card-bg);border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.05);border:1px solid var(--border-color);width:100%;}
-.admin-table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;min-width:600px;}
+.admin-table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;min-width:650px;}
 .admin-table th{background:var(--light);padding:12px;border-bottom:2px solid var(--border-color);color:var(--muted);}
-.admin-table td{padding:12px;border-bottom:1px solid var(--border-color);color:var(--text);}
+.admin-table td{padding:12px;border-bottom:1px solid var(--border-color);color:var(--text);vertical-align:top;}
 .admin-badge{background:rgba(37,99,235,0.1);color:var(--blue2);padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold;}
 .admin-refresh{background:var(--gold2);border:0;padding:8px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-bottom:15px;box-shadow:0 3px 10px rgba(245,158,11,0.3);}
 .admin-logout{background:#ef4444;color:#fff;border:0;padding:8px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-bottom:15px;margin-left:10px;}
-.admin-del-btn{background:#ef4444;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;}
+.admin-del-btn{background:#ef4444;color:#fff;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;}
+.admin-approve-btn{background:#059669;color:#fff;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:bold;margin-right:4px;}
+.admin-pending-btn{background:#f59e0b;color:#fff;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:bold;margin-right:4px;}
+.social-box{background:linear-gradient(135deg,#061b3a 0%,#0b3d91 100%);color:#fff;padding:18px;border-radius:12px;margin:16px;box-shadow:0 6px 18px rgba(6,27,58,0.15);}
+.social-textarea{width:100%;min-height:110px;background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.28);border-radius:8px;padding:10px;font-size:13px;line-height:1.5;margin:10px 0;resize:vertical;}
 </style>
 </head>
 <body>
@@ -61,7 +65,7 @@ header{background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:15
   <section class="admin-section">
     <div style="margin-bottom: 25px;">
       <h2 style="font-size: 28px; font-weight: 800; color: var(--blue); margin-bottom: 5px;">Live Database Dashboard</h2>
-      <p style="color: var(--muted); font-size: 14px;">Manage all active submissions, company requirements, suppliers, and workers in real-time.</p>
+      <p style="color: var(--muted); font-size: 14px;">Manage all active submissions, AI UAE jobs, social captions, suppliers, and workers in real-time.</p>
     </div>
 
     <button class="admin-refresh" onclick="loadActiveTabData()"><i class="fa-solid fa-rotate-right"></i> Refresh Data</button>
@@ -71,7 +75,8 @@ header{background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:15
     <button class="admin-logout" onclick="logoutAdmin()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
 
     <div class="admin-tabs" style="margin-top: 15px;">
-      <button class="admin-tab-btn active" onclick="switchTab('companies', this)"><i class="fa-solid fa-building"></i> Companies Data</button>
+      <button class="admin-tab-btn active" onclick="switchTab('ai_jobs', this)"><i class="fa-solid fa-robot"></i> AI Jobs & Social Post</button>
+      <button class="admin-tab-btn" onclick="switchTab('companies', this)"><i class="fa-solid fa-building"></i> Companies Data</button>
       <button class="admin-tab-btn" onclick="switchTab('suppliers', this)"><i class="fa-solid fa-truck-field"></i> Suppliers Data</button>
       <button class="admin-tab-btn" onclick="switchTab('azad_workers', this)"><i class="fa-solid fa-user-gear"></i> Azad Workers</button>
       <button class="admin-tab-btn" onclick="switchTab('contact_messages', this)"><i class="fa-solid fa-envelope"></i> Contact Messages</button>
@@ -89,7 +94,7 @@ header{background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:15
   const SUPABASE_ANON_KEY = 'sb_publishable_kiZxMM-2_11uQA_GQctlxw_DoEo_pu1';
   const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  let currentTab = 'companies';
+  let currentTab = 'ai_jobs';
 
   async function checkAdminAuth() {
     const { data: { session } } = await _supabase.auth.getSession();
@@ -114,10 +119,81 @@ header{background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:15
   }
 
   function loadActiveTabData() {
-    if (currentTab === 'companies') fetchCompanies();
+    if (currentTab === 'ai_jobs') fetchAiJobs();
+    else if (currentTab === 'companies') fetchCompanies();
     else if (currentTab === 'suppliers') fetchSuppliers();
     else if (currentTab === 'azad_workers') fetchAzadWorkers();
     else if (currentTab === 'contact_messages') fetchMessages();
+  }
+
+  async function fetchAiJobs() {
+    const container = document.getElementById('admin-table-container');
+    container.innerHTML = '<p style="padding:20px;text-align:center;">Loading AI Jobs & Social Media Caption...</p>';
+    const { data, error } = await _supabase.from('ai_jobs').select('*').order('created_at', { ascending: false });
+
+    if (error) { container.innerHTML = `<p style="padding:20px;color:red;">Error: ${error.message}</p>`; return; }
+    if (!data || data.length === 0) { container.innerHTML = '<p style="padding:20px;text-align:center;">No AI jobs fetched yet.</p>'; return; }
+
+    const latestCaptionItem = data.find(j => j.social_caption && j.social_caption.trim().length > 0);
+    const captionText = latestCaptionItem ? latestCaptionItem.social_caption : 'No social caption generated yet. Run Daily UAE AI Job Finder workflow to generate a fresh caption.';
+
+    let html = `
+      <div class="social-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong style="font-size:15px;"><i class="fa-brands fa-facebook"></i> <i class="fa-brands fa-instagram"></i> Ready-to-Post Social Media Caption (English + Hindi)</strong>
+            <div style="font-size:11.5px;color:#bae6fd;margin-top:2px;">Copy and paste directly to your Facebook Page & Instagram</div>
+          </div>
+          <button type="button" onclick="copySocialCaption()" style="background:#10b981;color:#fff;border:0;padding:8px 14px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;">
+            <i class="fa-solid fa-copy"></i> Copy Caption
+          </button>
+        </div>
+        <textarea id="aiSocialCaptionBox" class="social-textarea" readonly>${captionText}</textarea>
+      </div>
+    `;
+
+    html += `<table class="admin-table"><thead><tr><th>Status & Score</th><th>Job Title & Trade</th><th>Company & Location</th><th>Salary & Contact</th><th>Actions</th></tr></thead><tbody>`;
+    data.forEach(j => {
+      const isApproved = (j.status || 'approved') === 'approved';
+      const statusBadge = isApproved
+        ? `<span style="background:#dcfce7;color:#166534;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:800;">✓ LIVE</span>`
+        : `<span style="background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:800;">⏳ PENDING</span>`;
+
+      const toggleBtn = isApproved
+        ? `<button class="admin-pending-btn" onclick="updateAiJobStatus(${j.id}, 'pending')" title="Hide from public"><i class="fa-solid fa-eye-slash"></i> Hide</button>`
+        : `<button class="admin-approve-btn" onclick="updateAiJobStatus(${j.id}, 'approved')" title="Approve & Publish"><i class="fa-solid fa-check"></i> Approve</button>`;
+
+      html += `<tr>
+        <td>${statusBadge}<br><small style="color:#475569;font-weight:700;">Trust: ${j.trust_score || 8}/10</small><br><small style="color:#94a3b8;">${new Date(j.created_at).toLocaleDateString()}</small></td>
+        <td><b>${j.title}</b><br><span class="admin-badge">${j.category || 'General'}</span></td>
+        <td><b>${j.company || 'UAE Employer'}</b><br><small>📍 ${j.emirate || 'UAE'} — ${j.location || ''}</small></td>
+        <td><small>💰 ${j.salary || '-'}</small><br><small>📞 ${j.contact || '-'}</small></td>
+        <td style="white-space:nowrap;">${toggleBtn}<button class="admin-del-btn" onclick="deleteRecord('ai_jobs', ${j.id})"><i class="fa-solid fa-trash"></i></button></td>
+      </tr>`;
+    });
+    container.innerHTML = html + '</tbody></table>';
+  }
+
+  async function updateAiJobStatus(id, newStatus) {
+    const { error } = await _supabase.from('ai_jobs').update({ status: newStatus }).eq('id', id);
+    if (error) {
+      alert('Error updating status: ' + error.message);
+    } else {
+      loadActiveTabData();
+    }
+  }
+
+  function copySocialCaption() {
+    const box = document.getElementById('aiSocialCaptionBox');
+    if (!box) return;
+    box.select();
+    box.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(box.value).then(() => {
+      alert('Social media caption copied! Ab aap Facebook/Instagram par paste kar sakte hain.');
+    }).catch(() => {
+      document.execCommand('copy');
+      alert('Caption copied!');
+    });
   }
 
   async function fetchCompanies() {
@@ -178,7 +254,7 @@ header{background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:15
 
     let html = `<table class="admin-table"><thead><tr><th>Date</th><th>Name</th><th>Email</th><th>Message</th><th>Action</th></tr></thead><tbody>`;
     data.forEach(i => {
-      html += `<tr><td><span class="admin-badge">${new Date(i.created_id).toLocaleDateString() || new Date(i.created_at).toLocaleDateString()}</span></td><td><b>${i.name}</b></td><td>${i.email}</td><td>${i.message}</td><td><button class="admin-del-btn" onclick="deleteRecord('contact_messages', ${i.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+      html += `<tr><td><span class="admin-badge">${new Date(i.created_id || i.created_at).toLocaleDateString()}</span></td><td><b>${i.name}</b></td><td>${i.email}</td><td>${i.message}</td><td><button class="admin-del-btn" onclick="deleteRecord('contact_messages', ${i.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
     });
     container.innerHTML = html + '</tbody></table>';
   }
@@ -197,6 +273,7 @@ header{background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:15
   async function exportAllDatabaseToExcel() {
     alert("Fetching all database records for export...");
     try {
+      const { data: aiJobs } = await _supabase.from('ai_jobs').select('*');
       const { data: comps } = await _supabase.from('companies').select('*');
       const { data: supps } = await _supabase.from('suppliers').select('*');
       const { data: workers } = await _supabase.from('azad_workers').select('*');
@@ -204,6 +281,7 @@ header{background:var(--white);box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:15
 
       const wb = XLSX.utils.book_new();
 
+      if (aiJobs && aiJobs.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(aiJobs), "AI Jobs");
       if (comps && comps.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(comps), "Companies");
       if (supps && supps.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(supps), "Suppliers");
       if (workers && workers.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(workers), "Azad Workers");
