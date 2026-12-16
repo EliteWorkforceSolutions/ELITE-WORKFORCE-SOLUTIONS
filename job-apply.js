@@ -3,6 +3,7 @@
   let liveJobCounts = {};
   let myAppliedJobIds = [];
   let cachedAiJobs = [];
+  let crmLatestAiJobs = [];
 
   function getDbClient() {
     if (typeof _supabase !== 'undefined') return _supabase;
@@ -488,7 +489,7 @@
   };
 
   // =========================================================================
-  // PART 2: PRIVET RCM (privet-rcm.html) - AI JOBS + SOCIAL POST + CRM PANELS
+  // PART 2: PRIVET RCM (privet-rcm.html) - AI JOBS + POSTER GENERATOR + CRM
   // =========================================================================
   function isPrivetRcmPage() {
     return (document.body.innerText || '').includes('Privet RCM') ||
@@ -596,6 +597,294 @@
     return origFetch.apply(this, arguments);
   };
 
+  // =========================================================================
+  // 1-CLICK SOCIAL POSTER BANNER / CARD GENERATOR (1080x1080 PNG + CAPTION)
+  // =========================================================================
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    const words = String(text || '').split(/\s+/);
+    let line = '';
+    let lineCount = 0;
+    for (let n = 0; n < words.length; n++) {
+      const testLine = line + words[n] + ' ';
+      if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+        ctx.fillText(line.trim(), x, y);
+        line = words[n] + ' ';
+        y += lineHeight;
+        lineCount++;
+        if (maxLines && lineCount >= maxLines - 1) {
+          ctx.fillText(line.trim(), x, y);
+          return y + lineHeight;
+        }
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line.trim(), x, y);
+    return y + lineHeight;
+  }
+
+  window.ewsGenerateSocialPoster = function (singleJobId) {
+    const previewBox = document.getElementById('crmAiPosterPreviewWrap');
+    const previewImg = document.getElementById('crmAiPosterPreviewImg');
+    const captionBox = document.getElementById('crmAiSocialCaptionBox');
+    if (!previewBox || !previewImg) return;
+
+    let selectedJobs = [];
+    let isSingleMode = false;
+
+    if (singleJobId) {
+      const found = crmLatestAiJobs.find(j => String(j.id) === String(singleJobId));
+      if (found) {
+        selectedJobs = [found];
+        isSingleMode = true;
+      }
+    }
+    if (selectedJobs.length === 0) {
+      const liveOnes = crmLatestAiJobs.filter(j => (j.status || 'approved') === 'approved');
+      selectedJobs = (liveOnes.length > 0 ? liveOnes : crmLatestAiJobs).slice(0, 5);
+    }
+
+    if (selectedJobs.length === 0) {
+      alert('No AI jobs loaded yet to create a poster.');
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+
+    // Deep Sci-Fi Navy Background Gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    bgGrad.addColorStop(0, '#040f24');
+    bgGrad.addColorStop(0.5, '#07224d');
+    bgGrad.addColorStop(1, '#03132e');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    // Subtle Cyber Grid & Glow Circles
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx <= 1080; gx += 60) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 1080); ctx.stroke();
+    }
+    for (let gy = 0; gy <= 1080; gy += 60) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1080, gy); ctx.stroke();
+    }
+
+    const glow = ctx.createRadialGradient(880, 160, 20, 880, 160, 380);
+    glow.addColorStop(0, 'rgba(2, 132, 199, 0.35)');
+    glow.addColorStop(1, 'rgba(2, 132, 199, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    // Outer Border Frame
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 28, 28, 1024, 1024, 32);
+    ctx.stroke();
+
+    // Header Bar: Brand Name + Zero Agency Fee Pill
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '800 26px Arial, sans-serif';
+    ctx.fillText('ELITE WORKFORCE SOLUTIONS', 64, 96);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 20px Arial, sans-serif';
+    ctx.fillText('UAE SKILLED & TECHNICAL MANPOWER PORTAL', 64, 128);
+
+    // Zero Agency Fee Badge
+    drawRoundedRect(ctx, 745, 66, 270, 52, 26);
+    ctx.fillStyle = '#059669';
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 21px Arial, sans-serif';
+    ctx.fillText('✓ ZERO AGENCY FEE', 772, 99);
+
+    // Main Headline Banner
+    ctx.fillStyle = '#facc15';
+    ctx.font = '900 46px Arial, sans-serif';
+    ctx.fillText(isSingleMode ? 'URGENT UAE VACANCY' : 'URGENT HIRING IN UAE', 64, 205);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 24px Arial, sans-serif';
+    const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    ctx.fillText(`Daily Basis & Permanent Company Jobs  •  ${todayStr}`, 64, 244);
+
+    if (isSingleMode) {
+      // Single Featured Job Flyer Card
+      const job = selectedJobs[0];
+      const isDaily = isDailyJobType(`${job.type || ''} ${job.title || ''} ${job.salary || ''}`);
+
+      drawRoundedRect(ctx, 64, 285, 952, 585, 28);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Work Type Pill
+      drawRoundedRect(ctx, 100, 325, 250, 48, 14);
+      ctx.fillStyle = isDaily ? '#f59e0b' : '#0284c7';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 22px Arial, sans-serif';
+      ctx.fillText(isDaily ? '⚡ DAILY WORK' : '💼 PERMANENT JOB', 124, 356);
+
+      // Category Pill
+      drawRoundedRect(ctx, 370, 325, 320, 48, 14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '700 21px Arial, sans-serif';
+      ctx.fillText(String(job.category || 'Technical Trade').toUpperCase(), 392, 356);
+
+      // Job Title
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 44px Arial, sans-serif';
+      let nextY = wrapCanvasText(ctx, job.title || 'UAE Technical Vacancy', 100, 435, 880, 54, 2);
+
+      // Company
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '800 30px Arial, sans-serif';
+      ctx.fillText(`🏢  ${job.company || 'Direct UAE Employer'}`, 100, nextY + 25);
+
+      // Details Rows
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 28px Arial, sans-serif';
+      ctx.fillText(`📍  Location: ${job.emirate || 'UAE'} (${job.location || 'Direct Site'})`, 100, nextY + 95);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`💰  Salary: ${job.salary || 'As per UAE labor standards'}`, 100, nextY + 155);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`📞  Contact: ${job.contact || 'Apply Direct on Portal'}`, 100, nextY + 215);
+
+      // Update caption box with single-job ready caption
+      if (captionBox) {
+        captionBox.value =
+          `🚨 URGENT UAE JOB: ${job.title} (${isDaily ? 'Daily Work' : 'Permanent Job'})\n` +
+          `🏢 Company: ${job.company || 'UAE Employer'}\n` +
+          `📍 Location: ${job.emirate || 'UAE'} - ${job.location || ''}\n` +
+          `💰 Salary: ${job.salary || 'Attractive UAE Package'}\n` +
+          `📞 Contact: ${job.contact || 'Quick Apply on Portal'}\n\n` +
+          `✅ 100% Free Direct Apply (Zero Agent Fee) 👇\n` +
+          `👉 https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/\n\n` +
+          `#UAEJobs #DubaiJobs #AjmanJobs #SharjahJobs #AbuDhabiJobs #DailyWorkUAE #EliteWorkforceSolutions`;
+      }
+    } else {
+      // Multi-Job List (Up to 5 Jobs)
+      let startY = 278;
+      const cardH = 112;
+      selectedJobs.forEach((job) => {
+        const isDaily = isDailyJobType(`${job.type || ''} ${job.title || ''} ${job.salary || ''}`);
+        drawRoundedRect(ctx, 64, startY, 952, cardH, 18);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left Accent Bar
+        ctx.fillStyle = isDaily ? '#f59e0b' : '#38bdf8';
+        drawRoundedRect(ctx, 64, startY, 12, cardH, 6);
+        ctx.fill();
+
+        // Job Title
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 26px Arial, sans-serif';
+        const titleTrim = String(job.title || 'UAE Vacancy').slice(0, 42);
+        ctx.fillText(titleTrim, 96, startY + 42);
+
+        // Type Badge on Right
+        drawRoundedRect(ctx, 795, startY + 16, 198, 36, 10);
+        ctx.fillStyle = isDaily ? 'rgba(245, 158, 11, 0.25)' : 'rgba(2, 132, 199, 0.32)';
+        ctx.fill();
+        ctx.fillStyle = isDaily ? '#fde68a' : '#bae6fd';
+        ctx.font = '800 18px Arial, sans-serif';
+        ctx.fillText(isDaily ? '⚡ DAILY WORK' : '💼 PERMANENT', 816, startY + 40);
+
+        // Subline: Emirate + Salary + Contact
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 21px Arial, sans-serif';
+        const subLine = `📍 ${job.emirate || 'UAE'}  •  💰 ${String(job.salary || 'UAE Standard').slice(0, 26)}  •  📞 ${String(job.contact || 'Portal').slice(0, 22)}`;
+        ctx.fillText(subLine, 96, startY + 86);
+
+        startY += cardH + 14;
+      });
+    }
+
+    // Bottom CTA Footer Bar
+    drawRoundedRect(ctx, 64, 905, 952, 115, 22);
+    const ctaGrad = ctx.createLinearGradient(64, 905, 1016, 1020);
+    ctaGrad.addColorStop(0, '#0284c7');
+    ctaGrad.addColorStop(1, '#059669');
+    ctx.fillStyle = ctaGrad;
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 27px Arial, sans-serif';
+    ctx.fillText('⚡ 1-CLICK QUICK APPLY ONLINE (FREE)', 96, 952);
+
+    ctx.fillStyle = '#ecfeff';
+    ctx.font = '700 22px Arial, sans-serif';
+    ctx.fillText('🌐 https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/', 96, 992);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    previewImg.src = dataUrl;
+    previewBox.style.display = 'block';
+    previewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  window.ewsDownloadSocialPoster = function () {
+    const previewImg = document.getElementById('crmAiPosterPreviewImg');
+    if (!previewImg || !previewImg.src) return;
+    const link = document.createElement('a');
+    link.download = `Elite-Workforce-UAE-Jobs-${Date.now()}.png`;
+    link.href = previewImg.src;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  window.ewsSharePosterWithCaption = async function () {
+    const previewImg = document.getElementById('crmAiPosterPreviewImg');
+    const captionBox = document.getElementById('crmAiSocialCaptionBox');
+    const captionText = captionBox ? captionBox.value : '';
+
+    if (!previewImg || !previewImg.src) return;
+
+    try {
+      const res = await fetch(previewImg.src);
+      const blob = await res.blob();
+      const file = new File([blob], 'Elite-Workforce-UAE-Jobs.png', { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: 'Elite Workforce Solutions - UAE Jobs',
+          text: captionText,
+          files: [file]
+        });
+        return;
+      }
+    } catch (e) {}
+
+    window.ewsDownloadSocialPoster();
+    window.ewsCopyCrmAiCaption();
+  };
+
   // --- SUPABASE AI JOBS & SOCIAL POST MANAGER IN PRIVET RCM ---
   async function renderCrmAiJobsPanel() {
     if (!isPrivetRcmPage() || document.getElementById('ewsCrmAiJobsCard')) return;
@@ -610,7 +899,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
         <div>
           <div style="font-size:15px;font-weight:800;color:#061b3a;">🤖 AI UAE Jobs & Social Post</div>
-          <div style="font-size:11px;color:#64748b;">Supabase AI Jobs: Approve/Hide & Copy FB/IG Caption</div>
+          <div style="font-size:11px;color:#64748b;">Approve/Hide, Generate Poster Banner & Copy Caption</div>
         </div>
         <button type="button" id="refreshCrmAiJobsBtn" class="ews-scifi-apply-btn" style="padding:7px 13px;font-size:11px;cursor:pointer;">
           Refresh
@@ -661,6 +950,8 @@
         return;
       }
 
+      crmLatestAiJobs = data;
+
       const latestCaptionItem = data.find(j => j.social_caption && j.social_caption.trim().length > 0);
       const captionText = latestCaptionItem
         ? latestCaptionItem.social_caption
@@ -668,12 +959,30 @@
 
       let html = `
         <div style="text-align:left;background:linear-gradient(135deg,#061b3a 0%,#0b3d91 100%);color:#fff;padding:12px;border-radius:12px;margin-bottom:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-            <strong style="font-size:12px;">📱 Facebook & Instagram Caption</strong>
-            <button type="button" onclick="ewsCopyCrmAiCaption()" style="background:#10b981;color:#fff;border:0;padding:5px 10px;border-radius:7px;font-weight:700;font-size:11px;cursor:pointer;">
-              Copy Caption
-            </button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <strong style="font-size:12px;">📱 Social Poster & Caption</strong>
+            <div style="display:flex;gap:6px;">
+              <button type="button" onclick="ewsGenerateSocialPoster()" style="background:#0284c7;color:#fff;border:1px solid #7dd3fc;padding:5px 10px;border-radius:7px;font-weight:700;font-size:11px;cursor:pointer;">
+                🖼️ Make Poster
+              </button>
+              <button type="button" onclick="ewsCopyCrmAiCaption()" style="background:#10b981;color:#fff;border:0;padding:5px 10px;border-radius:7px;font-weight:700;font-size:11px;cursor:pointer;">
+                Copy Caption
+              </button>
+            </div>
           </div>
+
+          <div id="crmAiPosterPreviewWrap" style="display:none;background:rgba(4,15,36,0.85);border:1px solid rgba(125,211,252,0.45);border-radius:10px;padding:10px;margin-bottom:10px;text-align:center;">
+            <img id="crmAiPosterPreviewImg" alt="UAE Jobs Poster" style="width:100%;max-width:340px;border-radius:8px;border:1px solid #38bdf8;display:block;margin:0 auto 8px auto;" />
+            <div style="display:flex;gap:8px;justify-content:center;">
+              <button type="button" onclick="ewsDownloadSocialPoster()" style="flex:1;background:#0284c7;color:#fff;border:0;padding:8px 10px;border-radius:8px;font-weight:700;font-size:11.5px;cursor:pointer;">
+                ⬇️ Download PNG
+              </button>
+              <button type="button" onclick="ewsSharePosterWithCaption()" style="flex:1;background:#059669;color:#fff;border:0;padding:8px 10px;border-radius:8px;font-weight:700;font-size:11.5px;cursor:pointer;">
+                📤 Share Photo + Text
+              </button>
+            </div>
+          </div>
+
           <textarea id="crmAiSocialCaptionBox" readonly style="width:100%;min-height:85px;background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.28);border-radius:8px;padding:8px;font-size:11.5px;line-height:1.45;box-sizing:border-box;">${captionText}</textarea>
         </div>
       `;
@@ -690,8 +999,8 @@
           : `<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">⏳ PENDING</span>`;
 
         const toggleBtn = isApproved
-          ? `<button type="button" onclick="ewsUpdateCrmAiJobStatus(${j.id}, 'pending')" style="background:#f59e0b;color:#fff;border:0;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Hide</button>`
-          : `<button type="button" onclick="ewsUpdateCrmAiJobStatus(${j.id}, 'approved')" style="background:#059669;color:#fff;border:0;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Approve</button>`;
+          ? `<button type="button" onclick="ewsUpdateCrmAiJobStatus(${j.id}, 'pending')" style="background:#f59e0b;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Hide</button>`
+          : `<button type="button" onclick="ewsUpdateCrmAiJobStatus(${j.id}, 'approved')" style="background:#059669;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Approve</button>`;
 
         return `
           <div style="text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;margin-bottom:8px;">
@@ -705,11 +1014,12 @@
             <div style="font-size:10.5px;color:#64748b;margin-top:2px;">
               📍 ${j.emirate || 'UAE'} — ${j.location || ''} • 💰 ${j.salary || '-'} • 📞 ${j.contact || '-'}
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px;">
               <span style="font-size:10.5px;font-weight:700;color:#475569;">Trust: ${j.trust_score || 8}/10</span>
-              <div style="display:flex;gap:6px;">
+              <div style="display:flex;gap:5px;">
+                <button type="button" onclick="ewsGenerateSocialPoster(${j.id})" style="background:#0284c7;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">🖼️ Poster</button>
                 ${toggleBtn}
-                <button type="button" onclick="ewsDeleteCrmAiJob(${j.id})" style="background:#ef4444;color:#fff;border:0;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Delete</button>
+                <button type="button" onclick="ewsDeleteCrmAiJob(${j.id})" style="background:#ef4444;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Delete</button>
               </div>
             </div>
           </div>
@@ -966,7 +1276,7 @@
             <span style="font-size:11px;font-weight:700;color:#059669;">• Zero Agency Fee</span>
           </div>
           <h3 style="margin:5px 0 2px 0;font-size:17px;font-weight:800;color:#061b3a;">Latest UAE Daily & Permanent Company Jobs</h3>
-          <p style="margin:0;font-size:11.5px;color:#475569;">Updated automatically every 24 hours across Dubai, Ajman, Sharjah & Abu Dhabi</p>
+          <p style="margin:0;font-size:11.5px;color:#475569;">Updated automatically every 12 hours across Dubai, Ajman, Sharjah & Abu Dhabi</p>
         </div>
         <select id="ewsAiCategorySelect" style="padding:8px 12px;border-radius:10px;border:1px solid #93c5fd;background:#ffffff;color:#061b3a;font-size:12px;font-weight:700;cursor:pointer;">
           <option value="ALL">🛠️ All Trades / Categories</option>
