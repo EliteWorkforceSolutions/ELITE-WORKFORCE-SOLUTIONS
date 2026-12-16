@@ -5,41 +5,45 @@ const JOOBLE_KEY = process.env.JOOBLE_API_KEY || ""; // Optional: Free API key f
 
 async function fetchAllSources() {
   const rssFeeds = [
+    // 1. Daily / Urgent / Immediate Joining & Industrial Area Jobs (Dubai, Sharjah, Ajman, Abu Dhabi)
+    "https://news.google.com/rss/search?q=UAE+urgent+hiring+immediate+joining+electrician+OR+helper+OR+welder+OR+HVAC+when:4d&hl=en-AE&gl=AE&ceid=AE:en",
+    "https://news.google.com/rss/search?q=(Al+Quoz+OR+Sajja+OR+Ajman+OR+Mussafah)+walk+in+interview+OR+urgent+manpower+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
+    "https://news.google.com/rss/search?q=Dubai+OR+Sharjah+daily+basis+OR+short+term+OR+shutdown+technician+OR+helper+jobs+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
+    // 2. General UAE Walk-in & Permanent Technical Jobs
     "https://news.google.com/rss/search?q=UAE+walk+in+interview+Dubai+OR+Sharjah+OR+Ajman+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
     "https://news.google.com/rss/search?q=Dubai+hiring+electrician+OR+HVAC+OR+plumber+OR+welder+OR+fitter+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
-    "https://news.google.com/rss/search?q=UAE+jobs+storekeeper+OR+driver+OR+mason+OR+helper+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
-    "https://news.google.com/rss/search?q=Abu+Dhabi+OR+Sharjah+technical+manpower+walk+in+interview+when:5d&hl=en-AE&gl=AE&ceid=AE:en"
+    "https://news.google.com/rss/search?q=UAE+jobs+storekeeper+OR+driver+OR+mason+OR+helper+when:5d&hl=en-AE&gl=AE&ceid=AE:en"
   ];
 
   let combinedData = "";
 
-  // 1. Live Google News UAE RSS Feeds
+  // 1. Live Google News UAE RSS Feeds (Daily + Permanent)
   for (const url of rssFeeds) {
     try {
       const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
       if (r.ok) {
         const xml = await r.text();
-        combinedData += xml.slice(0, 10000) + "\n";
+        combinedData += xml.slice(0, 8500) + "\n";
       }
     } catch (e) {
       console.warn("RSS skipped:", url);
     }
   }
 
-  // 2. Optional Jooble Real Job Board API (Agar JOOBLE_API_KEY secret add ho)
+  // 2. Optional Jooble Real Job Board API (Daily/Urgent + Permanent Technical)
   if (JOOBLE_KEY) {
     try {
       const jRes = await fetch(`https://jooble.org/api/${JOOBLE_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          keywords: "electrician OR welder OR HVAC OR plumber OR storekeeper OR helper",
+          keywords: "urgent OR immediate OR daily OR electrician OR welder OR HVAC OR plumber OR helper",
           location: "United Arab Emirates"
         })
       });
       if (jRes.ok) {
         const jData = await jRes.json();
-        combinedData += "\nJOOBLE_JOBS:\n" + JSON.stringify((jData.jobs || []).slice(0, 12));
+        combinedData += "\nJOOBLE_JOBS:\n" + JSON.stringify((jData.jobs || []).slice(0, 15));
       }
     } catch (e) {
       console.warn("Jooble API skipped:", e.message);
@@ -80,6 +84,25 @@ async function generateWithFreeGemini(prompt) {
   throw new Error("All free Gemini models failed: " + lastErr);
 }
 
+function classifyAiJobType(rawType, title, salary, location) {
+  const combined = `${rawType || ""} ${title || ""} ${salary || ""} ${location || ""}`.toLowerCase();
+  if (
+    combined.includes("daily") ||
+    combined.includes("per day") ||
+    combined.includes("/day") ||
+    combined.includes("urgent") ||
+    combined.includes("immediate") ||
+    combined.includes("short term") ||
+    combined.includes("short-term") ||
+    combined.includes("shutdown") ||
+    combined.includes("walk-in") ||
+    combined.includes("walk in")
+  ) {
+    return "Daily Work";
+  }
+  return "Permanent Job";
+}
+
 async function runProJobFinder() {
   if (!GEMINI_KEY || !SB_URL || !SB_KEY) {
     throw new Error("Missing GitHub Secrets.");
@@ -97,15 +120,16 @@ async function runProJobFinder() {
   if (!rawFeeds.trim()) throw new Error("No feed data fetched.");
 
   const prompt = `You are the Senior AI Recruitment Manager for "Elite Workforce Solutions" (UAE).
-  Analyze the UAE recruitment data below and extract 8 to 12 genuine UAE vacancies or walk-in interviews.
+  Analyze the UAE recruitment data below and extract 10 to 14 genuine UAE vacancies (include a balanced mix of BOTH urgent/daily/short-term/walk-in jobs AND permanent monthly company jobs).
   STRICT RULES:
   - Reject any job asking for visa fees, agent commission, or personal ID numbers.
   - Categorize "category" strictly as one of: "MEP / Electrician", "HVAC", "Welder / Fitter", "Civil / Mason", "Logistics / Storekeeper", "General Helper".
   - Categorize "emirate" strictly as one of: "Dubai", "Ajman", "Sharjah", "Abu Dhabi".
+  - Categorize "type" strictly as either "Daily Work" (if urgent, immediate joining, per-day pay, short-term, shutdown, or walk-in interview) OR "Permanent Job" (for regular monthly/long-term company roles).
   - Assign "trust_score" (1 to 10): 8-10 if direct company walk-in or verified portal link exists; 5-7 if details are partial.
-  - Estimate accurate area Latitude ("lat") and Longitude ("lng") in UAE.
+  - Estimate accurate area Latitude ("lat") and Longitude ("lng") in UAE (e.g., Al Quoz, Sajja, Ajman Industrial, Mussafah).
 
-  Also generate ONE ready-to-post bilingual (English + Hindi) Facebook & Instagram caption promoting these new UAE jobs on Elite Workforce Solutions (https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/) with relevant UAE job hashtags.
+  Also generate ONE ready-to-post bilingual (English + Hindi) Facebook & Instagram caption promoting these new UAE Daily & Permanent jobs on Elite Workforce Solutions (https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/) with relevant UAE job hashtags.
 
   Return ONLY valid raw JSON (no markdown) in this exact object structure:
   {
@@ -120,7 +144,7 @@ async function runProJobFinder() {
         "salary": "string",
         "contact": "string",
         "apply_url": "string",
-        "type": "Urgent",
+        "type": "Daily Work",
         "trust_score": 8,
         "lat": 25.2048,
         "lng": 55.2708
@@ -150,6 +174,7 @@ async function runProJobFinder() {
     .filter(j => j.title && !seen.has(`${j.company}_${j.title}`.toLowerCase()))
     .map((j, idx) => {
       const score = Number(j.trust_score) || 7;
+      const detectedType = classifyAiJobType(j.type, j.title, j.salary, j.location);
       return {
         title: j.title,
         company: j.company || "UAE Employer",
@@ -159,7 +184,7 @@ async function runProJobFinder() {
         salary: j.salary || "As per UAE labor standards",
         contact: j.contact || "Direct Walk-in / Official Portal",
         apply_url: j.apply_url || "",
-        type: j.type || "Urgent",
+        type: detectedType,
         trust_score: score,
         status: score >= 7 ? "approved" : "pending",
         lat: parseFloat(j.lat) || 25.2048,
