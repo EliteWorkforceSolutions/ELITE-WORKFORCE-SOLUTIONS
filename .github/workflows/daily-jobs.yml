@@ -13,8 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install Poster Generator
-        run: npm install @resvg/resvg-js
+      - name: Install Video & Poster Engines
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          npm install @resvg/resvg-js
       - name: Run AI Job Finder
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
