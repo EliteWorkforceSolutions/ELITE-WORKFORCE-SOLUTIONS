@@ -1,17 +1,17 @@
+const { Resvg } = require("@resvg/resvg-js");
+
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SECRET_KEY;
-const JOOBLE_KEY = process.env.JOOBLE_API_KEY || ""; // Optional: Free API key from jooble.org/api/about
+const JOOBLE_KEY = process.env.JOOBLE_API_KEY || "";
 const FB_PAGE_ID = process.env.FB_PAGE_ID;
 const FB_PAGE_ACCESS_TOKEN = process.env.FB_PAGE_ACCESS_TOKEN;
 
 async function fetchAllSources() {
   const rssFeeds = [
-    // 1. Daily / Urgent / Immediate Joining & Industrial Area Jobs (Dubai, Sharjah, Ajman, Abu Dhabi)
     "https://news.google.com/rss/search?q=UAE+urgent+hiring+immediate+joining+electrician+OR+helper+OR+welder+OR+HVAC+when:4d&hl=en-AE&gl=AE&ceid=AE:en",
     "https://news.google.com/rss/search?q=(Al+Quoz+OR+Sajja+OR+Ajman+OR+Mussafah)+walk+in+interview+OR+urgent+manpower+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
     "https://news.google.com/rss/search?q=Dubai+OR+Sharjah+daily+basis+OR+short+term+OR+shutdown+technician+OR+helper+jobs+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
-    // 2. General UAE Walk-in & Permanent Technical Jobs
     "https://news.google.com/rss/search?q=UAE+walk+in+interview+Dubai+OR+Sharjah+OR+Ajman+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
     "https://news.google.com/rss/search?q=Dubai+hiring+electrician+OR+HVAC+OR+plumber+OR+welder+OR+fitter+when:5d&hl=en-AE&gl=AE&ceid=AE:en",
     "https://news.google.com/rss/search?q=UAE+jobs+storekeeper+OR+driver+OR+mason+OR+helper+when:5d&hl=en-AE&gl=AE&ceid=AE:en"
@@ -19,7 +19,6 @@ async function fetchAllSources() {
 
   let combinedData = "";
 
-  // 1. Live Google News UAE RSS Feeds (Daily + Permanent)
   for (const url of rssFeeds) {
     try {
       const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
@@ -32,7 +31,6 @@ async function fetchAllSources() {
     }
   }
 
-  // 2. Optional Jooble Real Job Board API (Daily/Urgent + Permanent Technical)
   if (JOOBLE_KEY) {
     try {
       const jRes = await fetch(`https://jooble.org/api/${JOOBLE_KEY}`, {
@@ -105,6 +103,121 @@ function classifyAiJobType(rawType, title, salary, location) {
   return "Permanent Job";
 }
 
+function escapeXml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function trimText(str, maxLen) {
+  const clean = String(str || "").trim();
+  return clean.length > maxLen ? clean.slice(0, maxLen - 1) + "…" : clean;
+}
+
+function buildJobPosterPng(jobsList) {
+  const featured = jobsList.slice(0, 5);
+  const todayStr = new Date().toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Dubai"
+  }).toUpperCase();
+
+  const cardsSvg = featured
+    .map((job, i) => {
+      const y = 390 + i * 146;
+      const isDaily = job.type === "Daily Work";
+      const badgeBg = isDaily ? "#F59E0B" : "#10B981";
+      const badgeText = isDaily ? "DAILY / URGENT" : "PERMANENT";
+      const accentBar = isDaily ? "#F59E0B" : "#34D399";
+
+      const title = escapeXml(trimText(job.title, 34));
+      const meta = escapeXml(
+        trimText(`${job.emirate} • ${job.category} • ${job.salary}`, 52)
+      );
+
+      return `
+        <g transform="translate(64, ${y})">
+          <rect width="952" height="126" rx="20" fill="#0F2244" stroke="#27467A" stroke-width="2" />
+          <rect x="0" y="18" width="8" height="90" rx="4" fill="${accentBar}" />
+          <text x="32" y="54" fill="#FFFFFF" font-size="30" font-weight="700" font-family="DejaVu Sans, sans-serif">${title}</text>
+          <text x="32" y="96" fill="#93C5FD" font-size="22" font-weight="400" font-family="DejaVu Sans, sans-serif">${meta}</text>
+          <rect x="722" y="38" width="204" height="48" rx="24" fill="${badgeBg}" />
+          <text x="824" y="69" text-anchor="middle" fill="#071124" font-size="18" font-weight="800" font-family="DejaVu Sans, sans-serif">${badgeText}</text>
+        </g>
+      `;
+    })
+    .join("\n");
+
+  const svg = `
+    <svg width="1080" height="1350" viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#060F21" />
+          <stop offset="55%" stop-color="#0B1D3D" />
+          <stop offset="100%" stop-color="#071329" />
+        </linearGradient>
+        <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#F59E0B" />
+          <stop offset="100%" stop-color="#FBBF24" />
+        </linearGradient>
+        <radialGradient id="glowTop" cx="85%" cy="10%" r="55%">
+          <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.32" />
+          <stop offset="100%" stop-color="#060F21" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      <!-- Background -->
+      <rect width="1080" height="1350" fill="url(#bgGrad)" />
+      <rect width="1080" height="1350" fill="url(#glowTop)" />
+      <rect x="28" y="28" width="1024" height="1294" rx="34" fill="none" stroke="#1E3A6E" stroke-width="2" />
+
+      <!-- Top Brand Header -->
+      <g transform="translate(64, 68)">
+        <rect width="520" height="54" rx="27" fill="#102852" stroke="#2B4F8C" stroke-width="1.5" />
+        <!-- Mini UAE Flag Accent -->
+        <rect x="20" y="15" width="8" height="24" fill="#EF4444" />
+        <rect x="28" y="15" width="22" height="8" fill="#10B981" />
+        <rect x="28" y="23" width="22" height="8" fill="#FFFFFF" />
+        <rect x="28" y="31" width="22" height="8" fill="#111827" />
+        <text x="66" y="34" fill="#F8FAFC" font-size="20" font-weight="700" font-family="DejaVu Sans, sans-serif">ELITE WORKFORCE SOLUTIONS</text>
+
+        <!-- Date Pill -->
+        <rect x="742" y="0" width="210" height="54" rx="27" fill="#102852" stroke="#F59E0B" stroke-width="1.5" />
+        <text x="847" y="34" text-anchor="middle" fill="#FBBF24" font-size="20" font-weight="700" font-family="DejaVu Sans, sans-serif">${escapeXml(todayStr)}</text>
+      </g>
+
+      <!-- Main Headline -->
+      <text x="64" y="205" fill="#FBBF24" font-size="26" font-weight="800" letter-spacing="2" font-family="DejaVu Sans, sans-serif">UAE VERIFIED RECRUITMENT UPDATE</text>
+      <text x="64" y="275" fill="#FFFFFF" font-size="62" font-weight="800" font-family="DejaVu Sans, sans-serif">URGENT UAE HIRING</text>
+      <text x="64" y="330" fill="#CBD5E1" font-size="26" font-weight="400" font-family="DejaVu Sans, sans-serif">Daily Work &amp; Permanent Openings • Direct Company • Zero Agent Fees</text>
+
+      <!-- Dynamic Job Cards -->
+      ${cardsSvg}
+
+      <!-- Bottom CTA Banner -->
+      <g transform="translate(64, 1142)">
+        <rect width="952" height="118" rx="24" fill="url(#goldGrad)" />
+        <text x="476" y="50" text-anchor="middle" fill="#060F21" font-size="24" font-weight="800" font-family="DejaVu Sans, sans-serif">APPLY ONLINE NOW — IMMEDIATE JOINING</text>
+        <text x="476" y="92" text-anchor="middle" fill="#060F21" font-size="34" font-weight="800" font-family="DejaVu Sans, sans-serif">www.eliteworkforceservice.com</text>
+      </g>
+    </svg>
+  `;
+
+  const resvg = new Resvg(svg, {
+    fitTo: { mode: "width", value: 1080 },
+    font: {
+      loadSystemFonts: true,
+      defaultFontFamily: "DejaVu Sans"
+    }
+  });
+
+  return resvg.render().asPng();
+}
+
 async function postToFacebookPage(socialCaption, freshJobs) {
   if (!FB_PAGE_ID || !FB_PAGE_ACCESS_TOKEN) {
     console.warn("Facebook secrets missing — skipping Facebook post.");
@@ -124,21 +237,22 @@ async function postToFacebookPage(socialCaption, freshJobs) {
     : `🇦🇪 New UAE Daily & Permanent Job Vacancies!\n\n${jobSummaryLines}\n\n✅ Direct Company & Verified Manpower Requirements — No Agent Fees!\n👉 Apply Now: ${websiteUrl}\n\n#UAEJobs #DubaiJobs #AjmanJobs #SharjahJobs #EliteWorkforceSolutions`;
 
   try {
-    const fbRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/feed`, {
+    const posterPng = buildJobPosterPng(jobsToHighlight);
+    const formData = new FormData();
+    formData.append("source", new Blob([posterPng], { type: "image/png" }), "uae-jobs-poster.png");
+    formData.append("caption", finalMessage);
+    formData.append("access_token", FB_PAGE_ACCESS_TOKEN);
+
+    const fbRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/photos`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: finalMessage,
-        link: websiteUrl,
-        access_token: FB_PAGE_ACCESS_TOKEN
-      })
+      body: formData
     });
 
     const fbData = await fbRes.json();
-    if (fbRes.ok && fbData.id) {
-      console.log("Facebook Page post published successfully! Post ID:", fbData.id);
+    if (fbRes.ok && (fbData.id || fbData.post_id)) {
+      console.log("Facebook Dynamic Poster published! Post ID:", fbData.post_id || fbData.id);
     } else {
-      console.error("Facebook Page post failed:", JSON.stringify(fbData));
+      console.error("Facebook Photo post failed:", JSON.stringify(fbData));
     }
   } catch (err) {
     console.error("Facebook API request error:", err.message);
@@ -150,14 +264,12 @@ async function runProJobFinder() {
     throw new Error("Missing GitHub Secrets.");
   }
 
-  // 1. 7 din se purani jobs auto-delete karna
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   await fetch(`${SB_URL}/rest/v1/ai_jobs?created_at=lt.${encodeURIComponent(sevenDaysAgo)}`, {
     method: "DELETE",
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
 
-  // 2. Multi-source UAE job data fetch karna
   const rawFeeds = await fetchAllSources();
   if (!rawFeeds.trim()) throw new Error("No feed data fetched.");
 
@@ -205,7 +317,6 @@ async function runProJobFinder() {
   const jobs = Array.isArray(parsed.jobs) ? parsed.jobs : [];
   const socialCaption = parsed.social_caption || "";
 
-  // 3. Duplicate check + Trust Score routing (7+ = Auto-Approved, <7 = Pending Admin Review)
   const existingRes = await fetch(`${SB_URL}/rest/v1/ai_jobs?select=company,title`, {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
@@ -254,7 +365,6 @@ async function runProJobFinder() {
 
   console.log("Pro Job Finder complete! Status:", insertRes.status, "Saved:", freshJobs.length);
 
-  // 4. Nayi jobs save hone ke baad Facebook Page par auto-post karna
   if (insertRes.ok) {
     await postToFacebookPage(socialCaption, freshJobs);
   }
