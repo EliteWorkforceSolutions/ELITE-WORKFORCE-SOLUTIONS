@@ -1,3 +1,6 @@
+const fs = require("fs");
+const path = require("path");
+const { execFileSync } = require("child_process");
 const { Resvg } = require("@resvg/resvg-js");
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
@@ -117,8 +120,119 @@ function trimText(str, maxLen) {
   return clean.length > maxLen ? clean.slice(0, maxLen - 1) + "…" : clean;
 }
 
-function buildJobPosterPng(jobsList) {
-  const featured = jobsList.slice(0, 5);
+function renderSvgToPng(svg, width) {
+  const resvg = new Resvg(svg, {
+    fitTo: { mode: "width", value: width },
+    font: {
+      loadSystemFonts: true,
+      defaultFontFamily: "DejaVu Sans"
+    }
+  });
+  return resvg.render().asPng();
+}
+
+function buildSlideSvg({ width, height, mode, job, index, total, jobsCount, todayStr }) {
+  const isReel = height > 1500;
+  const topOffset = isReel ? 180 : 75;
+  const centerY = Math.round(height / 2);
+
+  const headerSvg = `
+    <g transform="translate(64, ${topOffset})">
+      <rect width="540" height="58" rx="29" fill="#102852" stroke="#2B4F8C" stroke-width="2" />
+      <rect x="22" y="17" width="8" height="24" fill="#EF4444" />
+      <rect x="30" y="17" width="24" height="8" fill="#10B981" />
+      <rect x="30" y="25" width="24" height="8" fill="#FFFFFF" />
+      <rect x="30" y="33" width="24" height="8" fill="#111827" />
+      <text x="70" y="36" fill="#F8FAFC" font-size="21" font-weight="700" font-family="DejaVu Sans, sans-serif">ELITE WORKFORCE SOLUTIONS</text>
+
+      <rect x="732" y="0" width="220" height="58" rx="29" fill="#102852" stroke="#F59E0B" stroke-width="2" />
+      <text x="842" y="36" text-anchor="middle" fill="#FBBF24" font-size="21" font-weight="700" font-family="DejaVu Sans, sans-serif">${escapeXml(todayStr)}</text>
+    </g>
+  `;
+
+  let bodySvg = "";
+
+  if (mode === "intro") {
+    bodySvg = `
+      <g transform="translate(64, ${centerY - 220})">
+        <rect width="380" height="52" rx="26" fill="#F59E0B" />
+        <text x="190" y="34" text-anchor="middle" fill="#060F21" font-size="22" font-weight="800" font-family="DejaVu Sans, sans-serif">NEW UAE JOB ALERT</text>
+
+        <text x="0" y="145" fill="#FFFFFF" font-size="78" font-weight="800" font-family="DejaVu Sans, sans-serif">URGENT HIRING</text>
+        <text x="0" y="235" fill="#FBBF24" font-size="74" font-weight="800" font-family="DejaVu Sans, sans-serif">ACROSS UAE 🇦🇪</text>
+
+        <text x="0" y="325" fill="#CBD5E1" font-size="32" font-weight="400" font-family="DejaVu Sans, sans-serif">${jobsCount} Verified Daily &amp; Permanent Openings</text>
+        <text x="0" y="380" fill="#34D399" font-size="30" font-weight="700" font-family="DejaVu Sans, sans-serif">✓ Direct Company  •  ✓ Zero Agent Fees</text>
+      </g>
+    `;
+  } else if (mode === "job" && job) {
+    const isDaily = job.type === "Daily Work";
+    const badgeBg = isDaily ? "#F59E0B" : "#10B981";
+    const badgeLabel = isDaily ? "DAILY / URGENT JOINING" : "PERMANENT COMPANY ROLE";
+    const title = escapeXml(trimText(job.title, 28));
+    const company = escapeXml(trimText(job.company, 36));
+    const location = escapeXml(trimText(`${job.location} (${job.emirate})`, 40));
+    const salary = escapeXml(trimText(job.salary, 36));
+
+    bodySvg = `
+      <g transform="translate(64, ${centerY - 310})">
+        <text x="0" y="0" fill="#93C5FD" font-size="26" font-weight="700" letter-spacing="2" font-family="DejaVu Sans, sans-serif">VACANCY ${index + 1} OF ${total}</text>
+
+        <rect x="0" y="34" width="952" height="540" rx="32" fill="#0F2244" stroke="#2B4F8C" stroke-width="3" />
+        <rect x="0" y="34" width="952" height="14" rx="7" fill="${badgeBg}" />
+
+        <rect x="44" y="84" width="380" height="52" rx="26" fill="${badgeBg}" />
+        <text x="234" y="117" text-anchor="middle" fill="#060F21" font-size="21" font-weight="800" font-family="DejaVu Sans, sans-serif">${badgeLabel}</text>
+
+        <text x="44" y="215" fill="#FFFFFF" font-size="48" font-weight="800" font-family="DejaVu Sans, sans-serif">${title}</text>
+        <text x="44" y="280" fill="#FBBF24" font-size="30" font-weight="700" font-family="DejaVu Sans, sans-serif">🏢 ${company}</text>
+        <text x="44" y="345" fill="#E2E8F0" font-size="28" font-weight="400" font-family="DejaVu Sans, sans-serif">📍 ${location}</text>
+        <text x="44" y="410" fill="#34D399" font-size="30" font-weight="700" font-family="DejaVu Sans, sans-serif">💰 ${salary}</text>
+
+        <rect x="44" y="462" width="864" height="72" rx="18" fill="#163161" />
+        <text x="476" y="506" text-anchor="middle" fill="#FFFFFF" font-size="25" font-weight="700" font-family="DejaVu Sans, sans-serif">Category: ${escapeXml(job.category)} • Direct Apply</text>
+      </g>
+    `;
+  } else {
+    bodySvg = `
+      <g transform="translate(64, ${centerY - 250})">
+        <text x="476" y="40" text-anchor="middle" fill="#FBBF24" font-size="30" font-weight="800" letter-spacing="2" font-family="DejaVu Sans, sans-serif">READY TO START WORK?</text>
+        <text x="476" y="130" text-anchor="middle" fill="#FFFFFF" font-size="66" font-weight="800" font-family="DejaVu Sans, sans-serif">APPLY ONLINE NOW</text>
+        <text x="476" y="200" text-anchor="middle" fill="#CBD5E1" font-size="30" font-weight="400" font-family="DejaVu Sans, sans-serif">100% Free Registration • Direct Employer Contact</text>
+
+        <rect x="36" y="265" width="880" height="140" rx="28" fill="url(#goldGrad)" />
+        <text x="476" y="325" text-anchor="middle" fill="#060F21" font-size="26" font-weight="800" font-family="DejaVu Sans, sans-serif">VISIT OUR OFFICIAL JOB PORTAL</text>
+        <text x="476" y="378" text-anchor="middle" fill="#060F21" font-size="36" font-weight="800" font-family="DejaVu Sans, sans-serif">www.eliteworkforceservice.com</text>
+      </g>
+    `;
+  }
+
+  const footerY = height - (isReel ? 180 : 95);
+
+  return `
+    <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#050D1D" />
+          <stop offset="50%" stop-color="#0B1E40" />
+          <stop offset="100%" stop-color="#061226" />
+        </linearGradient>
+        <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#F59E0B" />
+          <stop offset="100%" stop-color="#FBBF24" />
+        </linearGradient>
+      </defs>
+      <rect width="${width}" height="${height}" fill="url(#bgGrad)" />
+      <rect x="28" y="28" width="${width - 56}" height="${height - 56}" rx="36" fill="none" stroke="#1E3A6E" stroke-width="2" />
+      ${headerSvg}
+      ${bodySvg}
+      <text x="${width / 2}" y="${footerY}" text-anchor="middle" fill="#94A3B8" font-size="24" font-weight="700" font-family="DejaVu Sans, sans-serif">eliteworkforceservice.com  •  UAE Workforce Network</text>
+    </svg>
+  `;
+}
+
+function buildRecruitmentVideo(jobsList, width, height, outputPath) {
+  const featured = jobsList.slice(0, 4);
   const todayStr = new Date().toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -126,99 +240,173 @@ function buildJobPosterPng(jobsList) {
     timeZone: "Asia/Dubai"
   }).toUpperCase();
 
-  const cardsSvg = featured
-    .map((job, i) => {
-      const y = 390 + i * 146;
-      const isDaily = job.type === "Daily Work";
-      const badgeBg = isDaily ? "#F59E0B" : "#10B981";
-      const badgeText = isDaily ? "DAILY / URGENT" : "PERMANENT";
-      const accentBar = isDaily ? "#F59E0B" : "#34D399";
+  const tempDir = fs.mkdtempSync("/tmp/ews-video-");
+  const slides = [];
 
-      const title = escapeXml(trimText(job.title, 34));
-      const meta = escapeXml(
-        trimText(`${job.emirate} • ${job.category} • ${job.salary}`, 52)
-      );
-
-      return `
-        <g transform="translate(64, ${y})">
-          <rect width="952" height="126" rx="20" fill="#0F2244" stroke="#27467A" stroke-width="2" />
-          <rect x="0" y="18" width="8" height="90" rx="4" fill="${accentBar}" />
-          <text x="32" y="54" fill="#FFFFFF" font-size="30" font-weight="700" font-family="DejaVu Sans, sans-serif">${title}</text>
-          <text x="32" y="96" fill="#93C5FD" font-size="22" font-weight="400" font-family="DejaVu Sans, sans-serif">${meta}</text>
-          <rect x="722" y="38" width="204" height="48" rx="24" fill="${badgeBg}" />
-          <text x="824" y="69" text-anchor="middle" fill="#071124" font-size="18" font-weight="800" font-family="DejaVu Sans, sans-serif">${badgeText}</text>
-        </g>
-      `;
-    })
-    .join("\n");
-
-  const svg = `
-    <svg width="1080" height="1350" viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#060F21" />
-          <stop offset="55%" stop-color="#0B1D3D" />
-          <stop offset="100%" stop-color="#071329" />
-        </linearGradient>
-        <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#F59E0B" />
-          <stop offset="100%" stop-color="#FBBF24" />
-        </linearGradient>
-        <radialGradient id="glowTop" cx="85%" cy="10%" r="55%">
-          <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.32" />
-          <stop offset="100%" stop-color="#060F21" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-
-      <!-- Background -->
-      <rect width="1080" height="1350" fill="url(#bgGrad)" />
-      <rect width="1080" height="1350" fill="url(#glowTop)" />
-      <rect x="28" y="28" width="1024" height="1294" rx="34" fill="none" stroke="#1E3A6E" stroke-width="2" />
-
-      <!-- Top Brand Header -->
-      <g transform="translate(64, 68)">
-        <rect width="520" height="54" rx="27" fill="#102852" stroke="#2B4F8C" stroke-width="1.5" />
-        <!-- Mini UAE Flag Accent -->
-        <rect x="20" y="15" width="8" height="24" fill="#EF4444" />
-        <rect x="28" y="15" width="22" height="8" fill="#10B981" />
-        <rect x="28" y="23" width="22" height="8" fill="#FFFFFF" />
-        <rect x="28" y="31" width="22" height="8" fill="#111827" />
-        <text x="66" y="34" fill="#F8FAFC" font-size="20" font-weight="700" font-family="DejaVu Sans, sans-serif">ELITE WORKFORCE SOLUTIONS</text>
-
-        <!-- Date Pill -->
-        <rect x="742" y="0" width="210" height="54" rx="27" fill="#102852" stroke="#F59E0B" stroke-width="1.5" />
-        <text x="847" y="34" text-anchor="middle" fill="#FBBF24" font-size="20" font-weight="700" font-family="DejaVu Sans, sans-serif">${escapeXml(todayStr)}</text>
-      </g>
-
-      <!-- Main Headline -->
-      <text x="64" y="205" fill="#FBBF24" font-size="26" font-weight="800" letter-spacing="2" font-family="DejaVu Sans, sans-serif">UAE VERIFIED RECRUITMENT UPDATE</text>
-      <text x="64" y="275" fill="#FFFFFF" font-size="62" font-weight="800" font-family="DejaVu Sans, sans-serif">URGENT UAE HIRING</text>
-      <text x="64" y="330" fill="#CBD5E1" font-size="26" font-weight="400" font-family="DejaVu Sans, sans-serif">Daily Work &amp; Permanent Openings • Direct Company • Zero Agent Fees</text>
-
-      <!-- Dynamic Job Cards -->
-      ${cardsSvg}
-
-      <!-- Bottom CTA Banner -->
-      <g transform="translate(64, 1142)">
-        <rect width="952" height="118" rx="24" fill="url(#goldGrad)" />
-        <text x="476" y="50" text-anchor="middle" fill="#060F21" font-size="24" font-weight="800" font-family="DejaVu Sans, sans-serif">APPLY ONLINE NOW — IMMEDIATE JOINING</text>
-        <text x="476" y="92" text-anchor="middle" fill="#060F21" font-size="34" font-weight="800" font-family="DejaVu Sans, sans-serif">www.eliteworkforceservice.com</text>
-      </g>
-    </svg>
-  `;
-
-  const resvg = new Resvg(svg, {
-    fitTo: { mode: "width", value: 1080 },
-    font: {
-      loadSystemFonts: true,
-      defaultFontFamily: "DejaVu Sans"
-    }
+  slides.push({
+    svg: buildSlideSvg({ width, height, mode: "intro", jobsCount: jobsList.length, todayStr }),
+    duration: 3
   });
 
-  return resvg.render().asPng();
+  featured.forEach((job, idx) => {
+    slides.push({
+      svg: buildSlideSvg({
+        width,
+        height,
+        mode: "job",
+        job,
+        index: idx,
+        total: featured.length,
+        todayStr
+      }),
+      duration: 3.5
+    });
+  });
+
+  slides.push({
+    svg: buildSlideSvg({ width, height, mode: "cta", todayStr }),
+    duration: 3.5
+  });
+
+  const ffInputs = [];
+  const filterParts = [];
+  const fadeDur = 0.45;
+  let totalDuration = 0;
+
+  slides.forEach((slide, i) => {
+    const pngPath = path.join(tempDir, `slide_${i}.png`);
+    fs.writeFileSync(pngPath, renderSvgToPng(slide.svg, width));
+    ffInputs.push("-loop", "1", "-t", String(slide.duration), "-i", pngPath);
+
+    filterParts.push(`[${i}:v]fps=30,format=yuv420p,setsar=1[v${i}]`);
+  });
+
+  // Silent stereo audio stream required by Facebook Reels API
+  const audioIdx = slides.length;
+  ffInputs.push("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100");
+
+  let prevLabel = "v0";
+  let offset = slides[0].duration - fadeDur;
+
+  for (let i = 1; i < slides.length; i++) {
+    const outLabel = i === slides.length - 1 ? "vout" : `xf${i}`;
+    filterParts.push(
+      `[${prevLabel}][v${i}]xfade=transition=fade:duration=${fadeDur}:offset=${offset.toFixed(2)}[${outLabel}]`
+    );
+    prevLabel = outLabel;
+    offset += slides[i].duration - fadeDur;
+  }
+
+  totalDuration = offset + fadeDur;
+
+  const args = [
+    "-y",
+    ...ffInputs,
+    "-filter_complex",
+    filterParts.join(";"),
+    "-map",
+    `[${prevLabel}]`,
+    "-map",
+    `${audioIdx}:a`,
+    "-t",
+    totalDuration.toFixed(2),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "fast",
+    "-crf",
+    "23",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "-movflags",
+    "+faststart",
+    outputPath
+  ];
+
+  execFileSync("ffmpeg", args, { stdio: "pipe" });
+  fs.rmSync(tempDir, { recursive: true, force: true });
+  return outputPath;
 }
 
-async function postToFacebookPage(socialCaption, freshJobs) {
+async function publishFeedVideo(videoPath, description) {
+  const videoBuffer = fs.readFileSync(videoPath);
+  const formData = new FormData();
+  formData.append("source", new Blob([videoBuffer], { type: "video/mp4" }), "uae-jobs-feed.mp4");
+  formData.append("description", description);
+  formData.append("access_token", FB_PAGE_ACCESS_TOKEN);
+
+  const res = await fetch(`https://graph-video.facebook.com/v21.0/${FB_PAGE_ID}/videos`, {
+    method: "POST",
+    body: formData
+  });
+  const data = await res.json();
+  if (res.ok && data.id) {
+    console.log("Facebook Feed Video published! Video ID:", data.id);
+  } else {
+    console.error("Facebook Feed Video failed:", JSON.stringify(data));
+  }
+}
+
+async function publishFacebookReel(videoPath, description) {
+  const videoBuffer = fs.readFileSync(videoPath);
+
+  // Step 1: Start Reel upload session
+  const startRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/video_reels`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      upload_phase: "start",
+      access_token: FB_PAGE_ACCESS_TOKEN
+    })
+  });
+  const startData = await startRes.json();
+  if (!startRes.ok || !startData.video_id || !startData.upload_url) {
+    console.error("Facebook Reel start failed:", JSON.stringify(startData));
+    return;
+  }
+
+  // Step 2: Upload video binary to rupload
+  const uploadRes = await fetch(startData.upload_url, {
+    method: "POST",
+    headers: {
+      Authorization: `OAuth ${FB_PAGE_ACCESS_TOKEN}`,
+      offset: "0",
+      file_size: String(videoBuffer.length),
+      "Content-Type": "application/octet-stream"
+    },
+    body: videoBuffer
+  });
+  const uploadData = await uploadRes.json();
+  if (!uploadRes.ok || !uploadData.success) {
+    console.error("Facebook Reel binary upload failed:", JSON.stringify(uploadData));
+    return;
+  }
+
+  // Step 3: Finish & Publish Reel
+  const finishRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/video_reels`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      upload_phase: "finish",
+      video_id: startData.video_id,
+      video_state: "PUBLISHED",
+      description,
+      access_token: FB_PAGE_ACCESS_TOKEN
+    })
+  });
+  const finishData = await finishRes.json();
+  if (finishRes.ok && finishData.success) {
+    console.log("Facebook Reel published successfully! Video ID:", startData.video_id);
+  } else {
+    console.error("Facebook Reel publish failed:", JSON.stringify(finishData));
+  }
+}
+
+async function postBothToFacebookPage(socialCaption, freshJobs) {
   if (!FB_PAGE_ID || !FB_PAGE_ACCESS_TOKEN) {
     console.warn("Facebook secrets missing — skipping Facebook post.");
     return;
@@ -236,26 +424,22 @@ async function postToFacebookPage(socialCaption, freshJobs) {
     ? `${socialCaption.trim()}\n\n📋 Latest Openings:\n${jobSummaryLines}\n\n👉 Apply Online Now: ${websiteUrl}`
     : `🇦🇪 New UAE Daily & Permanent Job Vacancies!\n\n${jobSummaryLines}\n\n✅ Direct Company & Verified Manpower Requirements — No Agent Fees!\n👉 Apply Now: ${websiteUrl}\n\n#UAEJobs #DubaiJobs #AjmanJobs #SharjahJobs #EliteWorkforceSolutions`;
 
+  const feedVideoPath = "/tmp/ews-feed-1080x1350.mp4";
+  const reelVideoPath = "/tmp/ews-reel-1080x1920.mp4";
+
   try {
-    const posterPng = buildJobPosterPng(jobsToHighlight);
-    const formData = new FormData();
-    formData.append("source", new Blob([posterPng], { type: "image/png" }), "uae-jobs-poster.png");
-    formData.append("caption", finalMessage);
-    formData.append("access_token", FB_PAGE_ACCESS_TOKEN);
+    console.log("Rendering 1080x1350 Feed Video & 1080x1920 Vertical Reel...");
+    buildRecruitmentVideo(jobsToHighlight, 1080, 1350, feedVideoPath);
+    buildRecruitmentVideo(jobsToHighlight, 1080, 1920, reelVideoPath);
 
-    const fbRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/photos`, {
-      method: "POST",
-      body: formData
-    });
-
-    const fbData = await fbRes.json();
-    if (fbRes.ok && (fbData.id || fbData.post_id)) {
-      console.log("Facebook Dynamic Poster published! Post ID:", fbData.post_id || fbData.id);
-    } else {
-      console.error("Facebook Photo post failed:", JSON.stringify(fbData));
-    }
+    await publishFeedVideo(feedVideoPath, finalMessage);
+    await publishFacebookReel(reelVideoPath, finalMessage);
   } catch (err) {
-    console.error("Facebook API request error:", err.message);
+    console.error("Dual Video Post error:", err.message);
+  } finally {
+    [feedVideoPath, reelVideoPath].forEach(p => {
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    });
   }
 }
 
@@ -366,7 +550,7 @@ async function runProJobFinder() {
   console.log("Pro Job Finder complete! Status:", insertRes.status, "Saved:", freshJobs.length);
 
   if (insertRes.ok) {
-    await postToFacebookPage(socialCaption, freshJobs);
+    await postBothToFacebookPage(socialCaption, freshJobs);
   }
 }
 
