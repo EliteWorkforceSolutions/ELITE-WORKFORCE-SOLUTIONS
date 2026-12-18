@@ -2,6 +2,8 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SECRET_KEY;
 const JOOBLE_KEY = process.env.JOOBLE_API_KEY || ""; // Optional: Free API key from jooble.org/api/about
+const FB_PAGE_ID = process.env.FB_PAGE_ID;
+const FB_PAGE_ACCESS_TOKEN = process.env.FB_PAGE_ACCESS_TOKEN;
 
 async function fetchAllSources() {
   const rssFeeds = [
@@ -103,6 +105,46 @@ function classifyAiJobType(rawType, title, salary, location) {
   return "Permanent Job";
 }
 
+async function postToFacebookPage(socialCaption, freshJobs) {
+  if (!FB_PAGE_ID || !FB_PAGE_ACCESS_TOKEN) {
+    console.warn("Facebook secrets missing — skipping Facebook post.");
+    return;
+  }
+
+  const websiteUrl = "https://eliteworkforceservice.com/";
+  const approvedJobs = freshJobs.filter(j => j.status === "approved");
+  const jobsToHighlight = (approvedJobs.length > 0 ? approvedJobs : freshJobs).slice(0, 5);
+
+  const jobSummaryLines = jobsToHighlight
+    .map(j => `• ${j.title} (${j.emirate}) — ${j.type}`)
+    .join("\n");
+
+  const finalMessage = socialCaption && socialCaption.trim()
+    ? `${socialCaption.trim()}\n\n📋 Latest Openings:\n${jobSummaryLines}\n\n👉 Apply Online Now: ${websiteUrl}`
+    : `🇦🇪 New UAE Daily & Permanent Job Vacancies!\n\n${jobSummaryLines}\n\n✅ Direct Company & Verified Manpower Requirements — No Agent Fees!\n👉 Apply Now: ${websiteUrl}\n\n#UAEJobs #DubaiJobs #AjmanJobs #SharjahJobs #EliteWorkforceSolutions`;
+
+  try {
+    const fbRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/feed`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: finalMessage,
+        link: websiteUrl,
+        access_token: FB_PAGE_ACCESS_TOKEN
+      })
+    });
+
+    const fbData = await fbRes.json();
+    if (fbRes.ok && fbData.id) {
+      console.log("Facebook Page post published successfully! Post ID:", fbData.id);
+    } else {
+      console.error("Facebook Page post failed:", JSON.stringify(fbData));
+    }
+  } catch (err) {
+    console.error("Facebook API request error:", err.message);
+  }
+}
+
 async function runProJobFinder() {
   if (!GEMINI_KEY || !SB_URL || !SB_KEY) {
     throw new Error("Missing GitHub Secrets.");
@@ -129,7 +171,7 @@ async function runProJobFinder() {
   - Assign "trust_score" (1 to 10): 8-10 if direct company walk-in or verified portal link exists; 5-7 if details are partial.
   - Estimate accurate area Latitude ("lat") and Longitude ("lng") in UAE (e.g., Al Quoz, Sajja, Ajman Industrial, Mussafah).
 
-  Also generate ONE ready-to-post bilingual (English + Hindi) Facebook & Instagram caption promoting these new UAE Daily & Permanent jobs on Elite Workforce Solutions (https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/) with relevant UAE job hashtags.
+  Also generate ONE ready-to-post bilingual (English + Hindi) Facebook caption promoting these new UAE Daily & Permanent jobs on Elite Workforce Solutions (https://eliteworkforceservice.com/) with relevant UAE job hashtags.
 
   Return ONLY valid raw JSON (no markdown) in this exact object structure:
   {
@@ -211,6 +253,11 @@ async function runProJobFinder() {
   });
 
   console.log("Pro Job Finder complete! Status:", insertRes.status, "Saved:", freshJobs.length);
+
+  // 4. Nayi jobs save hone ke baad Facebook Page par auto-post karna
+  if (insertRes.ok) {
+    await postToFacebookPage(socialCaption, freshJobs);
+  }
 }
 
 runProJobFinder();
