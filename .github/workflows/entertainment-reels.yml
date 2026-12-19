@@ -1,21 +1,25 @@
-name: Morning Comedy & Evening Cartoon Reels
+name: Daily Comedy, Pet Cartoon & Jungle Night Reels
 
 on:
   schedule:
-    # Subah 9:00 AM UAE Time (05:00 UTC) -> Morning Comedy
+    # 05:00 UTC = Subah 9:00 AM UAE (Real-Face Comedy)
     - cron: '0 5 * * *'
-    # Shaam 7:00 PM UAE Time (15:00 UTC) -> Evening Cartoon
-    - cron: '0 15 * * *'
+    # 11:00 UTC = Dopahar 3:00 PM UAE (Multi-Language Talking Pet Episode)
+    - cron: '0 11 * * *'
+    # 17:00 UTC = Shaam 9:00 PM UAE (Jungle Animals Double-Meaning Comedy)
+    - cron: '0 17 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Choose Video Mode (comedy or cartoon)'
-        required: true
-        default: 'comedy'
+        description: 'Choose show (comedy = Real Face, cartoon = Pet Episode, jungle = Jungle Double Meaning)'
+        required: false
+        default: ''
         type: choice
         options:
+          - ''
           - comedy
           - cartoon
+          - jungle
 
 jobs:
   generate-reel:
@@ -25,11 +29,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+
       - name: Install Video & Voice Engines
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core python3-pip
-          pip3 install gTTS
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3-pip fonts-dejavu-core
+          pip3 install gTTS edge-tts
           npm install @resvg/resvg-js
+
       - name: Generate & Publish Reel
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
