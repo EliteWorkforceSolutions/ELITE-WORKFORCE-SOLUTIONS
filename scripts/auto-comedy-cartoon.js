@@ -7,6 +7,9 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const FB_PAGE_ID = process.env.ENT_FB_PAGE_ID;
 const FB_PAGE_ACCESS_TOKEN = process.env.ENT_FB_PAGE_ACCESS_TOKEN;
 const MANUAL_MODE = process.env.MANUAL_MODE || "";
+const REAL_VIDEO_MODE = process.env.REAL_VIDEO_MODE === "true";
+const VIDEO_GEN_ENDPOINT = process.env.VIDEO_GEN_ENDPOINT || "";
+const VEO_MODEL = process.env.VEO_MODEL || "veo-2.0-generate-001";
 
 let cachedEdgeTts = null;
 
@@ -157,7 +160,7 @@ function generateVoiceOver(scene, mode, outMp3Path, hasEdgeTts) {
 async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
   let fullPrompt = "";
   if (mode === "jungle") {
-    fullPrompt = `3D Pixar Disney style funny cartoon character close-up portrait of ${imagePrompt}, big expressive cartoon eyes, cheeky smirk, vibrant lush jungle background, 3D animation render, studio lighting, no text`;
+    fullPrompt = `3D Pixar Disney style funny cartoon animal close-up portrait of ${imagePrompt}, strictly NO humans, big expressive cartoon eyes, cheeky smirk, vibrant lush jungle background, 3D animation render, studio lighting, no text`;
   } else if (mode === "cartoon") {
     fullPrompt = `3D Pixar Disney style cute funny talking cartoon pet character close-up portrait of ${imagePrompt}, big expressive eyes, vibrant colorful home background, 3D animation render, studio lighting, no text`;
   } else {
@@ -215,6 +218,80 @@ async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
   return { uri: "", isVector: true, subject: animalOrMood };
 }
 
+async function generateSceneVideoClip(scene, mode, outMp4Path) {
+  if (!REAL_VIDEO_MODE || !VIDEO_GEN_ENDPOINT || !GEMINI_KEY) {
+    return false;
+  }
+
+  const subjectHint = scene.visual_prompt || scene.headline || scene.character_name;
+  const videoPrompt =
+    mode === "jungle"
+      ? `3D Pixar Disney animated jungle animal close-up of ${subjectHint}, strictly NO humans, smooth camera glide, expressive eyes and mouth motion, vibrant forest lighting, no text, no watermarks`
+      : mode === "cartoon"
+        ? `3D Pixar Disney animated pet character close-up of ${subjectHint}, smooth camera glide, expressive eyes and mouth motion, vibrant home lighting, no text, no watermarks`
+        : `3D Pixar Disney animated Indian character in Dubai, ${subjectHint}, smooth camera glide, expressive face, no text, no watermarks`;
+
+  try {
+    const startRes = await fetch(VIDEO_GEN_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_KEY
+      },
+      body: JSON.stringify({
+        model: VEO_MODEL,
+        instances: [{ prompt: videoPrompt }],
+        parameters: {
+          aspectRatio: "9:16",
+          durationSeconds: 5,
+          personGeneration: mode === "jungle" ? "dont_allow" : "allow_adult"
+        }
+      })
+    });
+
+    if (!startRes.ok) {
+      console.warn(`Scene video API skipped (${startRes.status}); falling back to image/SVG clip.`);
+      return false;
+    }
+
+    let data = await startRes.json();
+
+    // Poll long-running operation if endpoint returns an operation name
+    if (data?.name && !data?.videoBase64 && !data?.videos && !data?.generateVideoResponse) {
+      const baseOrigin = new URL(VIDEO_GEN_ENDPOINT).origin;
+      const opUrl = `${baseOrigin}/v1beta/${String(data.name).replace(/^\/+/, "")}`;
+      for (let poll = 0; poll < 12; poll++) {
+        await new Promise(r => setTimeout(r, 5000));
+        const pollRes = await fetch(opUrl, {
+          headers: { "x-goog-api-key": GEMINI_KEY }
+        });
+        if (!pollRes.ok) break;
+        data = await pollRes.json();
+        if (data.done) break;
+      }
+    }
+
+    const base64Mp4 =
+      data?.videoBase64 ||
+      data?.videos?.[0]?.bytesBase64Encoded ||
+      data?.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.videoBytes ||
+      data?.generateVideoResponse?.generatedSamples?.[0]?.video?.videoBytes;
+
+    if (!base64Mp4) {
+      console.warn("Scene video API returned no MP4 payload; falling back to image/SVG clip.");
+      return false;
+    }
+
+    fs.writeFileSync(outMp4Path, Buffer.from(base64Mp4, "base64"));
+    const ok = fs.existsSync(outMp4Path) && fs.statSync(outMp4Path).size > 10000;
+    if (ok) console.log(`Generated real motion clip for ${scene.character_name}`);
+    return ok;
+  } catch (e) {
+    console.warn("generateSceneVideoClip fallback:", e.message);
+    return false;
+  }
+}
+
 function buildVectorCartoonLayer(subject, mouthPhase) {
   const charPalette = {
     monkey: { bg: "#15803D", face: "#D97706", snout: "#FDE68A", ear: "#B45309", hat: "none" },
@@ -241,6 +318,23 @@ function buildVectorCartoonLayer(subject, mouthPhase) {
   ];
   const mouthSvg = mouths[mouthPhase % 3];
 
+  const earsSvg =
+    subject === "elephant"
+      ? `<ellipse cx="325" cy="870" rx="115" ry="155" fill="${c.ear}" stroke="#090D16" stroke-width="9" />
+         <ellipse cx="755" cy="870" rx="115" ry="155" fill="${c.ear}" stroke="#090D16" stroke-width="9" />`
+      : subject === "fox"
+        ? `<polygon points="395,785 435,610 515,745" fill="${c.ear}" stroke="#090D16" stroke-width="8" />
+           <polygon points="685,785 645,610 565,745" fill="${c.ear}" stroke="#090D16" stroke-width="8" />`
+        : `<circle cx="395" cy="805" r="68" fill="${c.ear}" stroke="#090D16" stroke-width="8" />
+           <circle cx="685" cy="805" r="68" fill="${c.ear}" stroke="#090D16" stroke-width="8" />`;
+
+  const maneOrTrunkSvg =
+    subject === "lion"
+      ? `<circle cx="540" cy="885" r="225" fill="#92400E" stroke="#090D16" stroke-width="10" />`
+      : subject === "elephant"
+        ? `<path d="M 510 925 Q 540 1135 635 1105 Q 665 1095 655 1065 Q 585 1085 570 925 Z" fill="${c.snout}" stroke="#090D16" stroke-width="8" />`
+        : "";
+
   const accessorySvg =
     c.hat === "crown"
       ? `<polygon points="475,725 495,675 540,705 585,675 605,725" fill="#FACC15" stroke="#090D16" stroke-width="6" />`
@@ -256,8 +350,8 @@ function buildVectorCartoonLayer(subject, mouthPhase) {
   return `
     <g clip-path="url(#faceClip)">
       <rect x="160" y="585" width="760" height="580" fill="${c.bg}" />
-      <circle cx="395" cy="805" r="68" fill="${c.ear}" stroke="#090D16" stroke-width="8" />
-      <circle cx="685" cy="805" r="68" fill="${c.ear}" stroke="#090D16" stroke-width="8" />
+      ${maneOrTrunkSvg}
+      ${earsSvg}
       <circle cx="540" cy="885" r="165" fill="${c.face}" stroke="#090D16" stroke-width="10" />
       <ellipse cx="540" cy="948" rx="98" ry="74" fill="${c.snout}" stroke="#090D16" stroke-width="6" />
       <circle cx="482" cy="838" r="32" fill="#FFFFFF" stroke="#090D16" stroke-width="6" />
@@ -319,11 +413,7 @@ function validateAndNormalizeScript(parsed, mode, episodeNum) {
 }
 
 async function generateScriptWithGemini(mode, episodeNum) {
-  const models = [
-    "gemini-2.5-flash",
-    "gemini-3-flash-preview",
-    "gemini-3.5-flash-lite"
-  ];
+  const model = "gemini-2.5-flash";
 
   const petTopics = [
     "Fridge se malai gayab ho gayi hai aur sab ek doosre par ilzaam laga rahe hain",
@@ -415,52 +505,50 @@ STRICT RULES:
   }
 
   let lastErr = null;
-  const maxAttemptsPerModel = 2;
+  const maxAttempts = 3;
 
-  for (const model of models) {
-    for (let attempt = 1; attempt <= maxAttemptsPerModel; attempt++) {
-      const retryNote = lastErr
-        ? `\nPREVIOUS ATTEMPT FAILED VALIDATION: ${lastErr}. Fix it strictly: output ONLY valid JSON, 4 scenes, and <= 11 words per scene.`
-        : "";
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const retryNote = lastErr
+      ? `\nPREVIOUS ATTEMPT FAILED VALIDATION: ${lastErr}. Fix it strictly: output ONLY valid JSON, 4 scenes, and <= 11 words per scene.`
+      : "";
 
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: basePrompt + retryNote }] }],
-            generationConfig: {
-              temperature: attempt === 1 ? 0.95 : 0.7,
-              topP: 0.95,
-              responseMimeType: "application/json"
-            }
-          })
-        }
-      );
-
-      const data = await res.json();
-      if (!res.ok) {
-        lastErr = data.error?.message || `HTTP ${res.status}`;
-        continue;
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: basePrompt + retryNote }] }],
+          generationConfig: {
+            temperature: attempt === 1 ? 0.95 : 0.7,
+            topP: 0.95,
+            responseMimeType: "application/json"
+          }
+        })
       }
+    );
 
-      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const match = raw.match(/\{[\s\S]*\}/);
-      if (!match) {
-        lastErr = "No JSON object found in model output.";
-        continue;
-      }
+    const data = await res.json();
+    if (!res.ok) {
+      lastErr = data.error?.message || `HTTP ${res.status}`;
+      continue;
+    }
 
-      try {
-        const parsed = JSON.parse(match[0]);
-        const validated = validateAndNormalizeScript(parsed, mode, episodeNum);
-        console.log(`Generated & validated sitcom script using: ${model} (attempt ${attempt})`);
-        return validated;
-      } catch (validationErr) {
-        lastErr = validationErr.message;
-        console.warn(`Validation failed on ${model} attempt ${attempt}: ${lastErr}`);
-      }
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) {
+      lastErr = "No JSON object found in model output.";
+      continue;
+    }
+
+    try {
+      const parsed = JSON.parse(match[0]);
+      const validated = validateAndNormalizeScript(parsed, mode, episodeNum);
+      console.log(`Generated & validated sitcom script using: ${model} (attempt ${attempt})`);
+      return validated;
+    } catch (validationErr) {
+      lastErr = validationErr.message;
+      console.warn(`Validation failed on ${model} attempt ${attempt}: ${lastErr}`);
     }
   }
 
@@ -516,11 +604,46 @@ function buildAnimatedFramePng({
   const bg2 = isJungle ? "#090D16" : isCartoon ? "#090D16" : "#0C0A09";
   const accent = isJungle ? "#F472B6" : isCartoon ? "#34D399" : "#FACC15";
 
-  const headlineLines = wrapWordsIntoLines(String(scene.headline || "").trim().split(/\s+/).filter(Boolean), 22).slice(0, 2);
   const dialogueWords = String(scene.dialogue || "").trim().split(/\s+/).filter(Boolean);
   const safeDialogueWords = dialogueWords.length ? dialogueWords : ["..."];
   const wrappedWordLines = wrapWordsIntoLines(safeDialogueWords, 26);
 
+  if (REAL_VIDEO_MODE) {
+    const subLines = wrapWordsIntoLines(safeDialogueWords, 28).slice(0, 2);
+    const subSvg = subLines
+      .map(
+        (lineWords, idx) =>
+          `<text x="540" y="${1695 + idx * 54}" text-anchor="middle" fill="#FFFFFF" stroke="#090D16" stroke-width="9" paint-order="stroke" font-size="40" font-weight="900" font-family="DejaVu Sans, sans-serif">${escapeXml(lineWords.join(" "))}</text>`
+      )
+      .join("\n");
+
+    const zoomBoost = 1.0 + progressRatio * 0.05;
+    const bgLayer =
+      visualAsset && !visualAsset.isVector && visualAsset.uri
+        ? `<g transform="translate(540, 960) scale(${zoomBoost.toFixed(3)}) translate(-540, -960)">
+             <image href="${visualAsset.uri}" x="0" y="0" width="1080" height="1920" preserveAspectRatio="xMidYMid slice" />
+           </g>`
+        : `<g transform="translate(540, 960) scale(${zoomBoost.toFixed(3)}) translate(-540, -960)">
+             <rect width="1080" height="1920" fill="${bg1}" />
+             ${buildVectorCartoonLayer(visualAsset?.subject || "monkey", framePhase)}
+           </g>`;
+
+    const svg = `
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+        ${bgLayer}
+        <rect x="0" y="1615" width="1080" height="305" fill="#090D16" opacity="0.55" />
+        ${subSvg}
+      </svg>
+    `;
+    const resvg = new Resvg(svg, {
+      fitTo: { mode: "width", value: 1080 },
+      font: { loadSystemFonts: true, defaultFontFamily: "DejaVu Sans" }
+    });
+    fs.writeFileSync(outPngPath, resvg.render().asPng());
+    return;
+  }
+
+  const headlineLines = wrapWordsIntoLines(String(scene.headline || "").trim().split(/\s+/).filter(Boolean), 22).slice(0, 2);
   const fontSize = wrappedWordLines.length > 3 ? 33 : 38;
   const lineHeight = wrappedWordLines.length > 3 ? 46 : 52;
   const bubbleHeight = Math.max(220, 80 + wrappedWordLines.length * lineHeight);
@@ -832,7 +955,7 @@ async function createAndPublishEntertainmentReel() {
   const mode = detectMode();
   const episodeNum = getEpisodeNumber();
   const viralTags = getViralHashtags(mode, episodeNum);
-  console.log(`Running Pro Cartoon Studio in mode: ${mode} | Episode #${episodeNum}`);
+  console.log(`Running Pro Cartoon Studio in mode: ${mode} | Episode #${episodeNum} | REAL_VIDEO_MODE=${REAL_VIDEO_MODE}`);
 
   const hasEdgeTts = ensureRealVoiceEngine();
   console.log("Neural Real Voice active:", hasEdgeTts);
@@ -861,35 +984,109 @@ async function createAndPublishEntertainmentReel() {
 
       generateVoiceOver(scene, mode, voicePath, hasEdgeTts);
 
-      const defaultSubject = mode === "jungle" ? "monkey" : mode === "cartoon" ? "cat" : "happy";
-      const visualAsset = await generateVisualBase64(
-        scene.visual_prompt || scene.headline,
-        scene.pet_type || defaultSubject,
-        mode
-      );
-
       const speechDur = getAudioDuration(voicePath);
       const holdDur = isFinale ? 0.95 : 0.55;
       const totalClipDur = speechDur + holdDur;
-      const dialogueWords = String(scene.dialogue || "").trim().split(/\s+/).filter(Boolean);
-      const wordCount = Math.max(1, dialogueWords.length);
-      const totalSteps = Math.max(wordCount * 2, Math.ceil(speechDur / 0.18));
-      const stepDur = speechDur / totalSteps;
+      const delayMs = Math.round(speechDur * 1000);
+      const activeSfxPath = isFinale ? finaleSfxPath : regularSfxPath;
 
-      const animLines = [];
+      const rawVideoClipPath = path.join(tempDir, `raw_video_${i}.mp4`);
+      const gotRealClip = await generateSceneVideoClip(scene, mode, rawVideoClipPath);
 
-      for (let step = 0; step < totalSteps; step++) {
-        const framePng = path.join(tempDir, `scene_${i}_f_${step}.png`);
-        if (i === 0 && step === Math.floor(totalSteps / 2)) {
-          firstScenePngPath = framePng;
-        }
-
-        const progressRatio = step / totalSteps;
-        const activeWordIndex = Math.min(
-          wordCount - 1,
-          Math.floor(progressRatio * wordCount)
+      if (gotRealClip) {
+        execFileSync(
+          "ffmpeg",
+          [
+            "-y",
+            "-stream_loop",
+            "-1",
+            "-i",
+            rawVideoClipPath,
+            "-i",
+            voicePath,
+            "-i",
+            activeSfxPath,
+            "-filter_complex",
+            `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p[v];[1:a]apad=pad_dur=${holdDur.toFixed(2)},volume=1.75[vo];[2:a]adelay=${delayMs}|${delayMs},volume=0.85[sfx];[vo][sfx]amix=inputs=2:duration=first[aout]`,
+            "-map",
+            "[v]",
+            "-map",
+            "[aout]",
+            "-t",
+            totalClipDur.toFixed(2),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-crf",
+            "21",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-movflags",
+            "+faststart",
+            clipPath
+          ],
+          { stdio: "pipe" }
         );
 
+        if (i === 0) {
+          const coverPng = path.join(tempDir, "story_cover.png");
+          execFileSync(
+            "ffmpeg",
+            ["-y", "-i", rawVideoClipPath, "-frames:v", "1", coverPng],
+            { stdio: "pipe" }
+          );
+          firstScenePngPath = coverPng;
+        }
+      } else {
+        const defaultSubject = mode === "jungle" ? "monkey" : mode === "cartoon" ? "cat" : "happy";
+        const visualAsset = await generateVisualBase64(
+          scene.visual_prompt || scene.headline,
+          scene.pet_type || defaultSubject,
+          mode
+        );
+
+        const dialogueWords = String(scene.dialogue || "").trim().split(/\s+/).filter(Boolean);
+        const wordCount = Math.max(1, dialogueWords.length);
+        const totalSteps = Math.max(wordCount * 2, Math.ceil(speechDur / 0.18));
+        const stepDur = speechDur / totalSteps;
+
+        const animLines = [];
+
+        for (let step = 0; step < totalSteps; step++) {
+          const framePng = path.join(tempDir, `scene_${i}_f_${step}.png`);
+          if (i === 0 && step === Math.floor(totalSteps / 2)) {
+            firstScenePngPath = framePng;
+          }
+
+          const progressRatio = step / totalSteps;
+          const activeWordIndex = Math.min(
+            wordCount - 1,
+            Math.floor(progressRatio * wordCount)
+          );
+
+          buildAnimatedFramePng({
+            scene,
+            index: i,
+            total: scenes.length,
+            storyTitle: story.title || `EPISODE #${episodeNum}`,
+            mode,
+            visualAsset,
+            episodeNum,
+            viralTags,
+            framePhase: step % 3,
+            activeWordIndex,
+            progressRatio,
+            outPngPath: framePng
+          });
+
+          animLines.push(`file '${framePng}'`);
+          animLines.push(`duration ${stepDur.toFixed(3)}`);
+        }
+
+        const holdPng = path.join(tempDir, `scene_${i}_hold.png`);
         buildAnimatedFramePng({
           scene,
           index: i,
@@ -899,80 +1096,58 @@ async function createAndPublishEntertainmentReel() {
           visualAsset,
           episodeNum,
           viralTags,
-          framePhase: step % 3,
-          activeWordIndex,
-          progressRatio,
-          outPngPath: framePng
+          framePhase: isFinale ? 2 : 0,
+          activeWordIndex: wordCount - 1,
+          progressRatio: 1.0,
+          outPngPath: holdPng
         });
 
-        animLines.push(`file '${framePng}'`);
-        animLines.push(`duration ${stepDur.toFixed(3)}`);
+        animLines.push(`file '${holdPng}'`);
+        animLines.push(`duration ${holdDur.toFixed(2)}`);
+        animLines.push(`file '${holdPng}'`);
+
+        const animListPath = path.join(tempDir, `anim_${i}.txt`);
+        fs.writeFileSync(animListPath, animLines.join("\n"));
+
+        execFileSync(
+          "ffmpeg",
+          [
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            animListPath,
+            "-i",
+            voicePath,
+            "-i",
+            activeSfxPath,
+            "-filter_complex",
+            `[0:v]fps=30,format=yuv420p[v];[1:a]apad=pad_dur=${holdDur.toFixed(2)},volume=1.75[vo];[2:a]adelay=${delayMs}|${delayMs},volume=0.85[sfx];[vo][sfx]amix=inputs=2:duration=first[aout]`,
+            "-map",
+            "[v]",
+            "-map",
+            "[aout]",
+            "-t",
+            totalClipDur.toFixed(2),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-crf",
+            "21",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-movflags",
+            "+faststart",
+            clipPath
+          ],
+          { stdio: "pipe" }
+        );
       }
-
-      const holdPng = path.join(tempDir, `scene_${i}_hold.png`);
-      buildAnimatedFramePng({
-        scene,
-        index: i,
-        total: scenes.length,
-        storyTitle: story.title || `EPISODE #${episodeNum}`,
-        mode,
-        visualAsset,
-        episodeNum,
-        viralTags,
-        framePhase: isFinale ? 2 : 0,
-        activeWordIndex: wordCount - 1,
-        progressRatio: 1.0,
-        outPngPath: holdPng
-      });
-
-      animLines.push(`file '${holdPng}'`);
-      animLines.push(`duration ${holdDur.toFixed(2)}`);
-      animLines.push(`file '${holdPng}'`);
-
-      const animListPath = path.join(tempDir, `anim_${i}.txt`);
-      fs.writeFileSync(animListPath, animLines.join("\n"));
-
-      const delayMs = Math.round(speechDur * 1000);
-      const activeSfxPath = isFinale ? finaleSfxPath : regularSfxPath;
-
-      execFileSync(
-        "ffmpeg",
-        [
-          "-y",
-          "-f",
-          "concat",
-          "-safe",
-          "0",
-          "-i",
-          animListPath,
-          "-i",
-          voicePath,
-          "-i",
-          activeSfxPath,
-          "-filter_complex",
-          `[0:v]fps=30,format=yuv420p[v];[1:a]apad=pad_dur=${holdDur.toFixed(2)},volume=1.75[vo];[2:a]adelay=${delayMs}|${delayMs},volume=0.85[sfx];[vo][sfx]amix=inputs=2:duration=first[aout]`,
-          "-map",
-          "[v]",
-          "-map",
-          "[aout]",
-          "-t",
-          totalClipDur.toFixed(2),
-          "-c:v",
-          "libx264",
-          "-preset",
-          "fast",
-          "-crf",
-          "21",
-          "-c:a",
-          "aac",
-          "-b:a",
-          "128k",
-          "-movflags",
-          "+faststart",
-          clipPath
-        ],
-        { stdio: "pipe" }
-      );
 
       clipPaths.push(clipPath);
     }
