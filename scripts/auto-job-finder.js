@@ -231,6 +231,98 @@ function buildSlideSvg({ width, height, mode, job, index, total, jobsCount, toda
   `;
 }
 
+function buildAudioTrack(jobsList, totalDuration, tempDir) {
+  const mixedAudioPath = path.join(tempDir, "final_audio.m4a");
+  const bgMusicPath = path.join(tempDir, "bg_music.wav");
+  const voiceMp3Path = path.join(tempDir, "voiceover.mp3");
+
+  const musicExpr =
+    "0.16*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*2*t)) + " +
+    "0.12*sin(2*PI*277.18*t)*(0.5+0.5*cos(2*PI*1.5*t)) + " +
+    "0.12*sin(2*PI*329.63*t)*(0.6+0.4*sin(2*PI*1*t)) + " +
+    "0.08*sin(2*PI*440*t)*exp(-2*mod(t,0.5))";
+
+  execFileSync(
+    "ffmpeg",
+    [
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      `aevalsrc='${musicExpr}|${musicExpr}':s=44100:d=${totalDuration.toFixed(2)}`,
+      "-af",
+      `lowpass=f=1800,afade=t=in:st=0:d=1,afade=t=out:st=${Math.max(1, totalDuration - 1.5).toFixed(2)}:d=1.5`,
+      bgMusicPath
+    ],
+    { stdio: "pipe" }
+  );
+
+  const topRoles = jobsList
+    .slice(0, 3)
+    .map(j => `${j.title} in ${j.emirate}`)
+    .join(", ");
+
+  const voiceScript = `Namaskar! Elite Workforce Solutions UAE mein aaj urgent daily aur permanent vacancies aayi hain, jaise ${topRoles}. Direct company hiring hai, bina kisi agent fees ke. Abhi online apply karne ke liye visit karein elite workforce service dot com.`;
+
+  let hasVoice = false;
+  try {
+    execFileSync("gtts-cli", [voiceScript, "--lang", "hi", "--output", voiceMp3Path], {
+      stdio: "pipe",
+      timeout: 20000
+    });
+    if (fs.existsSync(voiceMp3Path) && fs.statSync(voiceMp3Path).size > 1000) {
+      hasVoice = true;
+      console.log("AI Hindi/English voiceover generated successfully.");
+    }
+  } catch (err) {
+    console.warn("Voiceover skipped (using background music only):", err.message);
+  }
+
+  if (hasVoice) {
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-i",
+        bgMusicPath,
+        "-i",
+        voiceMp3Path,
+        "-filter_complex",
+        "[0:a]volume=0.35[bg];[1:a]adelay=500|500,volume=1.65[vo];[bg][vo]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+        "-map",
+        "[aout]",
+        "-t",
+        totalDuration.toFixed(2),
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        mixedAudioPath
+      ],
+      { stdio: "pipe" }
+    );
+  } else {
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-i",
+        bgMusicPath,
+        "-t",
+        totalDuration.toFixed(2),
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        mixedAudioPath
+      ],
+      { stdio: "pipe" }
+    );
+  }
+
+  return mixedAudioPath;
+}
+
 function buildRecruitmentVideo(jobsList, width, height, outputPath) {
   const featured = jobsList.slice(0, 4);
   const todayStr = new Date().toLocaleDateString("en-GB", {
@@ -245,7 +337,7 @@ function buildRecruitmentVideo(jobsList, width, height, outputPath) {
 
   slides.push({
     svg: buildSlideSvg({ width, height, mode: "intro", jobsCount: jobsList.length, todayStr }),
-    duration: 3
+    duration: 3.5
   });
 
   featured.forEach((job, idx) => {
@@ -259,31 +351,25 @@ function buildRecruitmentVideo(jobsList, width, height, outputPath) {
         total: featured.length,
         todayStr
       }),
-      duration: 3.5
+      duration: 3.8
     });
   });
 
   slides.push({
     svg: buildSlideSvg({ width, height, mode: "cta", todayStr }),
-    duration: 3.5
+    duration: 4.0
   });
 
   const ffInputs = [];
   const filterParts = [];
   const fadeDur = 0.45;
-  let totalDuration = 0;
 
   slides.forEach((slide, i) => {
     const pngPath = path.join(tempDir, `slide_${i}.png`);
     fs.writeFileSync(pngPath, renderSvgToPng(slide.svg, width));
     ffInputs.push("-loop", "1", "-t", String(slide.duration), "-i", pngPath);
-
     filterParts.push(`[${i}:v]fps=30,format=yuv420p,setsar=1[v${i}]`);
   });
-
-  // Silent stereo audio stream required by Facebook Reels API
-  const audioIdx = slides.length;
-  ffInputs.push("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100");
 
   let prevLabel = "v0";
   let offset = slides[0].duration - fadeDur;
@@ -297,7 +383,10 @@ function buildRecruitmentVideo(jobsList, width, height, outputPath) {
     offset += slides[i].duration - fadeDur;
   }
 
-  totalDuration = offset + fadeDur;
+  const totalDuration = offset + fadeDur;
+  const mixedAudioPath = buildAudioTrack(featured, totalDuration, tempDir);
+  const audioIdx = slides.length;
+  ffInputs.push("-i", mixedAudioPath);
 
   const args = [
     "-y",
@@ -332,10 +421,75 @@ function buildRecruitmentVideo(jobsList, width, height, outputPath) {
   return outputPath;
 }
 
-async function publishFeedVideo(videoPath, description) {
+function buildHashtags(jobsList) {
+  const tags = new Set();
+
+  // 1. Job-specific trade & title hashtags first (e.g. #HVAC, #Electrician, #Welder, #Plumber, #Helper)
+  const tradeKeywords = [
+    { key: "hvac", tag: "#HVAC" },
+    { key: "electrician", tag: "#Electrician" },
+    { key: "mep", tag: "#MEP" },
+    { key: "welder", tag: "#Welder" },
+    { key: "fitter", tag: "#Fitter" },
+    { key: "plumber", tag: "#Plumber" },
+    { key: "mason", tag: "#Mason" },
+    { key: "civil", tag: "#CivilJobs" },
+    { key: "storekeeper", tag: "#Storekeeper" },
+    { key: "logistics", tag: "#Logistics" },
+    { key: "driver", tag: "#Driver" },
+    { key: "helper", tag: "#Helper" },
+    { key: "carpenter", tag: "#Carpenter" },
+    { key: "painter", tag: "#Painter" },
+    { key: "technician", tag: "#Technician" },
+    { key: "foreman", tag: "#Foreman" },
+    { key: "scaffolder", tag: "#Scaffolder" },
+    { key: "steel fixer", tag: "#SteelFixer" }
+  ];
+
+  jobsList.forEach(j => {
+    const combined = `${j.title || ""} ${j.category || ""}`.toLowerCase();
+
+    tradeKeywords.forEach(({ key, tag }) => {
+      if (combined.includes(key)) {
+        tags.add(tag);
+      }
+    });
+
+    // Category parts as both direct tag (#HVAC) and job tag (#HVACJobs)
+    String(j.category || "")
+      .split("/")
+      .map(w => w.trim().replace(/[^a-zA-Z0-9]/g, ""))
+      .filter(Boolean)
+      .forEach(w => {
+        tags.add(`#${w}`);
+        tags.add(`#${w}Jobs`);
+      });
+
+    // Emirate-specific hiring tag (#DubaiJobs, #AjmanJobs, etc.)
+    const emirateClean = String(j.emirate || "").replace(/[^a-zA-Z0-9]/g, "");
+    if (emirateClean) {
+      tags.add(`#${emirateClean}Jobs`);
+    }
+  });
+
+  // 2. Core UAE Recruitment Hashtags
+  [
+    "#UAEJobs",
+    "#GulfJobs",
+    "#UrgentHiring",
+    "#WalkInInterview",
+    "#DailyWorkUAE",
+    "#EliteWorkforceSolutions"
+  ].forEach(t => tags.add(t));
+
+  return Array.from(tags).slice(0, 22).join(" ");
+}
+
+async function publishFeedVideo(videoPath, title, description) {
   const videoBuffer = fs.readFileSync(videoPath);
   const formData = new FormData();
   formData.append("source", new Blob([videoBuffer], { type: "video/mp4" }), "uae-jobs-feed.mp4");
+  formData.append("title", title);
   formData.append("description", description);
   formData.append("access_token", FB_PAGE_ACCESS_TOKEN);
 
@@ -354,7 +508,6 @@ async function publishFeedVideo(videoPath, description) {
 async function publishFacebookReel(videoPath, description) {
   const videoBuffer = fs.readFileSync(videoPath);
 
-  // Step 1: Start Reel upload session
   const startRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/video_reels`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -369,7 +522,6 @@ async function publishFacebookReel(videoPath, description) {
     return;
   }
 
-  // Step 2: Upload video binary to rupload
   const uploadRes = await fetch(startData.upload_url, {
     method: "POST",
     headers: {
@@ -386,7 +538,6 @@ async function publishFacebookReel(videoPath, description) {
     return;
   }
 
-  // Step 3: Finish & Publish Reel
   const finishRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/video_reels`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -420,19 +571,23 @@ async function postBothToFacebookPage(socialCaption, freshJobs) {
     .map(j => `• ${j.title} (${j.emirate}) — ${j.type}`)
     .join("\n");
 
-  const finalMessage = socialCaption && socialCaption.trim()
-    ? `${socialCaption.trim()}\n\n📋 Latest Openings:\n${jobSummaryLines}\n\n👉 Apply Online Now: ${websiteUrl}`
-    : `🇦🇪 New UAE Daily & Permanent Job Vacancies!\n\n${jobSummaryLines}\n\n✅ Direct Company & Verified Manpower Requirements — No Agent Fees!\n👉 Apply Now: ${websiteUrl}\n\n#UAEJobs #DubaiJobs #AjmanJobs #SharjahJobs #EliteWorkforceSolutions`;
+  const hashtagsBlock = buildHashtags(jobsToHighlight);
+  const cleanCaption = (socialCaption || "").replace(/#\w+/g, "").trim();
 
+  const finalMessage = cleanCaption
+    ? `${cleanCaption}\n\n📋 Latest Openings:\n${jobSummaryLines}\n\n👉 Apply Online Now: ${websiteUrl}\n\n${hashtagsBlock}`
+    : `🇦🇪 New UAE Daily & Permanent Job Vacancies!\n\n${jobSummaryLines}\n\n✅ Direct Company & Verified Manpower Requirements — No Agent Fees!\n👉 Apply Now: ${websiteUrl}\n\n${hashtagsBlock}`;
+
+  const videoTitle = `URGENT UAE HIRING (${jobsToHighlight.length} Openings) | Elite Workforce Solutions`;
   const feedVideoPath = "/tmp/ews-feed-1080x1350.mp4";
   const reelVideoPath = "/tmp/ews-reel-1080x1920.mp4";
 
   try {
-    console.log("Rendering 1080x1350 Feed Video & 1080x1920 Vertical Reel...");
+    console.log("Rendering 1080x1350 Feed Video & 1080x1920 Vertical Reel with Voice & Music...");
     buildRecruitmentVideo(jobsToHighlight, 1080, 1350, feedVideoPath);
     buildRecruitmentVideo(jobsToHighlight, 1080, 1920, reelVideoPath);
 
-    await publishFeedVideo(feedVideoPath, finalMessage);
+    await publishFeedVideo(feedVideoPath, videoTitle, finalMessage);
     await publishFacebookReel(reelVideoPath, finalMessage);
   } catch (err) {
     console.error("Dual Video Post error:", err.message);
@@ -467,7 +622,7 @@ async function runProJobFinder() {
   - Assign "trust_score" (1 to 10): 8-10 if direct company walk-in or verified portal link exists; 5-7 if details are partial.
   - Estimate accurate area Latitude ("lat") and Longitude ("lng") in UAE (e.g., Al Quoz, Sajja, Ajman Industrial, Mussafah).
 
-  Also generate ONE ready-to-post bilingual (English + Hindi) Facebook caption promoting these new UAE Daily & Permanent jobs on Elite Workforce Solutions (https://eliteworkforceservice.com/) with relevant UAE job hashtags.
+  Also generate ONE ready-to-post bilingual (English + Hindi) Facebook caption promoting these new UAE Daily & Permanent jobs on Elite Workforce Solutions (https://eliteworkforceservice.com/).
 
   Return ONLY valid raw JSON (no markdown) in this exact object structure:
   {
