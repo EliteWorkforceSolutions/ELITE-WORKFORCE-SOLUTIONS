@@ -160,9 +160,10 @@ async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
   } else if (mode === "cartoon") {
     fullPrompt = `3D Pixar Disney style cute funny talking cartoon pet character close-up portrait of ${imagePrompt}, big expressive eyes, vibrant colorful home background, 3D animation render, studio lighting, no text`;
   } else {
-    fullPrompt = `Close-up vertical portrait photo of a real expressive Indian person face, ${imagePrompt}, cinematic lighting, vibrant background, no text`;
+    fullPrompt = `3D Pixar Disney style funny Indian cartoon character portrait of ${imagePrompt}, expressive face, vibrant Dubai background, 3D animation render, no text`;
   }
 
+  // 1. Try Gemini 2.5 Flash Image
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${GEMINI_KEY}`,
@@ -180,55 +181,78 @@ async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
     const imgPart = parts.find(p => p.inlineData?.data);
     if (res.ok && imgPart) {
       const mime = imgPart.inlineData.mimeType || "image/png";
-      console.log(`Generated ${mode} visual via gemini-2.5-flash-image`);
+      console.log(`Generated ${mode} 3D visual via gemini-2.5-flash-image`);
       return `data:${mime};base64,${imgPart.inlineData.data}`;
     }
   } catch (e) {
     console.warn("gemini-2.5-flash-image skipped:", e.message);
   }
 
-  if (mode === "jungle" || mode === "cartoon") {
+  // 2. Try Free 3D Cartoon Flux AI Generator (with retry so 3D cartoon is guaranteed)
+  for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const seed = Math.floor(Math.random() * 999999);
-      const pollUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=768&height=768&seed=${seed}&nologo=true`;
-      const pRes = await fetch(pollUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
-      if (pRes.ok) {
+      const pollUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?model=flux&width=768&height=768&seed=${seed}&nologo=true`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      const pRes = await fetch(pollUrl, {
+        headers: { "User-Agent": "Mozilla/5.0", "Accept": "image/*" },
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const cType = pRes.headers.get("content-type") || "";
+      if (pRes.ok && cType.startsWith("image/")) {
         const buf = Buffer.from(await pRes.arrayBuffer());
         if (buf.length > 15000) {
-          console.log(`Generated ${mode} 3D cartoon character via Pollinations`);
-          return `data:image/jpeg;base64,${buf.toString("base64")}`;
+          console.log(`Generated ${mode} 3D cartoon character via Flux AI (attempt ${attempt})`);
+          return `data:${cType};base64,${buf.toString("base64")}`;
         }
       }
     } catch (e) {
-      console.warn("Pollinations 3D cartoon skipped:", e.message);
+      console.warn(`Flux 3D attempt ${attempt} skipped:`, e.message);
     }
   }
 
-  const fallbacks = {
-    lion: "https://images.pexels.com/photos/247502/pexels-photo-247502.jpeg?auto=compress&cs=tinysrgb&w=800",
-    monkey: "https://images.pexels.com/photos/321552/pexels-photo-321552.jpeg?auto=compress&cs=tinysrgb&w=800",
-    elephant: "https://images.pexels.com/photos/66898/elephant-cub-tsavo-kenya-66898.jpeg?auto=compress&cs=tinysrgb&w=800",
-    fox: "https://images.pexels.com/photos/2295744/pexels-photo-2295744.jpeg?auto=compress&cs=tinysrgb&w=800",
-    cat: "https://images.pexels.com/photos/45201/kitty-cat-kitten-pet-45201.jpeg?auto=compress&cs=tinysrgb&w=800",
-    dog: "https://images.pexels.com/photos/1805164/pexels-photo-1805164.jpeg?auto=compress&cs=tinysrgb&w=800",
-    parrot: "https://images.pexels.com/photos/97533/pexels-photo-97533.jpeg?auto=compress&cs=tinysrgb&w=800",
-    rabbit: "https://images.pexels.com/photos/326012/pexels-photo-326012.jpeg?auto=compress&cs=tinysrgb&w=800",
-    happy: "https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=800",
-    shocked: "https://images.pexels.com/photos/3777943/pexels-photo-3777943.jpeg?auto=compress&cs=tinysrgb&w=800",
-    laugh: "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=800",
-    female: "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=800"
+  // 3. Guaranteed 3D-Styled Vector Cartoon Character Fallback (NEVER real wildlife photos)
+  const charPalette = {
+    monkey: { bg: "#15803D", face: "#D97706", snout: "#FDE68A", ear: "#B45309" },
+    lion: { bg: "#B45309", face: "#F59E0B", snout: "#FEF3C7", ear: "#92400E" },
+    elephant: { bg: "#1D4ED8", face: "#64748B", snout: "#94A3B8", ear: "#475569" },
+    fox: { bg: "#9A3412", face: "#EA580C", snout: "#FFF7ED", ear: "#7C2D12" },
+    cat: { bg: "#047857", face: "#F97316", snout: "#FFEDD5", ear: "#C2410C" },
+    dog: { bg: "#0369A1", face: "#D97706", snout: "#FEF3C7", ear: "#92400E" },
+    parrot: { bg: "#065F46", face: "#16A34A", snout: "#FACC15", ear: "#15803D" },
+    rabbit: { bg: "#6D28D9", face: "#F8FAFC", snout: "#FCE7F3", ear: "#E2E8F0" },
+    happy: { bg: "#B45309", face: "#FBBF24", snout: "#FEF3C7", ear: "#D97706" },
+    shocked: { bg: "#1E40AF", face: "#FBBF24", snout: "#FEF3C7", ear: "#D97706" },
+    laugh: { bg: "#065F46", face: "#FBBF24", snout: "#FEF3C7", ear: "#D97706" },
+    female: { bg: "#831843", face: "#FDE68A", snout: "#FEF3C7", ear: "#F59E0B" }
   };
-
-  const chosenUrl = fallbacks[animalOrMood] || fallbacks.monkey;
-  try {
-    const fRes = await fetch(chosenUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
-    if (fRes.ok) {
-      const buf = Buffer.from(await fRes.arrayBuffer());
-      return `data:image/jpeg;base64,${buf.toString("base64")}`;
-    }
-  } catch {}
-
-  return "";
+  const c = charPalette[animalOrMood] || charPalette.monkey;
+  const cartoonSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="580" viewBox="0 0 760 580">
+    <defs>
+      <radialGradient id="cBg" cx="50%" cy="40%" r="70%">
+        <stop offset="0%" stop-color="${c.bg}" />
+        <stop offset="100%" stop-color="#090D16" />
+      </radialGradient>
+    </defs>
+    <rect width="760" height="580" fill="url(#cBg)" />
+    <circle cx="235" cy="215" r="68" fill="${c.ear}" stroke="#090D16" stroke-width="8" />
+    <circle cx="525" cy="215" r="68" fill="${c.ear}" stroke="#090D16" stroke-width="8" />
+    <circle cx="380" cy="295" r="165" fill="${c.face}" stroke="#090D16" stroke-width="10" />
+    <ellipse cx="380" cy="355" rx="98" ry="74" fill="${c.snout}" stroke="#090D16" stroke-width="6" />
+    <circle cx="322" cy="252" r="32" fill="#FFFFFF" stroke="#090D16" stroke-width="6" />
+    <circle cx="438" cy="252" r="32" fill="#FFFFFF" stroke="#090D16" stroke-width="6" />
+    <circle cx="328" cy="252" r="15" fill="#090D16" />
+    <circle cx="444" cy="252" r="15" fill="#090D16" />
+    <circle cx="333" cy="246" r="5" fill="#FFFFFF" />
+    <circle cx="449" cy="246" r="5" fill="#FFFFFF" />
+    <path d="M 288 212 Q 322 195 352 214" fill="none" stroke="#090D16" stroke-width="8" stroke-linecap="round" />
+    <path d="M 408 214 Q 438 195 472 212" fill="none" stroke="#090D16" stroke-width="8" stroke-linecap="round" />
+    <ellipse cx="380" cy="322" rx="24" ry="16" fill="#090D16" />
+    <path d="M 332 368 Q 380 418 428 368" fill="#DC2626" stroke="#090D16" stroke-width="7" stroke-linecap="round" />
+  </svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(cartoonSvg).toString("base64")}`;
 }
 
 async function generateScriptWithGemini(mode, episodeNum) {
