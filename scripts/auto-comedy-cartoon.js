@@ -28,19 +28,19 @@ function getEpisodeNumber() {
 function getViralHashtags(mode, episodeNum) {
   if (mode === "jungle") {
     return {
-      videoBannerTags: "#JungleComedy #DoubleMeaning #CartoonComedy #DesiCartoonShow",
-      postHashtags: `#JungleComedy #DoubleMeaning #AdultHumor #DesiComedy #FunnyAnimals #SherAurBandar #HindiComedy #ComedyReels #ViralReels #DesiCartoonShow #Episode${episodeNum} #TrendingReels`
+      videoBannerTags: "#JungleMasalaClub #DoubleMeaning #Comedy #DesiCartoonShow",
+      postHashtags: `#JungleMasalaClub #DoubleMeaning #RajaSherSingh #LailaLomdi #ChintuBandar #GajjuHathi #AdultHumor #DesiComedy #HindiComedy #ComedyReels #ViralReels #DesiCartoonShow #Episode${episodeNum}`
     };
   }
   if (mode === "cartoon") {
     return {
-      videoBannerTags: "#Cartoon #Comedy #TalkingPets #DesiCartoonShow",
-      postHashtags: `#Cartoon #Comedy #DesiCartoonShow #TalkingPets #Bhojpuri #Haryanvi #Punjabi #Bengali #HindiCartoon #ComedyReels #ViralReels #Episode${episodeNum} #PetComedy`
+      videoBannerTags: "#MohallaPetSociety #Cartoon #Comedy #DesiCartoonShow",
+      postHashtags: `#MohallaPetSociety #PushpaBilli #SheruDoggy #MithuPaaji #ChintuBabu #Cartoon #Comedy #TalkingPets #Bhojpuri #Haryanvi #Punjabi #Bengali #ViralReels #Episode${episodeNum}`
     };
   }
   return {
-    videoBannerTags: "#Comedy #HindiComedy #FunnyReels #UAEComedy",
-    postHashtags: "#Comedy #HindiComedy #FunnyReels #UAEComedy #DubaiLife #GulfWorkers #DesiComedy #ViralReels #TrendingReels #DesiCartoonShow"
+    videoBannerTags: "#DubaiSiteGang #Comedy #HindiComedy #DesiCartoonShow",
+    postHashtags: `#DubaiSiteGang #RajuHelper #ForemanSaab #Comedy #HindiComedy #FunnyReels #UAEComedy #DubaiLife #GulfWorkers #DesiComedy #ViralReels #Episode${episodeNum}`
   };
 }
 
@@ -82,42 +82,49 @@ function runEdgeTts(voice, rate, pitch, text, outMp3Path) {
 }
 
 function generateVoiceOver(scene, mode, outMp3Path, hasEdgeTts) {
-  // Always speak ONLY direct dialogue — NEVER third-person narration
   const speakText = String(scene.voice_tts || scene.dialogue || "").trim();
   const screenText = String(scene.dialogue || speakText).trim();
   const lang = String(scene.language || "").toLowerCase();
   const animal = String(scene.pet_type || "").toLowerCase();
+  const charName = String(scene.character_name || "").toLowerCase();
 
   if (hasEdgeTts) {
     try {
       if (mode === "jungle") {
-        if (animal === "fox" || animal === "lomdi") {
+        // Laila Lomdi (Female naughty voice)
+        if (animal === "fox" || charName.includes("laila")) {
           if (runEdgeTts("hi-IN-SwaraNeural", "+12%", "+12Hz", speakText, outMp3Path)) return;
         }
-        if (animal === "monkey" || animal === "bandar") {
+        // Chintu Bandar (High mischievous voice)
+        if (animal === "monkey" || charName.includes("chintu")) {
           if (runEdgeTts("hi-IN-MadhurNeural", "+16%", "+16Hz", speakText, outMp3Path)) return;
         }
-        if (animal === "lion" || animal === "elephant") {
+        // Raja Sher Singh & Gajju Hathi (Heavy deep voice)
+        if (animal === "lion" || animal === "elephant" || charName.includes("sher") || charName.includes("gajju")) {
           if (runEdgeTts("hi-IN-MadhurNeural", "+8%", "-8Hz", speakText, outMp3Path)) return;
         }
         if (runEdgeTts("hi-IN-MadhurNeural", "+12%", "+5Hz", speakText, outMp3Path)) return;
       }
 
       if (mode === "cartoon") {
-        if (lang.includes("bhojpuri")) {
+        // Pushpa Billi (Bhojpuri)
+        if (lang.includes("bhojpuri") || charName.includes("pushpa")) {
           if (runEdgeTts("hi-IN-SwaraNeural", "+12%", "+15Hz", speakText, outMp3Path)) return;
         }
-        if (lang.includes("haryanvi")) {
+        // Sheru Doggy (Haryanvi)
+        if (lang.includes("haryanvi") || charName.includes("sheru")) {
           if (runEdgeTts("hi-IN-MadhurNeural", "+12%", "-3Hz", speakText, outMp3Path)) return;
         }
-        if (lang.includes("punjabi")) {
+        // Mithu Paaji (Punjabi)
+        if (lang.includes("punjabi") || charName.includes("mithu")) {
           try {
             if (runEdgeTts("pa-IN-OjasNeural", "+14%", "+10Hz", speakText, outMp3Path)) return;
           } catch {
             if (runEdgeTts("hi-IN-MadhurNeural", "+14%", "+12Hz", screenText, outMp3Path)) return;
           }
         }
-        if (lang.includes("bengali") || lang.includes("bangla")) {
+        // Chintu Babu (Bengali)
+        if (lang.includes("bengali") || lang.includes("bangla") || charName.includes("chintu")) {
           try {
             if (runEdgeTts("bn-IN-TanishaaNeural", "+12%", "+10Hz", speakText, outMp3Path)) return;
           } catch {
@@ -126,10 +133,11 @@ function generateVoiceOver(scene, mode, outMp3Path, hasEdgeTts) {
         }
       }
 
+      // Morning Dubai Site Gang characters
       const role = String(scene.role || "").toLowerCase();
-      if (role === "female") {
+      if (role === "female" || charName.includes("pinky")) {
         if (runEdgeTts("hi-IN-SwaraNeural", "+11%", "+8Hz", speakText, outMp3Path)) return;
-      } else if (role === "worker" || role === "helper") {
+      } else if (role === "worker" || role === "helper" || charName.includes("raju") || charName.includes("kallu")) {
         if (runEdgeTts("hi-IN-MadhurNeural", "+14%", "+10Hz", speakText, outMp3Path)) return;
       } else {
         if (runEdgeTts("hi-IN-MadhurNeural", "+10%", "-4Hz", speakText, outMp3Path)) return;
@@ -148,14 +156,13 @@ function generateVoiceOver(scene, mode, outMp3Path, hasEdgeTts) {
 async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
   let fullPrompt = "";
   if (mode === "jungle") {
-    fullPrompt = `3D Pixar Disney style funny cartoon character close-up portrait of ${imagePrompt}, big expressive cartoon eyes, cheeky smirk, vibrant lush jungle background, 3D animation render, no text`;
+    fullPrompt = `3D Pixar Disney style funny cartoon character close-up portrait of ${imagePrompt}, big expressive cartoon eyes, cheeky smirk, vibrant lush jungle background, 3D animation render, studio lighting, no text`;
   } else if (mode === "cartoon") {
-    fullPrompt = `3D Pixar Disney style cute funny talking cartoon pet character close-up portrait of ${imagePrompt}, big expressive eyes, vibrant colorful background, 3D animation render, no text`;
+    fullPrompt = `3D Pixar Disney style cute funny talking cartoon pet character close-up portrait of ${imagePrompt}, big expressive eyes, vibrant colorful home background, 3D animation render, studio lighting, no text`;
   } else {
     fullPrompt = `Close-up vertical portrait photo of a real expressive Indian person face, ${imagePrompt}, cinematic lighting, vibrant background, no text`;
   }
 
-  // 1. Try Gemini 2.5 Flash Image
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${GEMINI_KEY}`,
@@ -173,17 +180,16 @@ async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
     const imgPart = parts.find(p => p.inlineData?.data);
     if (res.ok && imgPart) {
       const mime = imgPart.inlineData.mimeType || "image/png";
-      console.log(`Generated ${mode} 3D visual via gemini-2.5-flash-image`);
+      console.log(`Generated ${mode} visual via gemini-2.5-flash-image`);
       return `data:${mime};base64,${imgPart.inlineData.data}`;
     }
   } catch (e) {
     console.warn("gemini-2.5-flash-image skipped:", e.message);
   }
 
-  // 2. Try Free 3D Cartoon AI Generator (Pollinations Flux) so it NEVER looks like a boring wildlife photo
   if (mode === "jungle" || mode === "cartoon") {
     try {
-      const seed = Math.floor(Math.random() * 99999);
+      const seed = Math.floor(Math.random() * 999999);
       const pollUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=768&height=768&seed=${seed}&nologo=true`;
       const pRes = await fetch(pollUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
       if (pRes.ok) {
@@ -198,7 +204,6 @@ async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
     }
   }
 
-  // 3. Fallback Portraits
   const fallbacks = {
     lion: "https://images.pexels.com/photos/247502/pexels-photo-247502.jpeg?auto=compress&cs=tinysrgb&w=800",
     monkey: "https://images.pexels.com/photos/321552/pexels-photo-321552.jpeg?auto=compress&cs=tinysrgb&w=800",
@@ -210,7 +215,8 @@ async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
     rabbit: "https://images.pexels.com/photos/326012/pexels-photo-326012.jpeg?auto=compress&cs=tinysrgb&w=800",
     happy: "https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=800",
     shocked: "https://images.pexels.com/photos/3777943/pexels-photo-3777943.jpeg?auto=compress&cs=tinysrgb&w=800",
-    laugh: "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=800"
+    laugh: "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=800",
+    female: "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=800"
   };
 
   const chosenUrl = fallbacks[animalOrMood] || fallbacks.monkey;
@@ -236,156 +242,211 @@ async function generateScriptWithGemini(mode, episodeNum) {
     "Fridge se malai gayab ho gayi hai aur sab ek doosre par ilzaam laga rahe hain",
     "Aaj sab pets ke nahane ka din hai aur sab bhaag rahe hain",
     "Malik ghar par nahi hai aur sab AC full karke party kar rahe hain",
-    "Raat ko ghar mein chuha ghus aaya hai aur sab darr ke maare ek doosre ko aage bhej rahe hain"
+    "Raat ko ghar mein chuha ghus aaya hai aur sab darr ke maare ek doosre ko aage bhej rahe hain",
+    "Ghar mein naya mehman aaya hai aur uske mehenge joote chori ho gaye",
+    "Malik ne sabko diet par daal diya hai aur sirf ubli sabzi di hai"
   ];
-  const todayPetTopic = petTopics[(episodeNum - 1) % petTopics.length];
+  const todayPetTopic = petTopics[(episodeNum + Math.floor(Math.random() * 5)) % petTopics.length];
 
   const jungleTopics = [
-    "Bandar ka chhota kela vs Sher ki lambi poonchh par cheeky double-meaning banter",
-    "Hathi ki lambi soond aur garmi mein nahane par Lomdi aur Bandar ka naughty mazak",
-    "Raat ko gufa mein kaun jayega aur kiska stamina 2 minute ka hai — Sher aur Lomdi ki nok-jhok",
-    "Jungle gym mein Bhalu aur Bandar 'size aur stamina' par double-meaning baat kar rahe hain"
+    "Chintu Bandar ka chhota kela vs Raja Sher Singh ki lambi poonchh par cheeky double-meaning banter",
+    "Gajju Hathi ki lambi soond aur garmi mein nahane par Laila Lomdi aur Chintu Bandar ka naughty mazak",
+    "Raat ko gufa mein kaun jayega aur kiska stamina 2 minute ka hai — Raja Sher Singh aur Laila Lomdi ki nok-jhok",
+    "Jungle gym mein Gajju Hathi aur Chintu Bandar 'size aur stamina' par double-meaning baat kar rahe hain",
+    "Barish mein bheegne ke baad Laila Lomdi aur Raja Sher Singh ke beech cheeky double-meaning flirt comedy",
+    "Jungle ke doctor ke paas Chintu Bandar apni 'kamzori' ka ilaaj karwane gaya hai"
   ];
-  const todayJungleTopic = jungleTopics[(episodeNum - 1) % jungleTopics.length];
+  const todayJungleTopic = jungleTopics[(episodeNum + Math.floor(Math.random() * 5)) % jungleTopics.length];
+
+  const siteTopics = [
+    "Salary aate hi Raju Helper ameer ban jata hai aur 20 din baad Kallu Electrician se udhaar maangta hai",
+    "Dubai ki 48 degree garmi mein AC kharab hone par Raju Helper aur Foreman Saab ki nok-jhok",
+    "Walk-in interview mein Pinky Madam ke saamne Kallu Electrician ke ajeebo-gareeb bahane",
+    "Overtime ke laalach mein Raju Helper aur Kallu Electrician ka site par hilarious jugad"
+  ];
+  const todaySiteTopic = siteTopics[(episodeNum + Math.floor(Math.random() * 3)) % siteTopics.length];
 
   let prompt = "";
 
   if (mode === "jungle") {
-    prompt = `You are a viral Indian Reel comedy writer creating a fast, punchy 3-scene DOUBLE-MEANING comedy skit starring talking JUNGLE ANIMALS (Monkey, Lion, Fox).
-Topic: "${todayJungleTopic}".
+    prompt = `You are the showrunner of "JUNGLE MASALA CLUB" Episode #${episodeNum} on Facebook Reels.
+You MUST use ONLY these 4 permanent recurring characters:
+1. "Chintu Bandar" (Monkey - mischievous questioner, pet_type: "monkey")
+2. "Raja Sher Singh" (Lion - proud king boasting about his power, pet_type: "lion")
+3. "Gajju Hathi" (Elephant - flexing his long trunk/soond, pet_type: "elephant")
+4. "Laila Lomdi" (Fox - clever female delivering the final savage punchline, pet_type: "fox")
 
-CRITICAL RULES (MUST FOLLOW):
-1. NO NARRATOR! Never write "Bandar bola" or "Sher ne kaha". Every line must be 100% DIRECT FIRST-PERSON DIALOGUE spoken by the character!
-2. EXACT MATCH: "voice_tts" (in Devanagari Hindi) and "dialogue" (in Roman Hinglish) MUST say the EXACT SAME short sentence — word-for-word!
-3. CRISP PUNCHLINES: Each dialogue MUST be MAX 11 WORDS (around 3–4 seconds spoken) so the Reel is fast, snappy, and hilarious!
-4. Clever Kapil Sharma style witty Hindi double-meaning humor (cheeky wordplay on kela, poonchh, gufa, stamina — 100% Facebook safe).
+Today's Episode #${episodeNum} situation: "${todayJungleTopic}".
+
+CRITICAL RULES:
+1. NO NARRATOR! Every line must be 100% DIRECT FIRST-PERSON DIALOGUE spoken by that character (characters can address each other by name, e.g., "Sher Singh bhai", "Laila ji", "Chintu").
+2. EXACT MATCH: "voice_tts" (Devanagari Hindi) and "dialogue" (Hinglish) MUST be the EXACT SAME short sentence (MAX 10 WORDS)!
+3. Clever Kapil Sharma style witty Hindi double-meaning humor (100% Facebook safe).
 
 Return ONLY valid raw JSON:
 {
-  "title": "JUNGLE NIGHT MASALA • EP ${episodeNum}",
+  "title": "JUNGLE MASALA CLUB • EP #${episodeNum}",
   "scenes": [
     {
-      "badge": "BANDAR • JUNGLE COMEDY",
+      "character_name": "Chintu Bandar",
+      "badge": "🐵 CHINTU BANDAR • EP ${episodeNum}",
       "headline": "Size Ya Stamina?",
-      "dialogue": "Sher bhai, jungle mein size chalta hai ya stamina?",
-      "voice_tts": "शेर भाई, जंगल में साइज चलता है या स्टैमिना?",
-      "visual_prompt": "Funny 3D cartoon monkey holding a yellow banana with a mischievous grin",
+      "dialogue": "Raja Sher Singh, jungle mein size chalta hai ya stamina?",
+      "voice_tts": "राजा शेर सिंह, जंगल में साइज चलता है या स्टैमिना?",
+      "visual_prompt": "Mischievous 3D cartoon monkey Chintu Bandar holding a yellow banana with a cheeky smirk",
       "pet_type": "monkey"
     },
     {
-      "badge": "SHER • JUNGLE COMEDY",
-      "headline": "Sher Ka Swag!",
-      "dialogue": "Beta, jab Sher raat bhar dahadta hai toh sab hil jaate hain!",
-      "voice_tts": "बेटा, जब शेर रात भर दहाड़ता है तो सब हिल जाते हैं!",
-      "visual_prompt": "Handsome 3D cartoon lion with cool sunglasses smirking proudly",
+      "character_name": "Raja Sher Singh",
+      "badge": "🦁 RAJA SHER SINGH • EP ${episodeNum}",
+      "headline": "Sher Singh Ka Swag!",
+      "dialogue": "Chintu beta, jab main raat bhar dahadta hoon toh sab hil jaate hain!",
+      "voice_tts": "चिंटू बेटा, जब मैं रात भर दहाड़ता हूँ तो सब हिल जाते हैं!",
+      "visual_prompt": "Handsome 3D cartoon lion Raja Sher Singh wearing sunglasses smirking proudly",
       "pet_type": "lion"
     },
     {
-      "badge": "LOMDI • ENDING PUNCH",
-      "headline": "2 Minute Ki Dahad!",
-      "dialogue": "Par aap toh 2 minute baad hi gufa mein so jaate ho!",
-      "voice_tts": "पर आप तो दो मिनट बाद ही गुफा में सो जाते हो!",
-      "visual_prompt": "Cheeky 3D cartoon red fox winking and laughing hysterically",
+      "character_name": "Gajju Hathi",
+      "badge": "🐘 GAJJU HATHI • EP ${episodeNum}",
+      "headline": "Gajju Ki Lambi Soond!",
+      "dialogue": "Par Laila ji ko toh meri lambi soond hi pasand hai!",
+      "voice_tts": "पर लैला जी को तो मेरी लंबी सूंड ही पसंद है!",
+      "visual_prompt": "Funny 3D cartoon elephant Gajju Hathi winking with raised eyebrows",
+      "pet_type": "elephant"
+    },
+    {
+      "character_name": "Laila Lomdi",
+      "badge": "🦊 LAILA LOMDI • PUNCH",
+      "headline": "Laila Ka Savage Punch!",
+      "dialogue": "Par aap dono toh 2 minute baad hi gufa mein so jaate ho!",
+      "voice_tts": "पर आप दोनों तो दो मिनट बाद ही गुफा में सो जाते हो!",
+      "visual_prompt": "Cheeky 3D cartoon red fox Laila Lomdi laughing hysterically",
       "pet_type": "fox"
     }
   ],
-  "caption": "😂 Samajhne wale samajh gaye! 🙈👇 Kiska punch sabse best tha: Bandar, Sher ya Lomdi?"
+  "caption": "🎬 Jungle Masala Club - Episode #${episodeNum}! 😂 Kiska punch sabse best tha: Chintu Bandar, Raja Sher Singh, Gajju Hathi ya Laila Lomdi? Comment mein batao! 👇"
 }`;
   } else if (mode === "cartoon") {
-    prompt = `You are the writer of "MOHALLA PET SOCIETY" Episode #${episodeNum} on Facebook Reels.
-Topic: "${todayPetTopic}".
+    prompt = `You are the showrunner of "MOHALLA PET SOCIETY" Episode #${episodeNum} on Facebook Reels.
+You MUST use ONLY these 4 permanent recurring characters in their signature languages:
+1. "Pushpa Billi" (Cat speaking pure funny BHOJPURI, language: "bhojpuri", pet_type: "cat")
+2. "Sheru Doggy" (Dog speaking pure funny HARYANVI, language: "haryanvi", pet_type: "dog")
+3. "Mithu Paaji" (Parrot speaking pure funny PUNJABI, language: "punjabi", pet_type: "parrot")
+4. "Chintu Babu" (Rabbit speaking pure funny BENGALI, language: "bengali", pet_type: "rabbit")
+
+Today's Episode #${episodeNum} situation: "${todayPetTopic}".
 
 CRITICAL RULES:
-1. NO NARRATOR! Direct first-person dialogue only!
-2. EXACT MATCH: "voice_tts" (native script) and "dialogue" (Roman script) MUST be the EXACT SAME short sentence (MAX 11 WORDS)!
-3. 4 characters in 4 Indian languages:
-   - Scene 1: Pushpa Billi in BHOJPURI ("voice_tts" in Devanagari Bhojpuri)
-   - Scene 2: Sheru Doggy in HARYANVI ("voice_tts" in Devanagari Haryanvi)
-   - Scene 3: Mithu Tota in PUNJABI ("voice_tts" in Gurmukhi Punjabi)
-   - Scene 4: Chintu Khargosh in BENGALI ("voice_tts" in Bengali script)
+1. NO NARRATOR! Direct first-person dialogue only! Characters must call each other by name ("Sheru", "Pushpa", "Mithu Paaji", "Chintu Babu").
+2. EXACT MATCH: "voice_tts" (native script: Devanagari for Bhojpuri/Haryanvi, Gurmukhi for Punjabi, Bengali script for Bengali) and "dialogue" (Roman script) MUST be the EXACT SAME short sentence (MAX 10 WORDS)!
 
 Return ONLY valid raw JSON:
 {
-  "title": "EPISODE #${episodeNum} • PET PANCHAYAT",
+  "title": "MOHALLA PET SOCIETY • EP #${episodeNum}",
   "scenes": [
     {
-      "badge": "BHOJPURI BILLI • EP ${episodeNum}",
-      "headline": "Malai Kaun Khaya?",
-      "dialogue": "Ka ho! Fridge se hamar malai ke chura lehlak?",
-      "voice_tts": "का हो! फ्रिज से हमार मलाई के चुरा लेहलक?",
-      "visual_prompt": "Cute angry 3D cartoon ginger cat wearing tiny glasses",
+      "character_name": "Pushpa Billi",
+      "badge": "🐱 PUSHPA BILLI (BHOJPURI)",
+      "headline": "Pushpa Ka Gussa!",
+      "dialogue": "Ka ho Sheru! Fridge se hamar malai tu chura lehlak?",
+      "voice_tts": "का हो शेरू! फ्रिज से हमार मलाई तू चुरा लेहलक?",
+      "visual_prompt": "Cute angry 3D cartoon ginger cat Pushpa Billi wearing tiny glasses",
       "language": "bhojpuri",
       "pet_type": "cat"
     },
     {
-      "badge": "HARYANVI SHERU • EP ${episodeNum}",
+      "character_name": "Sheru Doggy",
+      "badge": "🐶 SHERU DOGGY (HARYANVI)",
       "headline": "Sheru Ki Safai!",
-      "dialogue": "Maine na khayi bhai, main toh bahar pehra de raha tha!",
-      "voice_tts": "मैंने ना खायी भाई, मैं तो बाहर पहरा दे रहा था!",
-      "visual_prompt": "Funny muscular 3D cartoon golden retriever dog in red bandana",
+      "dialogue": "Na Pushpa, main toh bahar pehra de raha tha!",
+      "voice_tts": "ना पुष्पा, मैं तो बाहर पहरा दे रहा था!",
+      "visual_prompt": "Funny muscular 3D cartoon golden retriever dog Sheru Doggy in red bandana",
       "language": "haryanvi",
       "pet_type": "dog"
     },
     {
-      "badge": "PUNJABI MITHU • EP ${episodeNum}",
-      "headline": "Mithu Ne Dekh Liya!",
-      "dialogue": "Oye jhooth na bol, teri muchh te malai lagi hai!",
-      "voice_tts": "ਓਏ ਝੂਠ ਨਾ ਬੋਲ, ਤੇਰੀ ਮੁੱਛ ਤੇ ਮਲਾਈ ਲੱਗੀ ਹੈ!",
-      "visual_prompt": "Laughing 3D cartoon green parrot wearing tiny Punjabi turban",
+      "character_name": "Mithu Paaji",
+      "badge": "🦜 MITHU PAAJI (PUNJABI)",
+      "headline": "Mithu Paaji Ne Dekha!",
+      "dialogue": "Oye Sheru jhooth na bol, teri muchh te malai lagi hai!",
+      "voice_tts": "ਓਏ ਸ਼ੇਰੂ ਝੂਠ ਨਾ ਬੋਲ, ਤੇਰੀ ਮੁੱਛ ਤੇ ਮਲਾਈ ਲੱਗੀ ਹੈ!",
+      "visual_prompt": "Laughing 3D cartoon green parrot Mithu Paaji wearing tiny Punjabi turban",
       "language": "punjabi",
       "pet_type": "parrot"
     },
     {
-      "badge": "BENGALI CHINTU • EP ${episodeNum}",
-      "headline": "Chintu Ka Dhamaka!",
+      "character_name": "Chintu Babu",
+      "badge": "🐰 CHINTU BABU (BENGALI)",
+      "headline": "Chintu Babu Ka Khulasa!",
       "dialogue": "Are baba! Sheru toh pura bati chete kheye niyeche!",
       "voice_tts": "আরে বাবা! শেরু তো পুরো বাটি চেটে খেয়ে নিয়েছে!",
-      "visual_prompt": "Shocked cute 3D cartoon white rabbit with big eyes",
+      "visual_prompt": "Shocked cute 3D cartoon white rabbit Chintu Babu with big eyes",
       "language": "bengali",
       "pet_type": "rabbit"
     }
   ],
-  "caption": "🎬 Mohalla Pet Society Episode #${episodeNum}! Bhojpuri Billi, Haryanvi Sheru, Punjabi Mithu ya Bengali Chintu — kaun best laga? 😂👇"
+  "caption": "🎬 Mohalla Pet Society - Episode #${episodeNum}! Pushpa Billi, Sheru Doggy, Mithu Paaji ya Chintu Babu — kiska style best laga? 😂👇"
 }`;
   } else {
-    prompt = `You are a viral Hindi comedy Reel writer for UAE workers.
+    prompt = `You are the showrunner of "DUBAI SITE GANG" Episode #${episodeNum} on Facebook Reels.
+You MUST use ONLY these 4 permanent recurring characters:
+1. "Raju Helper" (innocent funny helper, role: "helper", pet_type: "happy")
+2. "Kallu Electrician" (over-smart colleague, role: "worker", pet_type: "shocked")
+3. "Pinky Madam" (sharp HR/office coordinator, role: "female", pet_type: "female")
+4. "Foreman Saab" (strict yet funny site boss, role: "foreman", pet_type: "laugh")
+
+Today's Episode #${episodeNum} situation: "${todaySiteTopic}".
+
 CRITICAL RULES:
-1. NO NARRATOR! Direct first-person dialogue only!
-2. EXACT MATCH: "voice_tts" (Devanagari Hindi) and "dialogue" (Hinglish) MUST say the EXACT SAME short sentence (MAX 11 WORDS)!
+1. NO NARRATOR! Direct first-person dialogue only! Characters address each other by name ("Raju", "Kallu", "Pinky Madam", "Foreman Saab").
+2. EXACT MATCH: "voice_tts" (Devanagari Hindi) and "dialogue" (Hinglish) MUST say the EXACT SAME short sentence (MAX 10 WORDS)!
 
 Return ONLY valid raw JSON:
 {
-  "title": "DUBAI SALARY KA JADOO",
+  "title": "DUBAI SITE GANG • EP #${episodeNum}",
   "scenes": [
     {
-      "badge": "PART 1 • SALARY DAY",
+      "character_name": "Raju Helper",
+      "badge": "👷 RAJU HELPER • EP ${episodeNum}",
       "headline": "Salary Aate Hi Hero!",
-      "dialogue": "Aaj toh Burj Khalifa pe party hogi bhai!",
-      "voice_tts": "आज तो बुर्ज खलीफा पे पार्टी होगी भाई!",
-      "visual_prompt": "Young Indian worker in Dubai wearing sunglasses smiling like a boss",
-      "role": "worker",
+      "dialogue": "Kallu bhai, aaj toh Burj Khalifa pe party hogi!",
+      "voice_tts": "कल्लू भाई, आज तो बुर्ज खलीफा पे पार्टी होगी!",
+      "visual_prompt": "Young Indian worker Raju Helper in Dubai wearing sunglasses smiling like a boss",
+      "role": "helper",
       "pet_type": "happy"
     },
     {
-      "badge": "PART 2 • 20 DIN BAAD",
-      "headline": "Month End Ki Haalat!",
-      "dialogue": "Bhai, ek khubz mein do log kaam chala lenge!",
-      "voice_tts": "भाई, एक खुब्ज़ में दो लोग काम चला लेंगे!",
-      "visual_prompt": "Indian worker looking at phone balance with shocked funny face",
-      "role": "helper",
+      "character_name": "Kallu Electrician",
+      "badge": "⚡ KALLU ELECTRICIAN • EP ${episodeNum}",
+      "headline": "20 Din Baad Ki Haalat!",
+      "dialogue": "Raju, aaj ek khubz mein hi dono kaam chala lete hain!",
+      "voice_tts": "राजू, आज एक खुब्ज़ में ही दोनों काम चला लेते हैं!",
+      "visual_prompt": "Indian electrician Kallu looking at phone balance with shocked funny face",
+      "role": "worker",
       "pet_type": "shocked"
     },
     {
-      "badge": "ENDING TWIST",
-      "headline": "Cash Overtime!",
-      "dialogue": "Oye ready ho jao, aaj cash overtime milega!",
-      "voice_tts": "ओये रेडी हो जाओ, आज कैश ओवरटाइम मिलेगा!",
-      "visual_prompt": "Happy Indian foreman in white helmet laughing joyfully",
+      "character_name": "Pinky Madam",
+      "badge": "👩‍💼 PINKY MADAM (HR) • EP ${episodeNum}",
+      "headline": "Pinky Madam Ka Order!",
+      "dialogue": "Raju aur Kallu, aaj site par double overtime lagana padega!",
+      "voice_tts": "राजू और कल्लू, आज साइट पर डबल ओवरटाइम लगाना पड़ेगा!",
+      "visual_prompt": "Confident smiling Indian HR woman Pinky Madam in modern Dubai office",
+      "role": "female",
+      "pet_type": "female"
+    },
+    {
+      "character_name": "Foreman Saab",
+      "badge": "🦺 FOREMAN SAAB • ENDING",
+      "headline": "Cash Overtime Ka Dhamaka!",
+      "dialogue": "Shabash ladko, aaj ka overtime seedha cash milega!",
+      "voice_tts": "शाबाश लड़को, आज का ओवरटाइम सीधा कैश मिलेगा!",
+      "visual_prompt": "Happy Indian construction foreman Foreman Saab in white helmet laughing joyfully",
       "role": "foreman",
       "pet_type": "laugh"
     }
   ],
-  "caption": "Tag your Dubai room partner 😂👇 Roz asli UAE jobs ke liye visit karein https://eliteworkforceservice.com/"
+  "caption": "🎬 Dubai Site Gang - Episode #${episodeNum}! 😂 Tag karo apne Raju aur Kallu ko 👇 Roz asli UAE jobs ke liye visit karein https://eliteworkforceservice.com/"
 }`;
   }
 
@@ -424,23 +485,26 @@ function escapeXml(str) {
     .replace(/'/g, "&apos;");
 }
 
-function wrapTextFull(text, maxChars) {
-  const words = String(text || "").trim().split(/\s+/);
+function wrapWordsIntoLines(words, maxChars) {
   const lines = [];
-  let current = "";
+  let current = [];
+  let len = 0;
   for (const w of words) {
-    if ((current + " " + w).trim().length <= maxChars) {
-      current = (current + " " + w).trim();
+    const addLen = len === 0 ? w.length : len + 1 + w.length;
+    if (addLen <= maxChars) {
+      current.push(w);
+      len = addLen;
     } else {
-      if (current) lines.push(current);
-      current = w;
+      if (current.length) lines.push(current);
+      current = [w];
+      len = w.length;
     }
   }
-  if (current) lines.push(current);
-  return lines; // Never truncate — return all wrapped lines
+  if (current.length) lines.push(current);
+  return lines;
 }
 
-function buildScenePng(
+function buildAnimatedFramePng({
   scene,
   index,
   total,
@@ -449,9 +513,10 @@ function buildScenePng(
   faceDataUri,
   episodeNum,
   viralTags,
-  mouthOpen,
+  framePhase,
+  activeWordIndex,
   outPngPath
-) {
+}) {
   const isJungle = mode === "jungle";
   const isCartoon = mode === "cartoon";
 
@@ -459,52 +524,72 @@ function buildScenePng(
   const bg2 = isJungle ? "#090D16" : isCartoon ? "#090D16" : "#0C0A09";
   const accent = isJungle ? "#F472B6" : isCartoon ? "#34D399" : "#FACC15";
 
-  const headlineLines = wrapTextFull(scene.headline, 22).slice(0, 2);
-  const dialogueLines = wrapTextFull(scene.dialogue, 30);
-  const fontSize = dialogueLines.length > 3 ? 31 : 36;
-  const lineHeight = dialogueLines.length > 3 ? 42 : 48;
-  const bubbleHeight = Math.max(210, 75 + dialogueLines.length * lineHeight);
+  const headlineLines = wrapWordsIntoLines(String(scene.headline || "").trim().split(/\s+/), 22).slice(0, 2);
+  const dialogueWords = String(scene.dialogue || "").trim().split(/\s+/);
+  const wrappedWordLines = wrapWordsIntoLines(dialogueWords, 26);
+
+  const fontSize = wrappedWordLines.length > 3 ? 33 : 38;
+  const lineHeight = wrappedWordLines.length > 3 ? 46 : 52;
+  const bubbleHeight = Math.max(220, 80 + wrappedWordLines.length * lineHeight);
 
   const headlineSvg = headlineLines
     .map(
-      (line, idx) =>
-        `<text x="540" y="${455 + idx * 60}" text-anchor="middle" fill="#FFFFFF" stroke="#090D16" stroke-width="10" paint-order="stroke" font-size="50" font-weight="900" font-family="DejaVu Sans, sans-serif">${escapeXml(line)}</text>`
+      (lineWords, idx) =>
+        `<text x="540" y="${455 + idx * 60}" text-anchor="middle" fill="#FFFFFF" stroke="#090D16" stroke-width="10" paint-order="stroke" font-size="50" font-weight="900" font-family="DejaVu Sans, sans-serif">${escapeXml(lineWords.join(" "))}</text>`
     )
     .join("\n");
 
-  const dialogueSvg = dialogueLines
-    .map(
-      (line, idx) =>
-        `<text x="540" y="${1315 + idx * lineHeight}" text-anchor="middle" fill="#111827" font-size="${fontSize}" font-weight="800" font-family="DejaVu Sans, sans-serif">${escapeXml(line)}</text>`
-    )
+  let globalWordIdx = 0;
+  const dialogueSvg = wrappedWordLines
+    .map((lineWords, lineIdx) => {
+      const tspans = lineWords
+        .map((w, wIdx) => {
+          const isHighlighted = globalWordIdx <= activeWordIndex;
+          const isCurrentWord = globalWordIdx === activeWordIndex;
+          globalWordIdx++;
+          const fill = isCurrentWord ? "#DC2626" : isHighlighted ? "#111827" : "#6B7280";
+          const prefix = wIdx === 0 ? "" : " ";
+          return `<tspan fill="${fill}">${prefix}${escapeXml(w)}</tspan>`;
+        })
+        .join("");
+      return `<text x="540" y="${1315 + lineIdx * lineHeight}" text-anchor="middle" font-size="${fontSize}" font-weight="900" font-family="DejaVu Sans, sans-serif">${tspans}</text>`;
+    })
     .join("\n");
 
-  // Subtle talking scale pulse when mouthOpen is true so character visibly animates while speaking
-  const imgX = mouthOpen ? 152 : 160;
-  const imgY = mouthOpen ? 578 : 585;
-  const imgW = mouthOpen ? 776 : 760;
-  const imgH = mouthOpen ? 594 : 580;
+  const phaseTransforms = [
+    { scale: 1.0, tilt: 0, dy: 0 },
+    { scale: 1.045, tilt: -1.4, dy: -6 },
+    { scale: 1.025, tilt: 1.4, dy: -3 }
+  ];
+  const tf = phaseTransforms[framePhase % 3];
 
   const faceImageSvg = faceDataUri
-    ? `<image href="${faceDataUri}" x="${imgX}" y="${imgY}" width="${imgW}" height="${imgH}" preserveAspectRatio="xMidYMid slice" clip-path="url(#faceClip)" />`
+    ? `<g transform="translate(540, 875) scale(${tf.scale}) rotate(${tf.tilt}) translate(-540, ${-875 + tf.dy})">
+         <image href="${faceDataUri}" x="150" y="575" width="780" height="600" preserveAspectRatio="xMidYMid slice" clip-path="url(#faceClip)" />
+       </g>`
     : `<rect x="160" y="585" width="760" height="580" rx="44" fill="#1F2937" />`;
 
-  // Animated Talking Sound-Wave / Speaking Indicator + Cartoon Mouth Lip-Sync Badge on Frame
-  const speakingBadgeSvg = mouthOpen
-    ? `
-      <rect x="370" y="1115" width="340" height="44" rx="22" fill="${accent}" stroke="#090D16" stroke-width="3" />
-      <text x="540" y="1144" text-anchor="middle" fill="#090D16" font-size="21" font-weight="900" font-family="DejaVu Sans, sans-serif">🗣️ SPEAKING...</text>
-    `
-    : `
-      <rect x="395" y="1118" width="290" height="38" rx="19" fill="#090D16" opacity="0.82" />
-      <text x="540" y="1143" text-anchor="middle" fill="#FFFFFF" font-size="19" font-weight="800" font-family="DejaVu Sans, sans-serif">🎙️ LIVE DIALOGUE</text>
-    `;
+  const barHeightsSets = [
+    [14, 28, 18, 36, 22, 30, 16],
+    [32, 16, 38, 20, 34, 18, 28],
+    [20, 36, 24, 14, 38, 26, 22]
+  ];
+  const bars = barHeightsSets[framePhase % 3];
+  const equalizerSvg = bars
+    .map((h, bIdx) => {
+      const bx = 465 + bIdx * 22;
+      const by = 1138 - h / 2;
+      return `<rect x="${bx}" y="${by}" width="12" height="${h}" rx="6" fill="${accent}" />`;
+    })
+    .join("\n");
+
+  const charBadgeLabel = scene.badge || `${String(scene.character_name || `PART ${index + 1}`).toUpperCase()} • EP ${episodeNum}`;
 
   const bottomText = isJungle
-    ? "JUNGLE NIGHT COMEDY • #DoubleMeaning #Comedy #DesiCartoonShow"
+    ? `JUNGLE MASALA CLUB • EP #${episodeNum} • #DoubleMeaning #Comedy`
     : isCartoon
-      ? `EPISODE #${episodeNum} • #Cartoon #Comedy #DesiCartoonShow`
-      : "DESI CARTOON SHOW • #Comedy #HindiComedy #FunnyReels";
+      ? `MOHALLA PET SOCIETY • EP #${episodeNum} • #Cartoon #Comedy`
+      : `DUBAI SITE GANG • EP #${episodeNum} • #Comedy #HindiComedy`;
 
   const svg = `
     <svg width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
@@ -524,29 +609,30 @@ function buildScenePng(
       <rect x="64" y="88" width="952" height="52" rx="26" fill="#090D16" stroke="${accent}" stroke-width="2.5" opacity="0.92" />
       <text x="540" y="121" text-anchor="middle" fill="${accent}" font-size="22" font-weight="800" font-family="DejaVu Sans, sans-serif">${escapeXml(viralTags.videoBannerTags)}</text>
 
-      <!-- Top Episode Banner -->
+      <!-- Top Series & Episode Banner -->
       <rect x="64" y="160" width="952" height="82" rx="22" fill="${accent}" stroke="#090D16" stroke-width="5" />
       <text x="540" y="213" text-anchor="middle" fill="#090D16" font-size="31" font-weight="900" font-family="DejaVu Sans, sans-serif">${escapeXml(storyTitle.toUpperCase())}</text>
 
-      <!-- Character Pill -->
-      <rect x="250" y="325" width="580" height="54" rx="27" fill="#090D16" stroke="${accent}" stroke-width="3.5" />
-      <text x="540" y="361" text-anchor="middle" fill="${accent}" font-size="24" font-weight="800" font-family="DejaVu Sans, sans-serif">${escapeXml(scene.badge || `PART ${index + 1}/${total}`)}</text>
+      <!-- Permanent Character Name Pill -->
+      <rect x="210" y="325" width="660" height="56" rx="28" fill="#090D16" stroke="${accent}" stroke-width="3.5" />
+      <text x="540" y="362" text-anchor="middle" fill="${accent}" font-size="24" font-weight="900" font-family="DejaVu Sans, sans-serif">${escapeXml(charBadgeLabel)}</text>
 
       <!-- Headline -->
       ${headlineSvg}
 
-      <!-- Character Frame -->
-      <rect x="152" y="577" width="776" height="596" rx="50" fill="none" stroke="${accent}" stroke-width="${mouthOpen ? 11 : 7}" />
+      <!-- Character Frame with Live Motion & Equalizer -->
+      <rect x="152" y="577" width="776" height="596" rx="50" fill="none" stroke="${accent}" stroke-width="9" />
       ${faceImageSvg}
-      ${speakingBadgeSvg}
+      <rect x="435" y="1110" width="210" height="52" rx="26" fill="#090D16" opacity="0.88" stroke="${accent}" stroke-width="2" />
+      ${equalizerSvg}
 
-      <!-- Auto-Expanding Speech Bubble (Zero Cutoff) -->
+      <!-- Karaoke Highlight Speech Bubble -->
       <rect x="84" y="1240" width="912" height="${bubbleHeight}" rx="36" fill="#FFFFFF" stroke="#090D16" stroke-width="5" />
       <polygon points="495,1240 540,1185 585,1240" fill="#FFFFFF" stroke="#090D16" stroke-width="5" />
       <polygon points="490,1244 540,1191 590,1244" fill="#FFFFFF" />
       ${dialogueSvg}
 
-      <!-- Bottom CTA + Hashtags -->
+      <!-- Bottom Series CTA + Hashtags -->
       <rect x="90" y="1685" width="900" height="64" rx="32" fill="#090D16" opacity="0.88" />
       <text x="540" y="1725" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="DejaVu Sans, sans-serif">${escapeXml(bottomText)}</text>
     </svg>
@@ -565,18 +651,17 @@ function getAudioDuration(audioPath) {
     ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", audioPath],
     { encoding: "utf8" }
   );
-  return Math.max(2.2, parseFloat(out.trim()) || 3.0);
+  return Math.max(2.0, parseFloat(out.trim()) || 2.8);
 }
 
 function buildComedyPunchSfx(outWavPath) {
-  // Crisp "Ba-Dum-Tss" Comedy Rimshot Punch SFX (0.9s)
   const expr =
-    "if(lt(t,0.18), 0.55*sin(2*PI*160*t)*exp(-18*t), " +
-    "if(lt(t,0.36), 0.60*sin(2*PI*190*(t-0.18))*exp(-18*(t-0.18)), " +
-    "0.35*(random(0)*2-1)*exp(-5*(t-0.36))))";
+    "if(lt(t,0.16), 0.55*sin(2*PI*160*t)*exp(-18*t), " +
+    "if(lt(t,0.32), 0.60*sin(2*PI*195*(t-0.16))*exp(-18*(t-0.16)), " +
+    "0.34*(random(0)*2-1)*exp(-6*(t-0.32))))";
   execFileSync(
     "ffmpeg",
-    ["-y", "-f", "lavfi", "-i", `aevalsrc='${expr}|${expr}':s=44100:d=0.85`, outWavPath],
+    ["-y", "-f", "lavfi", "-i", `aevalsrc='${expr}|${expr}':s=44100:d=0.75`, outWavPath],
     { stdio: "pipe" }
   );
 }
@@ -726,13 +811,13 @@ async function createAndPublishEntertainmentReel() {
   const mode = detectMode();
   const episodeNum = getEpisodeNumber();
   const viralTags = getViralHashtags(mode, episodeNum);
-  console.log(`Running Generator in mode: ${mode} | Episode #${episodeNum}`);
+  console.log(`Running Studio Generator in mode: ${mode} | Episode #${episodeNum}`);
 
   const hasEdgeTts = ensureRealVoiceEngine();
   console.log("Neural Real Voice active:", hasEdgeTts);
 
   const story = await generateScriptWithGemini(mode, episodeNum);
-  const maxScenes = mode === "cartoon" ? 4 : 3;
+  const maxScenes = 4;
   const scenes = Array.isArray(story.scenes) ? story.scenes.slice(0, maxScenes) : [];
   if (scenes.length === 0) throw new Error("No scenes returned from Gemini.");
 
@@ -747,10 +832,6 @@ async function createAndPublishEntertainmentReel() {
 
     for (let i = 0; i < scenes.length; i++) {
       const scene = scenes[i];
-      const sceneClosedPng = path.join(tempDir, `scene_${i}_closed.png`);
-      const sceneOpenPng = path.join(tempDir, `scene_${i}_open.png`);
-      if (i === 0) firstScenePngPath = sceneOpenPng;
-
       const voicePath = path.join(tempDir, `voice_${i}.mp3`);
       const clipPath = path.join(tempDir, `clip_${i}.mp4`);
 
@@ -763,52 +844,63 @@ async function createAndPublishEntertainmentReel() {
         mode
       );
 
-      // Build 2 alternating frames (Closed & Open Talking) for live talking animation
-      buildScenePng(
-        scene,
-        i,
-        scenes.length,
-        story.title || `EPISODE #${episodeNum}`,
-        mode,
-        faceDataUri,
-        episodeNum,
-        viralTags,
-        false,
-        sceneClosedPng
-      );
-
-      buildScenePng(
-        scene,
-        i,
-        scenes.length,
-        story.title || `EPISODE #${episodeNum}`,
-        mode,
-        faceDataUri,
-        episodeNum,
-        viralTags,
-        true,
-        sceneOpenPng
-      );
-
       const speechDur = getAudioDuration(voicePath);
-      const totalClipDur = speechDur + 0.65;
+      const totalClipDur = speechDur + 0.55;
+      const dialogueWords = String(scene.dialogue || "").trim().split(/\s+/);
+      const totalSteps = Math.max(dialogueWords.length, Math.ceil(speechDur / 0.24));
+      const stepDur = speechDur / totalSteps;
 
-      // Alternate Closed/Open frames every 0.22s during speech so character animates while talking,
-      // and play Ba-Dum-Tss comedy punch SFX right at the end of the line!
-      const animListPath = path.join(tempDir, `anim_${i}.txt`);
       const animLines = [];
-      let elapsed = 0;
-      let toggle = true;
-      while (elapsed < speechDur) {
-        const step = Math.min(0.22, speechDur - elapsed);
-        animLines.push(`file '${toggle ? sceneOpenPng : sceneClosedPng}'`);
-        animLines.push(`duration ${step.toFixed(2)}`);
-        elapsed += step;
-        toggle = !toggle;
+
+      for (let step = 0; step < totalSteps; step++) {
+        const framePng = path.join(tempDir, `scene_${i}_f_${step}.png`);
+        if (i === 0 && step === Math.floor(totalSteps / 2)) {
+          firstScenePngPath = framePng;
+        }
+
+        const activeWordIndex = Math.min(
+          dialogueWords.length - 1,
+          Math.floor((step / totalSteps) * dialogueWords.length)
+        );
+
+        buildAnimatedFramePng({
+          scene,
+          index: i,
+          total: scenes.length,
+          storyTitle: story.title || `EPISODE #${episodeNum}`,
+          mode,
+          faceDataUri,
+          episodeNum,
+          viralTags,
+          framePhase: step % 3,
+          activeWordIndex,
+          outPngPath: framePng
+        });
+
+        animLines.push(`file '${framePng}'`);
+        animLines.push(`duration ${stepDur.toFixed(3)}`);
       }
-      animLines.push(`file '${sceneClosedPng}'`);
-      animLines.push(`duration 0.65`);
-      animLines.push(`file '${sceneClosedPng}'`);
+
+      const holdPng = path.join(tempDir, `scene_${i}_hold.png`);
+      buildAnimatedFramePng({
+        scene,
+        index: i,
+        total: scenes.length,
+        storyTitle: story.title || `EPISODE #${episodeNum}`,
+        mode,
+        faceDataUri,
+        episodeNum,
+        viralTags,
+        framePhase: 0,
+        activeWordIndex: dialogueWords.length - 1,
+        outPngPath: holdPng
+      });
+
+      animLines.push(`file '${holdPng}'`);
+      animLines.push(`duration 0.55`);
+      animLines.push(`file '${holdPng}'`);
+
+      const animListPath = path.join(tempDir, `anim_${i}.txt`);
       fs.writeFileSync(animListPath, animLines.join("\n"));
 
       const delayMs = Math.round(speechDur * 1000);
@@ -828,7 +920,7 @@ async function createAndPublishEntertainmentReel() {
           "-i",
           punchSfxPath,
           "-filter_complex",
-          `[0:v]fps=30,format=yuv420p[v];[1:a]apad=pad_dur=0.65,volume=1.65[vo];[2:a]adelay=${delayMs}|${delayMs},volume=0.85[sfx];[vo][sfx]amix=inputs=2:duration=first[aout]`,
+          `[0:v]fps=30,format=yuv420p[v];[1:a]apad=pad_dur=0.55,volume=1.75[vo];[2:a]adelay=${delayMs}|${delayMs},volume=0.80[sfx];[vo][sfx]amix=inputs=2:duration=first[aout]`,
           "-map",
           "[v]",
           "-map",
@@ -840,7 +932,7 @@ async function createAndPublishEntertainmentReel() {
           "-preset",
           "fast",
           "-crf",
-          "22",
+          "21",
           "-c:a",
           "aac",
           "-b:a",
@@ -858,9 +950,45 @@ async function createAndPublishEntertainmentReel() {
     const listFile = path.join(tempDir, "clips.txt");
     fs.writeFileSync(listFile, clipPaths.map(p => `file '${p}'`).join("\n"));
 
+    const rawJoined = path.join(tempDir, "joined.mp4");
     execFileSync(
       "ffmpeg",
-      ["-y", "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", "-movflags", "+faststart", outputVideo],
+      ["-y", "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", rawJoined],
+      { stdio: "pipe" }
+    );
+
+    const totalDur = getAudioDuration(rawJoined);
+    const grooveExpr =
+      "0.18*sin(2*PI*261.63*t)*exp(-9*mod(t,0.5)) + " +
+      "0.15*sin(2*PI*329.63*t)*exp(-9*mod(t+0.25,0.5)) + " +
+      "0.14*sin(2*PI*392.00*t)*exp(-10*mod(t+0.125,0.5))";
+
+    execFileSync(
+      "ffmpeg",
+      [
+        "-y",
+        "-i",
+        rawJoined,
+        "-f",
+        "lavfi",
+        "-i",
+        `aevalsrc='${grooveExpr}|${grooveExpr}':s=44100:d=${totalDur.toFixed(2)}`,
+        "-filter_complex",
+        "[0:a]volume=1.15[vo];[1:a]lowpass=f=1800,volume=0.14[bg];[vo][bg]amix=inputs=2:duration=first[aout]",
+        "-map",
+        "0:v",
+        "-map",
+        "[aout]",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-movflags",
+        "+faststart",
+        outputVideo
+      ],
       { stdio: "pipe" }
     );
 
