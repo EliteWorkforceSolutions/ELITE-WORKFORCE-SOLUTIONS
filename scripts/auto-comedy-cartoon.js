@@ -167,30 +167,6 @@ async function generateVisualBase64(imagePrompt, animalOrMood, mode) {
     fullPrompt = `3D Pixar Disney style funny Indian cartoon character portrait of ${imagePrompt}, expressive face, vibrant Dubai background, 3D animation render, no text`;
   }
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${GEMINI_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: fullPrompt }] }],
-          generationConfig: { responseModalities: ["IMAGE"] }
-        })
-      }
-    );
-    const data = await res.json();
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const imgPart = parts.find(p => p.inlineData?.data);
-    if (res.ok && imgPart) {
-      const mime = imgPart.inlineData.mimeType || "image/png";
-      console.log(`Generated ${mode} 3D visual via gemini-2.5-flash-image`);
-      return { uri: `data:${mime};base64,${imgPart.inlineData.data}`, isVector: false };
-    }
-  } catch (e) {
-    console.warn("gemini-2.5-flash-image skipped:", e.message);
-  }
-
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const seed = Math.floor(Math.random() * 999999);
@@ -256,7 +232,6 @@ async function generateSceneVideoClip(scene, mode, outMp4Path) {
 
     let data = await startRes.json();
 
-    // Poll long-running operation if endpoint returns an operation name
     if (data?.name && !data?.videoBase64 && !data?.videos && !data?.generateVideoResponse) {
       const baseOrigin = new URL(VIDEO_GEN_ENDPOINT).origin;
       const opUrl = `${baseOrigin}/v1beta/${String(data.name).replace(/^\/+/, "")}`;
@@ -413,7 +388,12 @@ function validateAndNormalizeScript(parsed, mode, episodeNum) {
 }
 
 async function generateScriptWithGemini(mode, episodeNum) {
-  const model = "gemini-2.5-flash";
+  const models = [
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite"
+  ];
 
   const petTopics = [
     "Fridge se malai gayab ho gayi hai aur sab ek doosre par ilzaam laga rahe hain",
@@ -505,50 +485,52 @@ STRICT RULES:
   }
 
   let lastErr = null;
-  const maxAttempts = 3;
+  const maxAttempts = 2;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const retryNote = lastErr
-      ? `\nPREVIOUS ATTEMPT FAILED VALIDATION: ${lastErr}. Fix it strictly: output ONLY valid JSON, 4 scenes, and <= 11 words per scene.`
-      : "";
+  for (const model of models) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const retryNote = lastErr
+        ? `\nPREVIOUS ATTEMPT FAILED VALIDATION: ${lastErr}. Fix it strictly: output ONLY valid JSON, 4 scenes, and <= 11 words per scene.`
+        : "";
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: basePrompt + retryNote }] }],
-          generationConfig: {
-            temperature: attempt === 1 ? 0.95 : 0.7,
-            topP: 0.95,
-            responseMimeType: "application/json"
-          }
-        })
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: basePrompt + retryNote }] }],
+            generationConfig: {
+              temperature: attempt === 1 ? 0.95 : 0.7,
+              topP: 0.95,
+              responseMimeType: "application/json"
+            }
+          })
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok) {
+        lastErr = data.error?.message || `HTTP ${res.status}`;
+        continue;
       }
-    );
 
-    const data = await res.json();
-    if (!res.ok) {
-      lastErr = data.error?.message || `HTTP ${res.status}`;
-      continue;
-    }
+      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) {
+        lastErr = "No JSON object found in model output.";
+        continue;
+      }
 
-    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) {
-      lastErr = "No JSON object found in model output.";
-      continue;
-    }
-
-    try {
-      const parsed = JSON.parse(match[0]);
-      const validated = validateAndNormalizeScript(parsed, mode, episodeNum);
-      console.log(`Generated & validated sitcom script using: ${model} (attempt ${attempt})`);
-      return validated;
-    } catch (validationErr) {
-      lastErr = validationErr.message;
-      console.warn(`Validation failed on ${model} attempt ${attempt}: ${lastErr}`);
+      try {
+        const parsed = JSON.parse(match[0]);
+        const validated = validateAndNormalizeScript(parsed, mode, episodeNum);
+        console.log(`Generated & validated sitcom script using: ${model} (attempt ${attempt})`);
+        return validated;
+      } catch (validationErr) {
+        lastErr = validationErr.message;
+        console.warn(`Validation failed on ${model} attempt ${attempt}: ${lastErr}`);
+      }
     }
   }
 
