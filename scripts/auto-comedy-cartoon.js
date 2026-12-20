@@ -348,33 +348,34 @@ function validateAndNormalizeScript(parsed, mode, episodeNum) {
   if (!parsed || typeof parsed !== "object") {
     throw new Error("Script is not a valid JSON object.");
   }
-  const scenes = Array.isArray(parsed.scenes) ? parsed.scenes.slice(0, 4) : [];
-  if (scenes.length < 4) {
-    throw new Error(`Expected 4 scenes, got ${scenes.length}.`);
+  const rawScenes = Array.isArray(parsed.scenes) ? parsed.scenes.slice(0, 4) : [];
+  if (rawScenes.length < 4) {
+    throw new Error(`Expected 4 scenes, got ${rawScenes.length}.`);
   }
 
-  const normalizedScenes = scenes.map((scene, idx) => {
-    const characterName = String(scene.character_name || "").trim();
-    const dialogue = String(scene.dialogue || "").trim();
-    const voiceTts = String(scene.voice_tts || "").trim();
+  const trimWords = (str, limit = 11) =>
+    String(str || "").trim().split(/\s+/).filter(Boolean).slice(0, limit).join(" ");
+
+  const normalizedScenes = rawScenes.map((scene, idx) => {
+    const characterName = String(
+      scene.character_name || scene.character || scene.speaker || scene.name || ""
+    ).trim();
+    const dialogue = String(
+      scene.dialogue || scene.line || scene.text || scene.hinglish || ""
+    ).trim();
+    const voiceTts = String(
+      scene.voice_tts || scene.tts || scene.voice || scene.hindi_tts || dialogue
+    ).trim();
 
     if (!characterName || !dialogue || !voiceTts) {
       throw new Error(`Scene ${idx + 1} missing required fields.`);
     }
 
-    const dialogueWords = dialogue.split(/\s+/).filter(Boolean);
-    const ttsWords = voiceTts.split(/\s+/).filter(Boolean);
-    if (dialogueWords.length > 11 || ttsWords.length > 11) {
-      throw new Error(
-        `Scene ${idx + 1} exceeded 11 words (dialogue=${dialogueWords.length}, tts=${ttsWords.length}).`
-      );
-    }
-
     return {
       ...scene,
       character_name: characterName,
-      dialogue,
-      voice_tts: voiceTts,
+      dialogue: trimWords(dialogue, 11),
+      voice_tts: trimWords(voiceTts, 11),
       headline: String(scene.headline || `Punch #${idx + 1}`).trim(),
       visual_prompt: String(scene.visual_prompt || scene.headline || characterName).trim()
     };
@@ -390,9 +391,7 @@ function validateAndNormalizeScript(parsed, mode, episodeNum) {
 async function generateScriptWithGemini(mode, episodeNum) {
   const models = [
     "gemini-3.5-flash-lite",
-    "gemini-3-flash-preview",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite"
+    "gemini-3-flash-preview"
   ];
 
   const petTopics = [
@@ -450,6 +449,7 @@ EPISODE #${episodeNum} PLOT: "${todayJungleTopic}"
 
 STRICT RULES:
 - 100% DIRECT FIRST-PERSON DIALOGUE (NO narrator). Characters address each other by name.
+- Every scene object MUST have exact keys: "character_name", "dialogue", "voice_tts", "headline", "visual_prompt", "pet_type".
 - "voice_tts" (Devanagari Hindi) and "dialogue" (Hinglish) MUST match meaning and be AT MOST 11 WORDS each.
 - Return ONLY valid raw JSON with keys: title, scenes (4 items), caption.`;
   } else if (mode === "cartoon") {
@@ -465,6 +465,7 @@ EPISODE #${episodeNum} PLOT: "${todayPetTopic}"
 
 STRICT RULES:
 - 100% DIRECT FIRST-PERSON DIALOGUE (NO narrator). Characters call each other by name.
+- Every scene object MUST have exact keys: "character_name", "dialogue", "voice_tts", "headline", "visual_prompt", "pet_type", "language".
 - "voice_tts" (native script) and "dialogue" (Roman script) MUST match meaning and be AT MOST 11 WORDS each.
 - Return ONLY valid raw JSON with keys: title, scenes (4 items), caption.`;
   } else {
@@ -480,6 +481,7 @@ EPISODE #${episodeNum} PLOT: "${todaySiteTopic}"
 
 STRICT RULES:
 - 100% DIRECT FIRST-PERSON DIALOGUE (NO narrator). Characters address each other by name.
+- Every scene object MUST have exact keys: "character_name", "dialogue", "voice_tts", "headline", "visual_prompt", "pet_type", "role".
 - "voice_tts" (Devanagari Hindi) and "dialogue" (Hinglish) MUST match meaning and be AT MOST 11 WORDS each.
 - Return ONLY valid raw JSON with keys: title, scenes (4 items), caption.`;
   }
@@ -490,7 +492,7 @@ STRICT RULES:
   for (const model of models) {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const retryNote = lastErr
-        ? `\nPREVIOUS ATTEMPT FAILED VALIDATION: ${lastErr}. Fix it strictly: output ONLY valid JSON, 4 scenes, and <= 11 words per scene.`
+        ? `\nPREVIOUS ATTEMPT FAILED VALIDATION: ${lastErr}. Fix it strictly: output ONLY valid JSON, 4 scenes, each with character_name, dialogue, voice_tts (<= 11 words).`
         : "";
 
       const res = await fetch(
@@ -501,7 +503,7 @@ STRICT RULES:
           body: JSON.stringify({
             contents: [{ parts: [{ text: basePrompt + retryNote }] }],
             generationConfig: {
-              temperature: attempt === 1 ? 0.95 : 0.7,
+              temperature: attempt === 1 ? 0.85 : 0.65,
               topP: 0.95,
               responseMimeType: "application/json"
             }
@@ -529,7 +531,7 @@ STRICT RULES:
         return validated;
       } catch (validationErr) {
         lastErr = validationErr.message;
-        console.warn(`Validation failed on ${model} attempt ${attempt}: ${lastErr}`);
+        console.warn(`Validation failed on ${model} attempt ${attempt}: ${lastErr} | sample=${raw.slice(0, 220)}`);
       }
     }
   }
