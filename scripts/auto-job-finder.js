@@ -10,7 +10,7 @@ const JOOBLE_KEY = process.env.JOOBLE_API_KEY || "";
 const FB_PAGE_ID = process.env.FB_PAGE_ID;
 const FB_PAGE_ACCESS_TOKEN = process.env.FB_PAGE_ACCESS_TOKEN;
 
-const PORTAL_URL = "https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/";
+const PORTAL_URL = "https://eliteworkforceservice.com/";
 const CARD_IMAGE_PATH = path.resolve(process.cwd(), "assets/ews-job-card.jpg");
 
 const VIDEO_THEMES = [
@@ -319,7 +319,7 @@ function buildSlideSvg({ width, height, mode, job, index, total, jobsCount, toda
 
         <rect x="26" y="255" width="900" height="150" rx="30" fill="${theme.accent}" />
         <text x="476" y="316" text-anchor="middle" fill="${theme.accentText}" font-size="24" font-weight="800" font-family="DejaVu Sans, sans-serif">OFFICIAL JOB PORTAL</text>
-        <text x="476" y="372" text-anchor="middle" fill="${theme.accentText}" font-size="29" font-weight="800" font-family="DejaVu Sans, sans-serif">uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS</text>
+        <text x="476" y="372" text-anchor="middle" fill="${theme.accentText}" font-size="36" font-weight="800" font-family="DejaVu Sans, sans-serif">www.eliteworkforceservice.com</text>
       </g>
     `;
   }
@@ -339,7 +339,7 @@ function buildSlideSvg({ width, height, mode, job, index, total, jobsCount, toda
       <rect x="28" y="28" width="${width - 56}" height="${height - 56}" rx="36" fill="none" stroke="${theme.stroke}" stroke-width="2" />
       ${headerSvg}
       ${bodySvg}
-      <text x="${width / 2}" y="${footerY}" text-anchor="middle" fill="#CBD5E1" font-size="23" font-weight="700" font-family="DejaVu Sans, sans-serif">Elite Workforce Solutions  •  UAE Verified Manpower Portal</text>
+      <text x="${width / 2}" y="${footerY}" text-anchor="middle" fill="#CBD5E1" font-size="23" font-weight="700" font-family="DejaVu Sans, sans-serif">eliteworkforceservice.com  •  UAE Verified Manpower Portal</text>
     </svg>
   `;
 }
@@ -379,7 +379,7 @@ function buildAudioTrack(jobsList, totalDuration, tempDir, seed, theme) {
     .slice(0, 3)
     .map(j => `${j.title} in ${j.emirate}`)
     .join(", ");
-  const voiceScript = `${hook} Featured roles hain: ${topRoles}. Free online registration ke liye abhi Elite Workforce Solutions portal visit karein.`;
+  const voiceScript = `${hook} Featured roles hain: ${topRoles}. Free online registration ke liye abhi elite workforce service dot com visit karein.`;
 
   let hasVoice = false;
   try {
