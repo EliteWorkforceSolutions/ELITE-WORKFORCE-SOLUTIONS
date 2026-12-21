@@ -10,6 +10,93 @@ const JOOBLE_KEY = process.env.JOOBLE_API_KEY || "";
 const FB_PAGE_ID = process.env.FB_PAGE_ID;
 const FB_PAGE_ACCESS_TOKEN = process.env.FB_PAGE_ACCESS_TOKEN;
 
+const PORTAL_URL = "https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/";
+const CARD_IMAGE_PATH = path.resolve(process.cwd(), "assets/ews-job-card.jpg");
+
+const VIDEO_THEMES = [
+  {
+    name: "Royal Navy",
+    bg0: "#061024",
+    bg1: "#0F2954",
+    card: "#122C59",
+    stroke: "#3B6EC2",
+    accent: "#F59E0B",
+    accentText: "#061024",
+    pill: "#10B981",
+    transition: "slideleft",
+    freqs: [220, 277.18, 329.63]
+  },
+  {
+    name: "Emirates Emerald",
+    bg0: "#051C18",
+    bg1: "#0D3B32",
+    card: "#10453B",
+    stroke: "#2E8A78",
+    accent: "#FBBF24",
+    accentText: "#051C18",
+    pill: "#34D399",
+    transition: "wipeleft",
+    freqs: [196, 246.94, 293.66]
+  },
+  {
+    name: "Sunset Slate",
+    bg0: "#17110B",
+    bg1: "#362312",
+    card: "#422B17",
+    stroke: "#9C6434",
+    accent: "#FB923C",
+    accentText: "#17110B",
+    pill: "#38BDF8",
+    transition: "smoothleft",
+    freqs: [246.94, 311.13, 369.99]
+  },
+  {
+    name: "Midnight Indigo",
+    bg0: "#100B26",
+    bg1: "#251954",
+    card: "#2E1F66",
+    stroke: "#6B4CD4",
+    accent: "#38BDF8",
+    accentText: "#0B081C",
+    pill: "#FBBF24",
+    transition: "fade",
+    freqs: [261.63, 329.63, 392.0]
+  },
+  {
+    name: "Crimson Steel",
+    bg0: "#1A0A0E",
+    bg1: "#3A121D",
+    card: "#471624",
+    stroke: "#A83250",
+    accent: "#FACC15",
+    accentText: "#1A0A0E",
+    pill: "#4ADE80",
+    transition: "slideleft",
+    freqs: [207.65, 261.63, 311.13]
+  }
+];
+
+const VOICE_HOOKS = [
+  "Namaskar! Elite Workforce Solutions UAE mein aaj ki direct company vacancies aa gayi hain.",
+  "UAE mein urgent job dhoondh rahe hain? Aaj ki verified openings check karein.",
+  "Bina kisi agent fees ke Dubai, Sharjah aur Ajman mein seedhi bharti shuru ho gayi hai.",
+  "Aaj hi apna role select karein — UAE ki top companies mein immediate joining available hai."
+];
+
+function getRunSeed(jobsList) {
+  const hourBucket = Math.floor(Date.now() / (60 * 60 * 1000));
+  const titleHash = (jobsList[0]?.title || "EWS")
+    .split("")
+    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return hourBucket + titleHash;
+}
+
+function rotateArray(arr, offset) {
+  if (!arr.length) return [];
+  const k = ((offset % arr.length) + arr.length) % arr.length;
+  return arr.slice(k).concat(arr.slice(0, k));
+}
+
 async function fetchAllSources() {
   const rssFeeds = [
     "https://news.google.com/rss/search?q=UAE+urgent+hiring+immediate+joining+electrician+OR+helper+OR+welder+OR+HVAC+when:4d&hl=en-AE&gl=AE&ceid=AE:en",
@@ -73,7 +160,8 @@ async function generateWithFreeGemini(prompt) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json" }
         })
       }
     );
@@ -115,9 +203,39 @@ function escapeXml(str) {
     .replace(/'/g, "&apos;");
 }
 
-function trimText(str, maxLen) {
-  const clean = String(str || "").trim();
-  return clean.length > maxLen ? clean.slice(0, maxLen - 1) + "…" : clean;
+function wrapSvgLines(text, maxChars = 28, maxLines = 2) {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+
+  const lines = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxChars) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+      if (lines.length === maxLines) break;
+    }
+  }
+
+  if (lines.length < maxLines && current) {
+    lines.push(current);
+  }
+
+  if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length) {
+    lines[maxLines - 1] = lines[maxLines - 1].replace(/[.…]+$/, "") + "...";
+  }
+
+  return lines;
+}
+
+function renderTspans(text, x, startY, lineHeight, maxChars = 28, maxLines = 2) {
+  return wrapSvgLines(text, maxChars, maxLines)
+    .map((line, i) => `<tspan x="${x}" dy="${i === 0 ? startY : lineHeight}">${escapeXml(line)}</tspan>`)
+    .join("");
 }
 
 function renderSvgToPng(svg, width) {
@@ -131,22 +249,22 @@ function renderSvgToPng(svg, width) {
   return resvg.render().asPng();
 }
 
-function buildSlideSvg({ width, height, mode, job, index, total, jobsCount, todayStr }) {
+function buildSlideSvg({ width, height, mode, job, index, total, jobsCount, todayStr, theme }) {
   const isReel = height > 1500;
-  const topOffset = isReel ? 180 : 75;
+  const topOffset = isReel ? 175 : 70;
   const centerY = Math.round(height / 2);
 
   const headerSvg = `
     <g transform="translate(64, ${topOffset})">
-      <rect width="540" height="58" rx="29" fill="#102852" stroke="#2B4F8C" stroke-width="2" />
-      <rect x="22" y="17" width="8" height="24" fill="#EF4444" />
-      <rect x="30" y="17" width="24" height="8" fill="#10B981" />
-      <rect x="30" y="25" width="24" height="8" fill="#FFFFFF" />
-      <rect x="30" y="33" width="24" height="8" fill="#111827" />
-      <text x="70" y="36" fill="#F8FAFC" font-size="21" font-weight="700" font-family="DejaVu Sans, sans-serif">ELITE WORKFORCE SOLUTIONS</text>
+      <rect width="560" height="60" rx="30" fill="${theme.card}" stroke="${theme.stroke}" stroke-width="2" />
+      <rect x="22" y="18" width="8" height="24" fill="#EF4444" />
+      <rect x="30" y="18" width="24" height="8" fill="#10B981" />
+      <rect x="30" y="26" width="24" height="8" fill="#FFFFFF" />
+      <rect x="30" y="34" width="24" height="8" fill="#111827" />
+      <text x="70" y="37" fill="#F8FAFC" font-size="21" font-weight="800" font-family="DejaVu Sans, sans-serif">ELITE WORKFORCE UAE</text>
 
-      <rect x="732" y="0" width="220" height="58" rx="29" fill="#102852" stroke="#F59E0B" stroke-width="2" />
-      <text x="842" y="36" text-anchor="middle" fill="#FBBF24" font-size="21" font-weight="700" font-family="DejaVu Sans, sans-serif">${escapeXml(todayStr)}</text>
+      <rect x="722" y="0" width="230" height="60" rx="30" fill="${theme.card}" stroke="${theme.accent}" stroke-width="2" />
+      <text x="837" y="37" text-anchor="middle" fill="${theme.accent}" font-size="21" font-weight="800" font-family="DejaVu Sans, sans-serif">${escapeXml(todayStr)}</text>
     </g>
   `;
 
@@ -154,93 +272,92 @@ function buildSlideSvg({ width, height, mode, job, index, total, jobsCount, toda
 
   if (mode === "intro") {
     bodySvg = `
-      <g transform="translate(64, ${centerY - 220})">
-        <rect width="380" height="52" rx="26" fill="#F59E0B" />
-        <text x="190" y="34" text-anchor="middle" fill="#060F21" font-size="22" font-weight="800" font-family="DejaVu Sans, sans-serif">NEW UAE JOB ALERT</text>
+      <g transform="translate(64, ${centerY - 240})">
+        <rect width="390" height="54" rx="27" fill="${theme.accent}" />
+        <text x="195" y="35" text-anchor="middle" fill="${theme.accentText}" font-size="22" font-weight="800" font-family="DejaVu Sans, sans-serif">VERIFIED UAE HIRING</text>
 
-        <text x="0" y="145" fill="#FFFFFF" font-size="78" font-weight="800" font-family="DejaVu Sans, sans-serif">URGENT HIRING</text>
-        <text x="0" y="235" fill="#FBBF24" font-size="74" font-weight="800" font-family="DejaVu Sans, sans-serif">ACROSS UAE 🇦🇪</text>
+        <text x="0" y="145" fill="#FFFFFF" font-size="76" font-weight="800" font-family="DejaVu Sans, sans-serif">URGENT JOBS</text>
+        <text x="0" y="232" fill="${theme.accent}" font-size="72" font-weight="800" font-family="DejaVu Sans, sans-serif">ACROSS UAE</text>
 
-        <text x="0" y="325" fill="#CBD5E1" font-size="32" font-weight="400" font-family="DejaVu Sans, sans-serif">${jobsCount} Verified Daily &amp; Permanent Openings</text>
-        <text x="0" y="380" fill="#34D399" font-size="30" font-weight="700" font-family="DejaVu Sans, sans-serif">✓ Direct Company  •  ✓ Zero Agent Fees</text>
+        <rect x="0" y="275" width="952" height="145" rx="26" fill="${theme.card}" stroke="${theme.stroke}" stroke-width="2" />
+        <text x="36" y="335" fill="#F8FAFC" font-size="31" font-weight="700" font-family="DejaVu Sans, sans-serif">${jobsCount} Active Daily &amp; Permanent Openings</text>
+        <text x="36" y="388" fill="${theme.pill}" font-size="28" font-weight="700" font-family="DejaVu Sans, sans-serif">Direct Company Hiring  •  Zero Agent Fees</text>
       </g>
     `;
   } else if (mode === "job" && job) {
     const isDaily = job.type === "Daily Work";
-    const badgeBg = isDaily ? "#F59E0B" : "#10B981";
-    const badgeLabel = isDaily ? "DAILY / URGENT JOINING" : "PERMANENT COMPANY ROLE";
-    const title = escapeXml(trimText(job.title, 28));
-    const company = escapeXml(trimText(job.company, 36));
-    const location = escapeXml(trimText(`${job.location} (${job.emirate})`, 40));
-    const salary = escapeXml(trimText(job.salary, 36));
+    const badgeBg = isDaily ? theme.accent : theme.pill;
+    const badgeLabel = isDaily ? "DAILY / IMMEDIATE JOINING" : "PERMANENT COMPANY ROLE";
+    const titleLines = wrapSvgLines(job.title, 26, 2);
+    const titleShift = titleLines.length > 1 ? 46 : 0;
 
     bodySvg = `
-      <g transform="translate(64, ${centerY - 310})">
-        <text x="0" y="0" fill="#93C5FD" font-size="26" font-weight="700" letter-spacing="2" font-family="DejaVu Sans, sans-serif">VACANCY ${index + 1} OF ${total}</text>
+      <g transform="translate(64, ${centerY - 325})">
+        <text x="0" y="0" fill="#CBD5E1" font-size="25" font-weight="800" font-family="DejaVu Sans, sans-serif">OPENING ${index + 1} OF ${total}</text>
 
-        <rect x="0" y="34" width="952" height="540" rx="32" fill="#0F2244" stroke="#2B4F8C" stroke-width="3" />
-        <rect x="0" y="34" width="952" height="14" rx="7" fill="${badgeBg}" />
+        <rect x="0" y="32" width="952" height="${565 + titleShift}" rx="34" fill="${theme.card}" stroke="${theme.stroke}" stroke-width="3" />
+        <rect x="0" y="32" width="952" height="14" rx="7" fill="${badgeBg}" />
 
-        <rect x="44" y="84" width="380" height="52" rx="26" fill="${badgeBg}" />
-        <text x="234" y="117" text-anchor="middle" fill="#060F21" font-size="21" font-weight="800" font-family="DejaVu Sans, sans-serif">${badgeLabel}</text>
+        <rect x="44" y="82" width="420" height="52" rx="26" fill="${badgeBg}" />
+        <text x="254" y="115" text-anchor="middle" fill="${theme.accentText}" font-size="21" font-weight="800" font-family="DejaVu Sans, sans-serif">${badgeLabel}</text>
 
-        <text x="44" y="215" fill="#FFFFFF" font-size="48" font-weight="800" font-family="DejaVu Sans, sans-serif">${title}</text>
-        <text x="44" y="280" fill="#FBBF24" font-size="30" font-weight="700" font-family="DejaVu Sans, sans-serif">🏢 ${company}</text>
-        <text x="44" y="345" fill="#E2E8F0" font-size="28" font-weight="400" font-family="DejaVu Sans, sans-serif">📍 ${location}</text>
-        <text x="44" y="410" fill="#34D399" font-size="30" font-weight="700" font-family="DejaVu Sans, sans-serif">💰 ${salary}</text>
+        <text x="44" y="0" fill="#FFFFFF" font-size="44" font-weight="800" font-family="DejaVu Sans, sans-serif">${renderTspans(job.title, 44, 198, 50, 26, 2)}</text>
+        <text x="44" y="${275 + titleShift}" fill="${theme.accent}" font-size="28" font-weight="700" font-family="DejaVu Sans, sans-serif">${renderTspans(`COMPANY: ${job.company}`, 44, 0, 34, 38, 1)}</text>
+        <text x="44" y="${336 + titleShift}" fill="#E2E8F0" font-size="27" font-weight="600" font-family="DejaVu Sans, sans-serif">${renderTspans(`LOCATION: ${job.location} (${job.emirate})`, 44, 0, 34, 40, 1)}</text>
+        <text x="44" y="${398 + titleShift}" fill="${theme.pill}" font-size="28" font-weight="800" font-family="DejaVu Sans, sans-serif">${renderTspans(`PACKAGE: ${job.salary}`, 44, 0, 34, 38, 1)}</text>
 
-        <rect x="44" y="462" width="864" height="72" rx="18" fill="#163161" />
-        <text x="476" y="506" text-anchor="middle" fill="#FFFFFF" font-size="25" font-weight="700" font-family="DejaVu Sans, sans-serif">Category: ${escapeXml(job.category)} • Direct Apply</text>
+        <rect x="44" y="${456 + titleShift}" width="864" height="76" rx="20" fill="${theme.bg0}" stroke="${theme.stroke}" stroke-width="2" />
+        <text x="476" y="${502 + titleShift}" text-anchor="middle" fill="#FFFFFF" font-size="25" font-weight="700" font-family="DejaVu Sans, sans-serif">Trade: ${escapeXml(job.category)}  •  Free Online Apply</text>
       </g>
     `;
   } else {
     bodySvg = `
-      <g transform="translate(64, ${centerY - 250})">
-        <text x="476" y="40" text-anchor="middle" fill="#FBBF24" font-size="30" font-weight="800" letter-spacing="2" font-family="DejaVu Sans, sans-serif">READY TO START WORK?</text>
-        <text x="476" y="130" text-anchor="middle" fill="#FFFFFF" font-size="66" font-weight="800" font-family="DejaVu Sans, sans-serif">APPLY ONLINE NOW</text>
-        <text x="476" y="200" text-anchor="middle" fill="#CBD5E1" font-size="30" font-weight="400" font-family="DejaVu Sans, sans-serif">100% Free Registration • Direct Employer Contact</text>
+      <g transform="translate(64, ${centerY - 255})">
+        <text x="476" y="35" text-anchor="middle" fill="${theme.accent}" font-size="28" font-weight="800" font-family="DejaVu Sans, sans-serif">START YOUR UAE CAREER TODAY</text>
+        <text x="476" y="122" text-anchor="middle" fill="#FFFFFF" font-size="64" font-weight="800" font-family="DejaVu Sans, sans-serif">APPLY ONLINE NOW</text>
+        <text x="476" y="190" text-anchor="middle" fill="#CBD5E1" font-size="29" font-weight="600" font-family="DejaVu Sans, sans-serif">100% Free Registration  •  Direct Employer Contact</text>
 
-        <rect x="36" y="265" width="880" height="140" rx="28" fill="url(#goldGrad)" />
-        <text x="476" y="325" text-anchor="middle" fill="#060F21" font-size="26" font-weight="800" font-family="DejaVu Sans, sans-serif">VISIT OUR OFFICIAL JOB PORTAL</text>
-        <text x="476" y="378" text-anchor="middle" fill="#060F21" font-size="36" font-weight="800" font-family="DejaVu Sans, sans-serif">www.eliteworkforceservice.com</text>
+        <rect x="26" y="255" width="900" height="150" rx="30" fill="${theme.accent}" />
+        <text x="476" y="316" text-anchor="middle" fill="${theme.accentText}" font-size="24" font-weight="800" font-family="DejaVu Sans, sans-serif">OFFICIAL JOB PORTAL</text>
+        <text x="476" y="372" text-anchor="middle" fill="${theme.accentText}" font-size="29" font-weight="800" font-family="DejaVu Sans, sans-serif">uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS</text>
       </g>
     `;
   }
 
-  const footerY = height - (isReel ? 180 : 95);
+  const footerY = height - (isReel ? 175 : 90);
 
   return `
     <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#050D1D" />
-          <stop offset="50%" stop-color="#0B1E40" />
-          <stop offset="100%" stop-color="#061226" />
-        </linearGradient>
-        <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#F59E0B" />
-          <stop offset="100%" stop-color="#FBBF24" />
+          <stop offset="0%" stop-color="${theme.bg0}" />
+          <stop offset="55%" stop-color="${theme.bg1}" />
+          <stop offset="100%" stop-color="${theme.bg0}" />
         </linearGradient>
       </defs>
       <rect width="${width}" height="${height}" fill="url(#bgGrad)" />
-      <rect x="28" y="28" width="${width - 56}" height="${height - 56}" rx="36" fill="none" stroke="#1E3A6E" stroke-width="2" />
+      <rect x="28" y="28" width="${width - 56}" height="${height - 56}" rx="36" fill="none" stroke="${theme.stroke}" stroke-width="2" />
       ${headerSvg}
       ${bodySvg}
-      <text x="${width / 2}" y="${footerY}" text-anchor="middle" fill="#94A3B8" font-size="24" font-weight="700" font-family="DejaVu Sans, sans-serif">eliteworkforceservice.com  •  UAE Workforce Network</text>
+      <text x="${width / 2}" y="${footerY}" text-anchor="middle" fill="#CBD5E1" font-size="23" font-weight="700" font-family="DejaVu Sans, sans-serif">Elite Workforce Solutions  •  UAE Verified Manpower Portal</text>
     </svg>
   `;
 }
 
-function buildAudioTrack(jobsList, totalDuration, tempDir) {
+function buildAudioTrack(jobsList, totalDuration, tempDir, seed, theme) {
   const mixedAudioPath = path.join(tempDir, "final_audio.m4a");
   const bgMusicPath = path.join(tempDir, "bg_music.wav");
   const voiceMp3Path = path.join(tempDir, "voiceover.mp3");
 
+  const [f1, f2, f3] = theme.freqs;
+  const pulseHz = seed % 2 === 0 ? 2 : 3;
+  const cutoff = 1500 + (seed % 4) * 200;
+
   const musicExpr =
-    "0.16*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*2*t)) + " +
-    "0.12*sin(2*PI*277.18*t)*(0.5+0.5*cos(2*PI*1.5*t)) + " +
-    "0.12*sin(2*PI*329.63*t)*(0.6+0.4*sin(2*PI*1*t)) + " +
-    "0.08*sin(2*PI*440*t)*exp(-2*mod(t,0.5))";
+    `0.15*sin(2*PI*${f1}*t)*(0.6+0.4*sin(2*PI*${pulseHz}*t)) + ` +
+    `0.11*sin(2*PI*${f2}*t)*(0.5+0.5*cos(2*PI*1.5*t)) + ` +
+    `0.11*sin(2*PI*${f3}*t)*(0.6+0.4*sin(2*PI*1*t)) + ` +
+    `0.07*sin(2*PI*${f1 * 2}*t)*exp(-2.5*mod(t,0.5))`;
 
   execFileSync(
     "ffmpeg",
@@ -251,18 +368,18 @@ function buildAudioTrack(jobsList, totalDuration, tempDir) {
       "-i",
       `aevalsrc='${musicExpr}|${musicExpr}':s=44100:d=${totalDuration.toFixed(2)}`,
       "-af",
-      `lowpass=f=1800,afade=t=in:st=0:d=1,afade=t=out:st=${Math.max(1, totalDuration - 1.5).toFixed(2)}:d=1.5`,
+      `lowpass=f=${cutoff},afade=t=in:st=0:d=1,afade=t=out:st=${Math.max(1, totalDuration - 1.5).toFixed(2)}:d=1.5`,
       bgMusicPath
     ],
     { stdio: "pipe" }
   );
 
+  const hook = VOICE_HOOKS[seed % VOICE_HOOKS.length];
   const topRoles = jobsList
     .slice(0, 3)
     .map(j => `${j.title} in ${j.emirate}`)
     .join(", ");
-
-  const voiceScript = `Namaskar! Elite Workforce Solutions UAE mein aaj urgent daily aur permanent vacancies aayi hain, jaise ${topRoles}. Direct company hiring hai, bina kisi agent fees ke. Abhi online apply karne ke liye visit karein elite workforce service dot com.`;
+  const voiceScript = `${hook} Featured roles hain: ${topRoles}. Free online registration ke liye abhi Elite Workforce Solutions portal visit karein.`;
 
   let hasVoice = false;
   try {
@@ -272,10 +389,9 @@ function buildAudioTrack(jobsList, totalDuration, tempDir) {
     });
     if (fs.existsSync(voiceMp3Path) && fs.statSync(voiceMp3Path).size > 1000) {
       hasVoice = true;
-      console.log("AI Hindi/English voiceover generated successfully.");
     }
   } catch (err) {
-    console.warn("Voiceover skipped (using background music only):", err.message);
+    console.warn("Voiceover skipped:", err.message);
   }
 
   if (hasVoice) {
@@ -288,7 +404,7 @@ function buildAudioTrack(jobsList, totalDuration, tempDir) {
         "-i",
         voiceMp3Path,
         "-filter_complex",
-        "[0:a]volume=0.35[bg];[1:a]adelay=500|500,volume=1.65[vo];[bg][vo]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+        "[0:a]volume=0.32[bg];[1:a]adelay=450|450,volume=1.7[vo];[bg][vo]amix=inputs=2:duration=first:dropout_transition=2[aout]",
         "-map",
         "[aout]",
         "-t",
@@ -323,108 +439,94 @@ function buildAudioTrack(jobsList, totalDuration, tempDir) {
   return mixedAudioPath;
 }
 
-function buildRecruitmentVideo(jobsList, width, height, outputPath) {
+function buildRecruitmentVideo(jobsList, width, height, outputPath, seed, theme) {
   const featured = jobsList.slice(0, 4);
-  const todayStr = new Date().toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Dubai"
-  }).toUpperCase();
+  const todayStr = new Date()
+    .toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Dubai"
+    })
+    .toUpperCase();
 
   const tempDir = fs.mkdtempSync("/tmp/ews-video-");
-  const slides = [];
-
-  slides.push({
-    svg: buildSlideSvg({ width, height, mode: "intro", jobsCount: jobsList.length, todayStr }),
-    duration: 3.5
-  });
-
-  featured.forEach((job, idx) => {
-    slides.push({
-      svg: buildSlideSvg({
-        width,
-        height,
-        mode: "job",
-        job,
-        index: idx,
-        total: featured.length,
-        todayStr
-      }),
-      duration: 3.8
-    });
-  });
-
-  slides.push({
-    svg: buildSlideSvg({ width, height, mode: "cta", todayStr }),
-    duration: 4.0
-  });
+  const slides = [
+    { svg: buildSlideSvg({ width, height, mode: "intro", jobsCount: jobsList.length, todayStr, theme }), duration: 3.4 },
+    ...featured.map((job, idx) => ({
+      svg: buildSlideSvg({ width, height, mode: "job", job, index: idx, total: featured.length, todayStr, theme }),
+      duration: 3.7
+    })),
+    { svg: buildSlideSvg({ width, height, mode: "cta", todayStr, theme }), duration: 3.8 }
+  ];
 
   const ffInputs = [];
   const filterParts = [];
   const fadeDur = 0.45;
+  let coverPngBuffer = null;
 
   slides.forEach((slide, i) => {
+    const pngBuf = renderSvgToPng(slide.svg, width);
+    if (i === 0) coverPngBuffer = pngBuf;
     const pngPath = path.join(tempDir, `slide_${i}.png`);
-    fs.writeFileSync(pngPath, renderSvgToPng(slide.svg, width));
+    fs.writeFileSync(pngPath, pngBuf);
     ffInputs.push("-loop", "1", "-t", String(slide.duration), "-i", pngPath);
     filterParts.push(`[${i}:v]fps=30,format=yuv420p,setsar=1[v${i}]`);
   });
 
   let prevLabel = "v0";
   let offset = slides[0].duration - fadeDur;
-
   for (let i = 1; i < slides.length; i++) {
     const outLabel = i === slides.length - 1 ? "vout" : `xf${i}`;
     filterParts.push(
-      `[${prevLabel}][v${i}]xfade=transition=fade:duration=${fadeDur}:offset=${offset.toFixed(2)}[${outLabel}]`
+      `[${prevLabel}][v${i}]xfade=transition=${theme.transition}:duration=${fadeDur}:offset=${offset.toFixed(2)}[${outLabel}]`
     );
     prevLabel = outLabel;
     offset += slides[i].duration - fadeDur;
   }
 
   const totalDuration = offset + fadeDur;
-  const mixedAudioPath = buildAudioTrack(featured, totalDuration, tempDir);
-  const audioIdx = slides.length;
+  const mixedAudioPath = buildAudioTrack(featured, totalDuration, tempDir, seed, theme);
   ffInputs.push("-i", mixedAudioPath);
 
-  const args = [
-    "-y",
-    ...ffInputs,
-    "-filter_complex",
-    filterParts.join(";"),
-    "-map",
-    `[${prevLabel}]`,
-    "-map",
-    `${audioIdx}:a`,
-    "-t",
-    totalDuration.toFixed(2),
-    "-c:v",
-    "libx264",
-    "-preset",
-    "fast",
-    "-crf",
-    "23",
-    "-pix_fmt",
-    "yuv420p",
-    "-c:a",
-    "aac",
-    "-b:a",
-    "128k",
-    "-movflags",
-    "+faststart",
-    outputPath
-  ];
+  execFileSync(
+    "ffmpeg",
+    [
+      "-y",
+      ...ffInputs,
+      "-filter_complex",
+      filterParts.join(";"),
+      "-map",
+      `[${prevLabel}]`,
+      "-map",
+      `${slides.length}:a`,
+      "-t",
+      totalDuration.toFixed(2),
+      "-c:v",
+      "libx264",
+      "-preset",
+      "fast",
+      "-crf",
+      "23",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "128k",
+      "-movflags",
+      "+faststart",
+      outputPath
+    ],
+    { stdio: "pipe" }
+  );
 
-  execFileSync("ffmpeg", args, { stdio: "pipe" });
   fs.rmSync(tempDir, { recursive: true, force: true });
-  return outputPath;
+  return coverPngBuffer;
 }
 
 function buildHashtags(jobsList) {
   const tags = new Set();
-
-  // 1. Job-specific trade & title hashtags first (e.g. #HVAC, #Electrician, #Welder, #Plumber, #Helper)
   const tradeKeywords = [
     { key: "hvac", tag: "#HVAC" },
     { key: "electrician", tag: "#Electrician" },
@@ -437,52 +539,103 @@ function buildHashtags(jobsList) {
     { key: "storekeeper", tag: "#Storekeeper" },
     { key: "logistics", tag: "#Logistics" },
     { key: "driver", tag: "#Driver" },
-    { key: "helper", tag: "#Helper" },
-    { key: "carpenter", tag: "#Carpenter" },
-    { key: "painter", tag: "#Painter" },
-    { key: "technician", tag: "#Technician" },
-    { key: "foreman", tag: "#Foreman" },
-    { key: "scaffolder", tag: "#Scaffolder" },
-    { key: "steel fixer", tag: "#SteelFixer" }
+    { key: "helper", tag: "#Helper" }
   ];
 
   jobsList.forEach(j => {
     const combined = `${j.title || ""} ${j.category || ""}`.toLowerCase();
-
     tradeKeywords.forEach(({ key, tag }) => {
-      if (combined.includes(key)) {
-        tags.add(tag);
-      }
+      if (combined.includes(key)) tags.add(tag);
     });
 
-    // Category parts as both direct tag (#HVAC) and job tag (#HVACJobs)
-    String(j.category || "")
-      .split("/")
-      .map(w => w.trim().replace(/[^a-zA-Z0-9]/g, ""))
-      .filter(Boolean)
-      .forEach(w => {
-        tags.add(`#${w}`);
-        tags.add(`#${w}Jobs`);
-      });
-
-    // Emirate-specific hiring tag (#DubaiJobs, #AjmanJobs, etc.)
     const emirateClean = String(j.emirate || "").replace(/[^a-zA-Z0-9]/g, "");
-    if (emirateClean) {
-      tags.add(`#${emirateClean}Jobs`);
-    }
+    if (emirateClean) tags.add(`#${emirateClean}Jobs`);
   });
 
-  // 2. Core UAE Recruitment Hashtags
-  [
-    "#UAEJobs",
-    "#GulfJobs",
-    "#UrgentHiring",
-    "#WalkInInterview",
-    "#DailyWorkUAE",
-    "#EliteWorkforceSolutions"
-  ].forEach(t => tags.add(t));
+  ["#UAEJobs", "#GulfJobs", "#UrgentHiring", "#WalkInInterview", "#DailyWorkUAE", "#EliteWorkforceSolutions"].forEach(
+    t => tags.add(t)
+  );
 
-  return Array.from(tags).slice(0, 22).join(" ");
+  return Array.from(tags).slice(0, 20).join(" ");
+}
+
+async function publishTextStatus(message) {
+  const res = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/feed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, access_token: FB_PAGE_ACCESS_TOKEN })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.id) throw new Error("FB text status failed: " + JSON.stringify(data));
+  console.log("Facebook Text Status published:", data.id);
+}
+
+async function uploadUnpublishedPhoto(buffer, mime, fileName) {
+  const formData = new FormData();
+  formData.append("source", new Blob([buffer], { type: mime }), fileName);
+  formData.append("published", "false");
+  formData.append("access_token", FB_PAGE_ACCESS_TOKEN);
+
+  const res = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/photos`, {
+    method: "POST",
+    body: formData
+  });
+  const data = await res.json();
+  if (!res.ok || !data.id) {
+    throw new Error("FB unpublished photo failed: " + JSON.stringify(data));
+  }
+  return data.id;
+}
+
+async function publishStatusWithImages(statusMessage, images = []) {
+  const validImages = images.filter(img => img && img.buffer && img.buffer.length > 0);
+  if (validImages.length === 0) {
+    return publishTextStatus(statusMessage);
+  }
+
+  const mediaIds = [];
+  for (const img of validImages.slice(0, 4)) {
+    const id = await uploadUnpublishedPhoto(img.buffer, img.mime, img.fileName);
+    mediaIds.push({ media_fbid: id });
+  }
+
+  const res = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/feed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: statusMessage,
+      attached_media: mediaIds,
+      access_token: FB_PAGE_ACCESS_TOKEN
+    })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.id) {
+    throw new Error("FB status + images failed: " + JSON.stringify(data));
+  }
+  console.log("Facebook Status + Images published:", data.id);
+  return data.id;
+}
+
+async function publishPhotoPost(fallbackPngBuffer, caption) {
+  const hasSavedCard = fs.existsSync(CARD_IMAGE_PATH);
+  const buffer = hasSavedCard ? fs.readFileSync(CARD_IMAGE_PATH) : fallbackPngBuffer;
+  const mime = hasSavedCard ? "image/jpeg" : "image/png";
+  const fileName = hasSavedCard ? "ews-job-card.jpg" : "ews-job-alert.png";
+
+  if (!buffer || !buffer.length) throw new Error("FB image buffer is empty.");
+
+  const formData = new FormData();
+  formData.append("source", new Blob([buffer], { type: mime }), fileName);
+  formData.append("caption", caption);
+  formData.append("access_token", FB_PAGE_ACCESS_TOKEN);
+
+  const res = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/photos`, {
+    method: "POST",
+    body: formData
+  });
+  const data = await res.json();
+  if (!res.ok || !data.id) throw new Error("FB photo post failed: " + JSON.stringify(data));
+  console.log("Facebook Photo Post published:", data.id);
 }
 
 async function publishFeedVideo(videoPath, title, description) {
@@ -499,9 +652,9 @@ async function publishFeedVideo(videoPath, title, description) {
   });
   const data = await res.json();
   if (res.ok && data.id) {
-    console.log("Facebook Feed Video published! Video ID:", data.id);
+    console.log("Facebook Feed Video published:", data.id);
   } else {
-    console.error("Facebook Feed Video failed:", JSON.stringify(data));
+    throw new Error("Facebook Feed Video failed: " + JSON.stringify(data));
   }
 }
 
@@ -518,8 +671,7 @@ async function publishFacebookReel(videoPath, description) {
   });
   const startData = await startRes.json();
   if (!startRes.ok || !startData.video_id || !startData.upload_url) {
-    console.error("Facebook Reel start failed:", JSON.stringify(startData));
-    return;
+    throw new Error("Facebook Reel start failed: " + JSON.stringify(startData));
   }
 
   const uploadRes = await fetch(startData.upload_url, {
@@ -534,8 +686,7 @@ async function publishFacebookReel(videoPath, description) {
   });
   const uploadData = await uploadRes.json();
   if (!uploadRes.ok || !uploadData.success) {
-    console.error("Facebook Reel binary upload failed:", JSON.stringify(uploadData));
-    return;
+    throw new Error("Facebook Reel binary upload failed: " + JSON.stringify(uploadData));
   }
 
   const finishRes = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE_ID}/video_reels`, {
@@ -551,9 +702,9 @@ async function publishFacebookReel(videoPath, description) {
   });
   const finishData = await finishRes.json();
   if (finishRes.ok && finishData.success) {
-    console.log("Facebook Reel published successfully! Video ID:", startData.video_id);
+    console.log("Facebook Reel published:", startData.video_id);
   } else {
-    console.error("Facebook Reel publish failed:", JSON.stringify(finishData));
+    throw new Error("Facebook Reel publish failed: " + JSON.stringify(finishData));
   }
 }
 
@@ -563,9 +714,11 @@ async function postBothToFacebookPage(socialCaption, freshJobs) {
     return;
   }
 
-  const websiteUrl = "https://eliteworkforceservice.com/";
   const approvedJobs = freshJobs.filter(j => j.status === "approved");
-  const jobsToHighlight = (approvedJobs.length > 0 ? approvedJobs : freshJobs).slice(0, 5);
+  const basePool = approvedJobs.length > 0 ? approvedJobs : freshJobs;
+  const seed = getRunSeed(basePool);
+  const theme = VIDEO_THEMES[seed % VIDEO_THEMES.length];
+  const jobsToHighlight = rotateArray(basePool, seed).slice(0, 5);
 
   const jobSummaryLines = jobsToHighlight
     .map(j => `• ${j.title} (${j.emirate}) — ${j.type}`)
@@ -575,22 +728,52 @@ async function postBothToFacebookPage(socialCaption, freshJobs) {
   const cleanCaption = (socialCaption || "").replace(/#\w+/g, "").trim();
 
   const finalMessage = cleanCaption
-    ? `${cleanCaption}\n\n📋 Latest Openings:\n${jobSummaryLines}\n\n👉 Apply Online Now: ${websiteUrl}\n\n${hashtagsBlock}`
-    : `🇦🇪 New UAE Daily & Permanent Job Vacancies!\n\n${jobSummaryLines}\n\n✅ Direct Company & Verified Manpower Requirements — No Agent Fees!\n👉 Apply Now: ${websiteUrl}\n\n${hashtagsBlock}`;
+    ? `${cleanCaption}\n\nLatest Openings:\n${jobSummaryLines}\n\nApply Online Now: ${PORTAL_URL}\n\n${hashtagsBlock}`
+    : `New UAE Daily & Permanent Job Vacancies!\n\n${jobSummaryLines}\n\nDirect Company & Verified Manpower Requirements — Zero Agent Fees!\nApply Now: ${PORTAL_URL}\n\n${hashtagsBlock}`;
+
+  const shortStatus = `URGENT UAE HIRING ALERT (${jobsToHighlight.length} New Openings)\n\n${jobSummaryLines}\n\nFree Online Registration: ${PORTAL_URL}\n${hashtagsBlock}`;
 
   const videoTitle = `URGENT UAE HIRING (${jobsToHighlight.length} Openings) | Elite Workforce Solutions`;
   const feedVideoPath = "/tmp/ews-feed-1080x1350.mp4";
   const reelVideoPath = "/tmp/ews-reel-1080x1920.mp4";
 
+  let feedCoverPng = null;
   try {
-    console.log("Rendering 1080x1350 Feed Video & 1080x1920 Vertical Reel with Voice & Music...");
-    buildRecruitmentVideo(jobsToHighlight, 1080, 1350, feedVideoPath);
-    buildRecruitmentVideo(jobsToHighlight, 1080, 1920, reelVideoPath);
+    console.log(`Rendering with theme "${theme.name}" & transition "${theme.transition}"...`);
+    feedCoverPng = buildRecruitmentVideo(jobsToHighlight, 1080, 1350, feedVideoPath, seed, theme);
+    buildRecruitmentVideo(jobsToHighlight, 1080, 1920, reelVideoPath, seed + 1, theme);
 
-    await publishFeedVideo(feedVideoPath, videoTitle, finalMessage);
-    await publishFacebookReel(reelVideoPath, finalMessage);
+    const imagesToPost = [];
+    if (fs.existsSync(CARD_IMAGE_PATH)) {
+      imagesToPost.push({
+        buffer: fs.readFileSync(CARD_IMAGE_PATH),
+        mime: "image/jpeg",
+        fileName: "ews-job-card.jpg"
+      });
+    }
+    if (feedCoverPng && feedCoverPng.length > 0) {
+      imagesToPost.push({
+        buffer: feedCoverPng,
+        mime: "image/png",
+        fileName: "ews-cover-slide.png"
+      });
+    }
+
+    const publishTasks = [
+      ["Status + Images", () => publishStatusWithImages(shortStatus, imagesToPost)],
+      ["Feed Video", () => publishFeedVideo(feedVideoPath, videoTitle, finalMessage)],
+      ["Facebook Reel", () => publishFacebookReel(reelVideoPath, finalMessage)]
+    ];
+
+    for (const [label, taskFn] of publishTasks) {
+      try {
+        await taskFn();
+      } catch (err) {
+        console.error(`[${label}] failed (continuing next):`, err.message);
+      }
+    }
   } catch (err) {
-    console.error("Dual Video Post error:", err.message);
+    console.error("Video render error:", err.message);
   } finally {
     [feedVideoPath, reelVideoPath].forEach(p => {
       if (fs.existsSync(p)) fs.unlinkSync(p);
@@ -622,7 +805,7 @@ async function runProJobFinder() {
   - Assign "trust_score" (1 to 10): 8-10 if direct company walk-in or verified portal link exists; 5-7 if details are partial.
   - Estimate accurate area Latitude ("lat") and Longitude ("lng") in UAE (e.g., Al Quoz, Sajja, Ajman Industrial, Mussafah).
 
-  Also generate ONE ready-to-post bilingual (English + Hindi) Facebook caption promoting these new UAE Daily & Permanent jobs on Elite Workforce Solutions (https://eliteworkforceservice.com/).
+  Also generate ONE ready-to-post bilingual (English + Hindi) Facebook caption promoting these new UAE Daily & Permanent jobs on Elite Workforce Solutions (${PORTAL_URL}).
 
   Return ONLY valid raw JSON (no markdown) in this exact object structure:
   {
@@ -660,7 +843,9 @@ async function runProJobFinder() {
     headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
   });
   const existing = await existingRes.json();
-  const seen = new Set((Array.isArray(existing) ? existing : []).map(j => `${j.company}_${j.title}`.toLowerCase()));
+  const seen = new Set(
+    (Array.isArray(existing) ? existing : []).map(j => `${j.company}_${j.title}`.toLowerCase())
+  );
 
   const freshJobs = jobs
     .filter(j => j.title && !seen.has(`${j.company}_${j.title}`.toLowerCase()))
