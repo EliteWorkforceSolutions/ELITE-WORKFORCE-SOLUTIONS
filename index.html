@@ -1062,19 +1062,8 @@ textarea{min-height:115px;resize:vertical}
       <h1 data-i18n="hero_title">Connecting Companies With <span style="color:var(--gold)">Skilled Workforce</span></h1>
       <p class="hero-lead" data-i18n="hero_desc">Elite Workforce Solutions connects UAE companies with manpower suppliers and skilled workforce for project requirements.</p>
       
-      <!-- HERO ACTION BUTTONS: CREATE ACCOUNT, JOIN AS SUPPLIER, AZAD VISA WORKER -->
-      <div class="hero-buttons">
-        <div class="hero-timesheet-box" style="min-width: unset; padding: 6px;">
-          <button onclick="openAdvanceAuthModal('register')" class="btn btn-primary" style="padding: 10px 16px;"><i class="fa-solid fa-user-plus"></i> Create Account</button>
-        </div>
-        <!-- JOIN AS SUPPLIER BUTTON CALLS CHECK FUNCTION -->
-        <div class="hero-timesheet-box" style="min-width: unset; padding: 6px;">
-          <button onclick="checkUserAuthBeforeAction(() => openSupplierModal())" class="btn btn-outline" style="padding: 10px 16px;"><i class="fa-solid fa-truck-field"></i> Join as Supplier</button>
-        </div>
-        <div class="hero-timesheet-box" style="min-width: unset; padding: 6px;">
-          <button onclick="checkUserAuthBeforeAction(() => openAzadModal())" class="btn btn-azad-hero" style="padding: 10px 16px;" data-i18n="btn_azad"><i class="fa-solid fa-id-card"></i> 🇦🇪 Azad Visa Worker</button>
-        </div>
-      </div>
+            <!-- HERO ACTION BUTTONS MOVED TO PRIVATE CRM -->
+      <div class="hero-buttons" style="display: none;"></div>
 
       <!-- HOME SCREEN PWA SHORTCUT INSTALL BUTTON & INSTRUCTION BOX -->
       <div class="shortcut-hero-box" id="shortcutContainer">
