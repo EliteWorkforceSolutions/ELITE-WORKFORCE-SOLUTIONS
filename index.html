@@ -820,14 +820,18 @@ textarea{min-height:115px;resize:vertical}
 
 /* Responsive Navigation Styles */
 @media(max-width:992px){
+  .hero{min-height:auto !important;padding:12px 15px 24px 15px !important;}
   .hero-container{grid-template-columns:1fr;text-align:left}
-  .hero-lead{margin:0 0 30px 0}
-  .hero-buttons{justify-content:flex-start}
+  .hero-lead{margin:0 0 14px 0 !important;font-size:15px !important;}
+  .hero-widgets-container{margin-bottom:14px !important;gap:10px !important;}
+  .hero-buttons{justify-content:flex-start;display:none !important;margin:0 !important;padding:0 !important;height:0 !important;}
+  .shortcut-hero-box{display:none !important;margin:0 !important;padding:0 !important;height:0 !important;}
   .menu-btn{display:block}
   .nav-links{display:none;position:absolute;top:100%;left:0;width:100%;background:var(--white);flex-direction:column;padding:20px;box-shadow:0 10px 20px rgba(0,0,0,0.1);align-items:flex-start}
   .nav-links.active{display:flex}
   .about-grid, .careers-grid, .contact-grid {grid-template-columns: 1fr !important;}
-  .hero h1 {font-size: 34px;}
+  .hero h1 {font-size:32px !important;margin-bottom:12px !important;}
+  section{padding:40px 15px !important;}
 }
 
 /* =============================================================
