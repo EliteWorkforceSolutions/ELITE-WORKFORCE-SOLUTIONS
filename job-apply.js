@@ -95,6 +95,19 @@
         transform: scale(0.96) !important;
       }
 
+      .ews-post-job-trigger {
+        background: linear-gradient(135deg, #b45309 0%, #d97706 55%, #f59e0b 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid #fde68a !important;
+        border-radius: 10px !important;
+        padding: 8px 13px !important;
+        font-size: 12px !important;
+        font-weight: 800 !important;
+        cursor: pointer !important;
+        box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3) !important;
+        white-space: nowrap !important;
+      }
+
       .ews-ai-pill,
       .ews-ai-type-pill {
         padding: 6px 12px;
@@ -169,7 +182,7 @@
   }
 
   // =========================================================================
-  // SAFE CLEANUP FOR BROKEN SCRAPER CARDS (NO INNERHTML OVERWRITE / NO NESTING)
+  // SAFE CLEANUP FOR BROKEN SCRAPER CARDS
   // =========================================================================
   function isBrokenScraperText(txt) {
     const lower = String(txt || '').toLowerCase();
@@ -197,7 +210,7 @@
   }
 
   // =========================================================================
-  // PART 1: MAIN PAGE (index.html) - 1-CLICK APPLY + COMPANY/MANPOWER FORM
+  // PART 1: MAIN PAGE (index.html) - 1-CLICK APPLY + PUBLIC POST JOB MODAL
   // =========================================================================
   async function syncJobApplicationStats() {
     try {
@@ -214,6 +227,7 @@
         liveJobCounts = json.countsByJob || {};
         myAppliedJobIds = json.appliedJobIds || [];
         decorateJobCardsWithStats();
+        renderFilteredAiJobs();
       }
     } catch (e) {}
   }
@@ -267,13 +281,171 @@
     });
   }
 
+  function injectPublicPostJobModal() {
+    if (isPrivetRcmPage() || document.getElementById('ewsPublicPostJobModal')) return;
+
+    const modal = document.createElement('div');
+    modal.id = 'ewsPublicPostJobModal';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(4,15,36,0.78);z-index:99999;align-items:center;justify-content:center;padding:14px;font-family:Inter,Arial,sans-serif;';
+    modal.innerHTML = `
+      <div style="background:#ffffff;width:100%;max-width:440px;border-radius:18px;padding:18px;box-shadow:0 20px 45px rgba(0,0,0,0.35);border:1px solid #93c5fd;max-height:92vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:16px;font-weight:800;color:#061b3a;">➕ Post a Job Vacancy (Free)</div>
+            <div style="font-size:11px;color:#059669;font-weight:700;">Goes live after quick Admin approval & boost</div>
+          </div>
+          <button type="button" onclick="ewsClosePostJobModal()" style="background:#f1f5f9;border:0;width:30px;height:30px;border-radius:50%;font-weight:800;cursor:pointer;color:#334155;">✕</button>
+        </div>
+
+        <form id="ewsPublicPostJobForm" onsubmit="ewsSubmitPublicJob(event)">
+          <div style="margin-bottom:9px;">
+            <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">Posting As</label>
+            <select id="pubJobPosterType" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;font-weight:600;background:#f8fafc;">
+              <option value="Direct Company">🏢 Direct Company (Employer)</option>
+              <option value="Manpower Supplier">👷 Manpower Supplier / Agency</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom:9px;">
+            <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">Company / Agency Name *</label>
+            <input type="text" id="pubJobCompany" required placeholder="e.g. Al Noor Electromechanical LLC" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;box-sizing:border-box;">
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;">
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">Trade / Job Title *</label>
+              <input type="text" id="pubJobTitle" required placeholder="e.g. 5 Electricians" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">Job Type *</label>
+              <select id="pubJobType" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;font-weight:700;color:#0284c7;background:#f8fafc;">
+                <option value="daily">⚡ Daily Work</option>
+                <option value="permanent">💼 Permanent Job</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;">
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">Emirate / Location *</label>
+              <select id="pubJobLocation" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;background:#f8fafc;">
+                <option value="Dubai">Dubai</option>
+                <option value="Ajman">Ajman</option>
+                <option value="Sharjah">Sharjah</option>
+                <option value="Abu Dhabi">Abu Dhabi</option>
+                <option value="Ras Al Khaimah">Ras Al Khaimah</option>
+                <option value="Fujairah">Fujairah</option>
+                <option value="Umm Al Quwain">Umm Al Quwain</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">Salary / Daily Rate *</label>
+              <input type="text" id="pubJobSalary" required placeholder="e.g. AED 120/day or 2200/mo" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;box-sizing:border-box;">
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;">
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">WhatsApp / Phone *</label>
+              <input type="tel" id="pubJobPhone" required placeholder="e.g. 971501234567" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">Company Email</label>
+              <input type="email" id="pubJobEmail" placeholder="hr@company.ae" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;box-sizing:border-box;">
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:4px;">Duty Hours, Visa & Facilities</label>
+            <textarea id="pubJobDesc" rows="2" placeholder="e.g. 8 hrs duty + OT, Free accommodation & transport, Azad/Visit visa accepted" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;box-sizing:border-box;"></textarea>
+          </div>
+
+          <button type="submit" id="pubJobSubmitBtn" class="ews-scifi-apply-btn" style="width:100%;padding:11px;font-size:13.5px;cursor:pointer;">
+            Submit Job for Approval
+          </button>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) window.ewsClosePostJobModal();
+    });
+  }
+
+  window.ewsOpenPostJobModal = function () {
+    injectPublicPostJobModal();
+    const modal = document.getElementById('ewsPublicPostJobModal');
+    if (modal) modal.style.display = 'flex';
+  };
+
+  window.ewsClosePostJobModal = function () {
+    const modal = document.getElementById('ewsPublicPostJobModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.ewsSubmitPublicJob = async function (e) {
+    e.preventDefault();
+    const db = getDbClient();
+    if (!db) return;
+
+    const btn = document.getElementById('pubJobSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+
+    const posterType = document.getElementById('pubJobPosterType').value;
+    const companyName = document.getElementById('pubJobCompany').value.trim();
+    const rawTitle = document.getElementById('pubJobTitle').value.trim();
+    const jobType = document.getElementById('pubJobType').value;
+    const location = document.getElementById('pubJobLocation').value;
+    const salary = document.getElementById('pubJobSalary').value.trim();
+    const phone = document.getElementById('pubJobPhone').value.trim();
+    const companyEmail = document.getElementById('pubJobEmail').value.trim();
+    const desc = document.getElementById('pubJobDesc').value.trim();
+
+    try {
+      const { error } = await db.from('job_vacancies').insert([{
+        title: `${rawTitle} - ${companyName}`,
+        company_name: companyName,
+        company_email: companyEmail || null,
+        poster_type: posterType,
+        job_type: jobType,
+        location: location,
+        salary: salary,
+        phone: phone,
+        description: desc || `${rawTitle} required in ${location}. Salary: ${salary}.`,
+        status: 'pending',
+        is_boosted: false
+      }]);
+
+      if (error) throw error;
+
+      document.getElementById('ewsPublicPostJobForm').reset();
+      window.ewsClosePostJobModal();
+      if (typeof showToast === 'function') {
+        showToast('✅ Job submitted! Live after admin approval.');
+      } else {
+        alert('✅ Job submitted! It will go live on the board right after Admin approval.');
+      }
+    } catch (err) {
+      if (typeof showToast === 'function') {
+        showToast('Error: ' + err.message, 'error');
+      } else {
+        alert('Could not post job: ' + err.message);
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit Job for Approval';
+    }
+  };
+
   function enhanceMainPagePostJobForm() {
     if (isPrivetRcmPage() || document.getElementById('ewsMainPosterType')) return;
 
     const compInput = Array.from(document.querySelectorAll('input')).find(inp => {
       const ph = (inp.placeholder || '').toLowerCase();
       const id = (inp.id || '').toLowerCase();
-      return (ph.includes('company') || id.includes('company')) && !id.includes('email');
+      return (ph.includes('company') || id.includes('company')) && !id.includes('email') && !inp.closest('#ewsPublicPostJobModal');
     });
     if (!compInput) return;
 
@@ -357,7 +529,7 @@
 
     if (idStr.startsWith('ai_')) {
       const rawId = idStr.replace('ai_', '');
-      let aiJob = cachedAiJobs.find(j => String(j.id) === rawId);
+      let aiJob = cachedAiJobs.find(j => String(j.id) === rawId && j._source === 'AI');
       if (!aiJob && db) {
         try {
           const { data } = await db.from('ai_jobs').select('*').eq('id', rawId).maybeSingle();
@@ -432,6 +604,7 @@
       if (!myAppliedJobIds.includes(String(jobData.id))) {
         myAppliedJobIds.push(String(jobData.id));
         decorateJobCardsWithStats();
+        renderFilteredAiJobs();
       }
       if (typeof showToast === 'function') showToast('Already applied for this job!');
       return;
@@ -441,6 +614,7 @@
       myAppliedJobIds.push(String(jobData.id));
       liveJobCounts[String(jobData.id)] = (liveJobCounts[String(jobData.id)] || 0) + 1;
       decorateJobCardsWithStats();
+      renderFilteredAiJobs();
     }
 
     if (typeof trackApplyClick === 'function' && !String(jobData.id).startsWith('ai_')) {
@@ -582,8 +756,8 @@
       try {
         const parsed = JSON.parse(init.body);
         const enrichRow = (row) => {
-          if (emailVal) row.company_email = emailVal;
-          row.poster_type = posterTypeVal;
+          if (emailVal && !row.company_email) row.company_email = emailVal;
+          if (!row.poster_type) row.poster_type = posterTypeVal;
           const existingType = `${row.job_type || ''} ${row.job_title || row.title || ''} ${row.salary || ''}`;
           if (!isDailyJobType(existingType)) {
             row.job_type = 'Permanent Job';
@@ -668,7 +842,6 @@
     canvas.height = 1080;
     const ctx = canvas.getContext('2d');
 
-    // Deep Sci-Fi Navy Background Gradient
     const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1080);
     bgGrad.addColorStop(0, '#040f24');
     bgGrad.addColorStop(0.5, '#07224d');
@@ -676,7 +849,6 @@
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, 1080, 1080);
 
-    // Subtle Cyber Grid & Glow Circles
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
     ctx.lineWidth = 1;
     for (let gx = 0; gx <= 1080; gx += 60) {
@@ -692,13 +864,11 @@
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 1080, 1080);
 
-    // Outer Border Frame
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
     ctx.lineWidth = 4;
     drawRoundedRect(ctx, 28, 28, 1024, 1024, 32);
     ctx.stroke();
 
-    // Header Bar: Brand Name + Zero Agency Fee Pill
     ctx.fillStyle = '#38bdf8';
     ctx.font = '800 26px Arial, sans-serif';
     ctx.fillText('ELITE WORKFORCE SOLUTIONS', 64, 96);
@@ -707,7 +877,6 @@
     ctx.font = '600 20px Arial, sans-serif';
     ctx.fillText('UAE SKILLED & TECHNICAL MANPOWER PORTAL', 64, 128);
 
-    // Zero Agency Fee Badge
     drawRoundedRect(ctx, 745, 66, 270, 52, 26);
     ctx.fillStyle = '#059669';
     ctx.fill();
@@ -715,7 +884,6 @@
     ctx.font = '800 21px Arial, sans-serif';
     ctx.fillText('✓ ZERO AGENCY FEE', 772, 99);
 
-    // Main Headline Banner
     ctx.fillStyle = '#facc15';
     ctx.font = '900 46px Arial, sans-serif';
     ctx.fillText(isSingleMode ? 'URGENT UAE VACANCY' : 'URGENT HIRING IN UAE', 64, 205);
@@ -726,7 +894,6 @@
     ctx.fillText(`Daily Basis & Permanent Company Jobs  •  ${todayStr}`, 64, 244);
 
     if (isSingleMode) {
-      // Single Featured Job Flyer Card
       const job = selectedJobs[0];
       const isDaily = isDailyJobType(`${job.type || ''} ${job.title || ''} ${job.salary || ''}`);
 
@@ -737,7 +904,6 @@
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Work Type Pill
       drawRoundedRect(ctx, 100, 325, 250, 48, 14);
       ctx.fillStyle = isDaily ? '#f59e0b' : '#0284c7';
       ctx.fill();
@@ -745,7 +911,6 @@
       ctx.font = '800 22px Arial, sans-serif';
       ctx.fillText(isDaily ? '⚡ DAILY WORK' : '💼 PERMANENT JOB', 124, 356);
 
-      // Category Pill
       drawRoundedRect(ctx, 370, 325, 320, 48, 14);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
       ctx.fill();
@@ -753,17 +918,14 @@
       ctx.font = '700 21px Arial, sans-serif';
       ctx.fillText(String(job.category || 'Technical Trade').toUpperCase(), 392, 356);
 
-      // Job Title
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 44px Arial, sans-serif';
       let nextY = wrapCanvasText(ctx, job.title || 'UAE Technical Vacancy', 100, 435, 880, 54, 2);
 
-      // Company
       ctx.fillStyle = '#7dd3fc';
       ctx.font = '800 30px Arial, sans-serif';
       ctx.fillText(`🏢  ${job.company || 'Direct UAE Employer'}`, 100, nextY + 25);
 
-      // Details Rows
       ctx.fillStyle = '#f8fafc';
       ctx.font = '700 28px Arial, sans-serif';
       ctx.fillText(`📍  Location: ${job.emirate || 'UAE'} (${job.location || 'Direct Site'})`, 100, nextY + 95);
@@ -772,7 +934,6 @@
       ctx.fillStyle = '#fde047';
       ctx.fillText(`📞  Contact: ${job.contact || 'Apply Direct on Portal'}`, 100, nextY + 215);
 
-      // Update caption box with single-job ready caption
       if (captionBox) {
         captionBox.value =
           `🚨 URGENT UAE JOB: ${job.title} (${isDaily ? 'Daily Work' : 'Permanent Job'})\n` +
@@ -785,7 +946,6 @@
           `#UAEJobs #DubaiJobs #AjmanJobs #SharjahJobs #AbuDhabiJobs #DailyWorkUAE #EliteWorkforceSolutions`;
       }
     } else {
-      // Multi-Job List (Up to 5 Jobs)
       let startY = 278;
       const cardH = 112;
       selectedJobs.forEach((job) => {
@@ -797,18 +957,15 @@
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Left Accent Bar
         ctx.fillStyle = isDaily ? '#f59e0b' : '#38bdf8';
         drawRoundedRect(ctx, 64, startY, 12, cardH, 6);
         ctx.fill();
 
-        // Job Title
         ctx.fillStyle = '#ffffff';
         ctx.font = '800 26px Arial, sans-serif';
         const titleTrim = String(job.title || 'UAE Vacancy').slice(0, 42);
         ctx.fillText(titleTrim, 96, startY + 42);
 
-        // Type Badge on Right
         drawRoundedRect(ctx, 795, startY + 16, 198, 36, 10);
         ctx.fillStyle = isDaily ? 'rgba(245, 158, 11, 0.25)' : 'rgba(2, 132, 199, 0.32)';
         ctx.fill();
@@ -816,7 +973,6 @@
         ctx.font = '800 18px Arial, sans-serif';
         ctx.fillText(isDaily ? '⚡ DAILY WORK' : '💼 PERMANENT', 816, startY + 40);
 
-        // Subline: Emirate + Salary + Contact
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '600 21px Arial, sans-serif';
         const subLine = `📍 ${job.emirate || 'UAE'}  •  💰 ${String(job.salary || 'UAE Standard').slice(0, 26)}  •  📞 ${String(job.contact || 'Portal').slice(0, 22)}`;
@@ -826,7 +982,6 @@
       });
     }
 
-    // Bottom CTA Footer Bar
     drawRoundedRect(ctx, 64, 905, 952, 115, 22);
     const ctaGrad = ctx.createLinearGradient(64, 905, 1016, 1020);
     ctaGrad.addColorStop(0, '#0284c7');
@@ -1239,7 +1394,7 @@
   }
 
   // =========================================================================
-  // PART 3: LIVE VERIFIED AI UAE JOBS + DAILY/PERMANENT + EMIRATE FILTERS
+  // PART 3: UNIFIED LIVE UAE JOBS BOARD (CRM + AI + BOOST + POST JOB)
   // =========================================================================
   let selectedAiEmirate = 'ALL';
   let selectedAiCategory = 'ALL';
@@ -1257,6 +1412,7 @@
     } catch (e) {}
 
     const existingJobsAnchor =
+      document.getElementById('job-vacancies') ||
       document.getElementById('dynamicJobsList') ||
       document.getElementById('jobsContainer') ||
       document.querySelector('[id*="job"][id*="list" i], [id*="vacanc" i]') ||
@@ -1271,22 +1427,28 @@
     section.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
         <div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span style="background:linear-gradient(135deg,#061b3a,#0284c7);color:#fff;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:0.4px;">🤖 AI VERIFIED LIVE</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="background:linear-gradient(135deg,#061b3a,#0284c7);color:#fff;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:0.4px;">🤖 AI & DIRECT VERIFIED</span>
             <span style="font-size:11px;font-weight:700;color:#059669;">• Zero Agency Fee</span>
           </div>
           <h3 style="margin:5px 0 2px 0;font-size:17px;font-weight:800;color:#061b3a;">Latest UAE Daily & Permanent Company Jobs</h3>
-          <p style="margin:0;font-size:11.5px;color:#475569;">Updated automatically every 12 hours across Dubai, Ajman, Sharjah & Abu Dhabi</p>
+          <p style="margin:0;font-size:11.5px;color:#475569;">Direct employer & AI-verified vacancies across Dubai, Ajman, Sharjah & Abu Dhabi</p>
         </div>
-        <select id="ewsAiCategorySelect" style="padding:8px 12px;border-radius:10px;border:1px solid #93c5fd;background:#ffffff;color:#061b3a;font-size:12px;font-weight:700;cursor:pointer;">
-          <option value="ALL">🛠️ All Trades / Categories</option>
-          <option value="MEP / Electrician">⚡ MEP / Electrician</option>
-          <option value="HVAC">❄️ HVAC Technician</option>
-          <option value="Welder / Fitter">🔥 Welder / Fitter</option>
-          <option value="Civil / Mason">🧱 Civil / Mason</option>
-          <option value="Logistics / Storekeeper">📦 Logistics / Storekeeper</option>
-          <option value="General Helper">👷 General Helper</option>
-        </select>
+
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" onclick="ewsOpenPostJobModal()" class="ews-post-job-trigger">
+            ➕ Post Free Job
+          </button>
+          <select id="ewsAiCategorySelect" style="padding:8px 12px;border-radius:10px;border:1px solid #93c5fd;background:#ffffff;color:#061b3a;font-size:12px;font-weight:700;cursor:pointer;">
+            <option value="ALL">🛠️ All Trades / Categories</option>
+            <option value="Electrician">⚡ MEP / Electrician</option>
+            <option value="HVAC">❄️ HVAC Technician</option>
+            <option value="Welder">🔥 Welder / Fitter</option>
+            <option value="Mason">🧱 Civil / Mason</option>
+            <option value="Logistics">📦 Logistics / Storekeeper</option>
+            <option value="Helper">👷 General Helper</option>
+          </select>
+        </div>
       </div>
 
       <div id="ewsAiWorkTypePills" style="display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;">
@@ -1346,15 +1508,42 @@
     if (!grid || !db) return;
 
     try {
-      const { data, error } = await db
-        .from('ai_jobs')
-        .select('*')
-        .eq('status', 'approved')
-        .order('created_at', { ascending: false })
-        .limit(35);
+      const [aiRes, crmRes] = await Promise.all([
+        db.from('ai_jobs').select('*').eq('status', 'approved').order('created_at', { ascending: false }).limit(35),
+        db.from('job_vacancies').select('*').eq('status', 'approved').order('is_boosted', { ascending: false }).order('created_at', { ascending: false }).limit(35)
+      ]);
 
-      if (error) throw error;
-      cachedAiJobs = data || [];
+      const aiList = (aiRes.data || []).map(j => ({
+        ...j,
+        is_boosted: false,
+        _source: 'AI',
+        _applyKey: `ai_${j.id}`
+      }));
+
+      const crmList = (crmRes.data || []).map(j => ({
+        id: j.id,
+        title: j.job_title || j.title || 'UAE Vacancy',
+        company: j.company_name || j.employer_name || 'Direct Employer',
+        category: j.category || j.trade || j.title || 'Technical',
+        emirate: j.emirate || j.location || 'UAE',
+        location: j.location || '',
+        salary: j.salary || 'As per UAE labor standards',
+        contact: j.whatsapp_number || j.whatsapp || j.phone || '',
+        type: j.job_type || j.work_type || '',
+        is_boosted: Boolean(j.is_boosted),
+        trust_score: 10,
+        created_at: j.created_at,
+        _source: 'CRM',
+        _applyKey: String(j.id)
+      }));
+
+      cachedAiJobs = [...crmList, ...aiList].sort((a, b) => {
+        if (Boolean(b.is_boosted) !== Boolean(a.is_boosted)) {
+          return Boolean(b.is_boosted) ? 1 : -1;
+        }
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+      });
+
       renderFilteredAiJobs();
     } catch (e) {
       grid.innerHTML = '<div style="text-align:center;padding:14px;color:#64748b;font-size:12.5px;">Unable to load live jobs right now. Please refresh.</div>';
@@ -1375,42 +1564,60 @@
       const emirateOk = selectedAiEmirate === 'ALL' ||
         (job.emirate || job.location || '').toLowerCase().includes(selectedAiEmirate.toLowerCase());
       const catOk = selectedAiCategory === 'ALL' ||
-        (job.category || '').toLowerCase() === selectedAiCategory.toLowerCase();
+        (`${job.category || ''} ${job.title || ''}`).toLowerCase().includes(selectedAiCategory.toLowerCase());
       return typeOk && emirateOk && catOk;
     });
 
     if (filtered.length === 0) {
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:18px;background:#fff;border-radius:12px;border:1px dashed #cbd5e1;color:#475569;font-size:13px;">
-        No AI-verified vacancies found for this filter right now. Try selecting <b>All Jobs</b> or <b>All UAE</b>.
+        No vacancies found for this filter right now. Try selecting <b>All Jobs</b> or <b>All UAE</b>.
       </div>`;
       return;
     }
 
     grid.innerHTML = filtered.map(job => {
-      const aiJobKey = `ai_${job.id}`;
-      const isApplied = myAppliedJobIds.includes(aiJobKey);
-      const count = liveJobCounts[aiJobKey] || 0;
+      const applyKey = job._applyKey || `ai_${job.id}`;
+      const isApplied = myAppliedJobIds.includes(applyKey);
+      const count = liveJobCounts[applyKey] || 0;
       const safeTitle = String(job.title || 'UAE Vacancy').replace(/'/g, "\\'");
       const isTradeMatch = workerMatchedTrade &&
         (`${job.title} ${job.category}`).toLowerCase().includes(workerMatchedTrade);
 
+      const isBoosted = Boolean(job.is_boosted);
       const isDaily = isDailyJobType(`${job.type || ''} ${job.title || ''} ${job.salary || ''}`);
+
       const workTypeBadge = isDaily
         ? `<span style="font-size:10.5px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:2px 8px;border-radius:6px;">⚡ Daily Work</span>`
         : `<span style="font-size:10.5px;font-weight:800;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;padding:2px 8px;border-radius:6px;">💼 Permanent Job</span>`;
+
+      const sourceBadge = job._source === 'CRM'
+        ? `<span style="font-size:10.5px;font-weight:800;background:#ede9fe;color:#5b21b6;padding:2px 8px;border-radius:6px;">🏢 Direct Posted</span>`
+        : `<span style="font-size:10.5px;font-weight:700;background:#ecfdf5;color:#047857;padding:2px 8px;border-radius:6px;">🤖 AI Verified</span>`;
+
+      const boostBadge = isBoosted
+        ? `<span style="font-size:10.5px;font-weight:800;background:linear-gradient(135deg,#f59e0b,#d97706);color:#ffffff;padding:2px 8px;border-radius:6px;">🚀 BOOSTED</span>`
+        : '';
+
+      const cardBorder = isBoosted
+        ? '2px solid #f59e0b'
+        : (isTradeMatch ? '1.5px solid #38bdf8' : '1px solid #dbeafe');
+
+      const cardBg = isBoosted
+        ? 'linear-gradient(180deg, #fffbeb 0%, #ffffff 35%)'
+        : '#ffffff';
 
       const hasValidUrl = job.apply_url && /^https?:\/\//i.test(job.apply_url);
       const cleanWa = String(job.contact || '').replace(/[^0-9]/g, '');
 
       return `
-        <div style="background:#ffffff;border:1px solid ${isTradeMatch ? '#38bdf8' : '#dbeafe'};border-radius:14px;padding:14px;box-shadow:0 4px 12px rgba(15,23,42,0.05);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div style="background:${cardBg};border:${cardBorder};border-radius:14px;padding:14px;box-shadow:0 4px 12px rgba(15,23,42,0.06);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
               <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                ${boostBadge}
                 ${workTypeBadge}
-                <span style="font-size:10.5px;font-weight:700;background:#f1f5f9;color:#334155;padding:2px 8px;border-radius:6px;">${job.category || 'Technical'}</span>
               </div>
-              <span style="font-size:10.5px;font-weight:700;background:#ecfdf5;color:#047857;padding:2px 8px;border-radius:6px;">✓ Trust ${job.trust_score || 8}/10</span>
+              ${sourceBadge}
             </div>
 
             ${isTradeMatch ? `<div style="font-size:10.5px;font-weight:800;color:#0284c7;margin-bottom:4px;">🔥 Matches Your Trade Profile</div>` : ''}
@@ -1419,7 +1626,7 @@
             <div style="font-size:12.5px;font-weight:700;color:#334155;margin-top:3px;">🏢 ${job.company || 'UAE Employer'}</div>
 
             <div style="font-size:11.5px;color:#475569;margin-top:6px;line-height:1.5;">
-              <div>📍 <strong>${job.emirate || 'UAE'}</strong> — ${job.location || ''}</div>
+              <div>📍 <strong>${job.emirate || 'UAE'}</strong>${job.location && job.location !== job.emirate ? ' — ' + job.location : ''}</div>
               <div>💰 ${job.salary || 'As per UAE labor standards'}</div>
               <div>📞 ${job.contact || 'Direct Walk-in / Portal'}</div>
             </div>
@@ -1432,7 +1639,7 @@
             </div>
 
             <div style="display:flex;gap:8px;">
-              <button type="button" onclick="openApplyModal('${aiJobKey}', '${safeTitle}')"
+              <button type="button" onclick="openApplyModal('${applyKey}', '${safeTitle}')"
                 class="ews-scifi-apply-btn ${isApplied ? 'ews-applied-state' : ''}"
                 style="flex:1;padding:9px 10px;font-size:12px;cursor:pointer;">
                 ${isApplied ? '<i class="fa-solid fa-circle-check" style="color:#5eead4;"></i> Applied ✓' : '<i class="fa-solid fa-bolt" style="color:#7dd3fc;"></i> Quick Apply'}
