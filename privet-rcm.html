@@ -109,7 +109,7 @@
             <a href="https://www.linkedin.com/jobs/" target="_blank" class="bg-slate-100 text-slate-800 p-2 rounded-lg text-center text-xs font-bold hover:bg-blue-50 hover:text-blue-600 border border-slate-200 transition flex flex-col items-center gap-1">
                 <i class="fa-brands fa-linkedin text-blue-700 text-sm"></i> LinkedIn Jobs
             </a>
-            <a href="https://www.Laimoon.com/uae/jobs" target="_blank" class="bg-slate-100 text-slate-800 p-2 rounded-lg text-center text-xs font-bold hover:bg-blue-50 hover:text-blue-600 border border-slate-200 transition flex flex-col items-center gap-1">
+            <a href="https://www.laimoon.com/uae/jobs" target="_blank" class="bg-slate-100 text-slate-800 p-2 rounded-lg text-center text-xs font-bold hover:bg-blue-50 hover:text-blue-600 border border-slate-200 transition flex flex-col items-center gap-1">
                 <i class="fa-solid fa-graduation-cap text-rose-600 text-sm"></i> Laimoon UAE
             </a>
             <a href="https://www.monstergulf.com/" target="_blank" class="bg-slate-100 text-slate-800 p-2 rounded-lg text-center text-xs font-bold hover:bg-blue-50 hover:text-blue-600 border border-slate-200 transition flex flex-col items-center gap-1">
@@ -219,9 +219,8 @@
 
   let currentTab = 'companies';
 
-  // SMART AUTO-PARSER & TRADE DETECTOR
-// 🤖 ULTRA-ADVANCE AI SMART TEXT READER & PARSER (ENTERPRISE EDITION)
-function parseAndAutoFill() {
+  // 🤖 ULTRA-ADVANCE AI SMART TEXT READER & PARSER (ENTERPRISE EDITION)
+  function parseAndAutoFill() {
     let rawText = document.getElementById('rawLeadInput').value;
     if (!rawText || !rawText.trim()) {
         showToast('Pehle raw requirement text paste karein!', 'error');
@@ -270,7 +269,7 @@ function parseAndAutoFill() {
         jobType = 'daily';
     }
 
-    // 4. SALARY / WAGE EXTRACTION (SUPPORT FOR COMMAS LIKE 2,000 - 3,999)
+    // 4. SALARY / WAGE EXTRACTION
     let salaryMatch = rawText.match(/(?:AED|Dhs|Salary|Wage|Pay)?\s*:?\s*([\d,]{3,7}\s*(?:-|to)?\s*[\d,]{0,7}\s*(?:AED|Dhs|per month|monthly|daily|per day)?)/i);
     let salary = (salaryMatch && salaryMatch[1].trim().length > 2) ? salaryMatch[1].trim() : 'As per market / Negotiable';
     if (!salary.toLowerCase().includes('aed') && !salary.toLowerCase().includes('dhs') && !isNaN(salary.replace(/[,-\s]/g, ''))) {
@@ -337,8 +336,7 @@ ${rawText.trim()}`;
     if (document.getElementById('parsedDetails')) document.getElementById('parsedDetails').value = structuredDetails;
 
     showToast(`✅ Deep AI Extraction Complete!\nTrade: ${detectedTrade} | Company: ${companyName}`);
-}
-
+  }
 
   // SEND PARSED TO WHATSAPP
   function sendParsedToWhatsApp() {
@@ -371,22 +369,24 @@ ${rawText.trim()}`;
 
     let isDaily = (job_type === 'daily');
 
-    // Extract Location & Salary from Parsed Emoji Details
     let locationMatch = requirement_details.match(/📍 Location:\s*([^\n]+)/i);
     let salaryMatch = requirement_details.match(/💰 Pay\/Salary:\s*([^\n]+)/i);
 
     let parsedLocation = locationMatch ? locationMatch[1].trim() : 'UAE';
     let parsedSalary = salaryMatch ? salaryMatch[1].trim() : (isDaily ? 'Daily Wage' : 'Monthly Salary');
 
-    // 1. Save to job_vacancies table (For Main Website with Separate Location & Salary Columns)
+    // 1. Save to job_vacancies table (Direct CRM posts go live immediately)
     const { error: jobErr } = await _supabase.from('job_vacancies').insert([
         { 
           title: `${trade} - ${company_name}`, 
+          company_name: company_name,
           description: requirement_details, 
           location: parsedLocation, 
           salary: parsedSalary, 
           job_type: job_type, 
-          phone: phone 
+          phone: phone,
+          status: 'approved',
+          is_boosted: false
         }
     ]);
 
@@ -618,77 +618,118 @@ ${rawText.trim()}`;
   }
 
   // 1. GENERATE WHATSAPP BROADCAST TEXT
-function copyWhatsAppBroadcastText() {
-    let comp = document.getElementById('parsedCompany').value || 'Market Lead';
-    let details = document.getElementById('parsedDetails').value;
-    let trade = document.getElementById('parsedTrade').value;
-    let phone = document.getElementById('parsedPhone').value || 'Contact Us';
+  function copyWhatsAppBroadcastText() {
+      let comp = document.getElementById('parsedCompany').value || 'Market Lead';
+      let details = document.getElementById('parsedDetails').value;
+      let trade = document.getElementById('parsedTrade').value;
+      let phone = document.getElementById('parsedPhone').value || 'Contact Us';
 
-    if(!details) {
-        showToast('Pehle requirement parse karein!', 'error');
-        return;
-    }
+      if(!details) {
+          showToast('Pehle requirement parse karein!', 'error');
+          return;
+      }
 
-    let broadcastMsg = `🚨 *URGENT MANPOWER REQUIREMENT* 🚨\n\n📌 *Trade:* ${trade}\n🏢 *Company:* ${comp}\n📍 *Location:* UAE\n📞 *Contact:* ${phone}\n\n📝 *Details:* ${details}\n\n👉 *Apply Online Immediately:* https://eliteworkforceservice.com\n\n_Powered by Elite Workforce Solutions_`;
+      let broadcastMsg = `🚨 *URGENT MANPOWER REQUIREMENT* 🚨\n\n📌 *Trade:* ${trade}\n🏢 *Company:* ${comp}\n📍 *Location:* UAE\n📞 *Contact:* ${phone}\n\n📝 *Details:* ${details}\n\n👉 *Apply Online Immediately:* https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/\n\n_Powered by Elite Workforce Solutions_`;
 
-    navigator.clipboard.writeText(broadcastMsg).then(() => {
-        showToast('WhatsApp Broadcast Text Copied to Clipboard!');
-    });
-}
+      navigator.clipboard.writeText(broadcastMsg).then(() => {
+          showToast('WhatsApp Broadcast Text Copied to Clipboard!');
+      });
+  }
 
-// 2. GENERATE SOCIAL MEDIA FLYER / POSTER PREVIEW
-function generateSocialFlyer() {
-    let trade = document.getElementById('parsedTrade').value;
-    let comp = document.getElementById('parsedCompany').value || 'Market Requirement';
-    let details = document.getElementById('parsedDetails').value;
+  // 2. GENERATE SOCIAL MEDIA FLYER / POSTER PREVIEW
+  function generateSocialFlyer() {
+      let trade = document.getElementById('parsedTrade').value;
+      let comp = document.getElementById('parsedCompany').value || 'Market Requirement';
+      let details = document.getElementById('parsedDetails').value;
 
-    if(!details) {
-        showToast('Pehle requirement parse karein!', 'error');
-        return;
-    }
+      if(!details) {
+          showToast('Pehle requirement parse karein!', 'error');
+          return;
+      }
 
-    let flyerWindow = window.open('', '_blank', 'width=500,height=600');
-    flyerWindow.document.write(`
-        <html>
-        <head><title>Job Flyer - Elite Workforce</title></head>
-        <body style="font-family:sans-serif; background:#0f172a; color:#fff; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; padding:20px;">
-            <div style="background:linear-gradient(135deg, #1e293b, #0f172a); border:3px solid #3b82f6; padding:30px; border-radius:20px; text-align:center; max-width:400px; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-                <h2 style="color:#38bdf8; margin:0; font-size:22px;">ELITE WORKFORCE SOLUTIONS</h2>
-                <span style="background:#ef4444; color:#fff; padding:4px 12px; border-radius:20px; font-weight:bold; font-size:12px; display:inline-block; margin:15px 0;">HIRING NOW IN UAE</span>
-                <h1 style="font-size:26px; color:#facc15; margin:10px 0;">${trade}</h1>
-                <p style="font-size:14px; color:#cbd5e1; line-height:1.5;">${details}</p>
-                <div style="background:#1e3a8a; padding:12px; border-radius:10px; margin-top:20px; font-weight:bold; font-size:14px; color:#fff;">
-                    Apply at: eliteworkforceservice.com
-                </div>
-            </div>
-        </body>
-        </html>
-    `);
-}
+      let flyerWindow = window.open('', '_blank', 'width=500,height=600');
+      flyerWindow.document.write(`
+          <html>
+          <head><title>Job Flyer - Elite Workforce</title></head>
+          <body style="font-family:sans-serif; background:#0f172a; color:#fff; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; padding:20px;">
+              <div style="background:linear-gradient(135deg, #1e293b, #0f172a); border:3px solid #3b82f6; padding:30px; border-radius:20px; text-align:center; max-width:400px; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+                  <h2 style="color:#38bdf8; margin:0; font-size:22px;">ELITE WORKFORCE SOLUTIONS</h2>
+                  <span style="background:#ef4444; color:#fff; padding:4px 12px; border-radius:20px; font-weight:bold; font-size:12px; display:inline-block; margin:15px 0;">HIRING NOW IN UAE</span>
+                  <h1 style="font-size:26px; color:#facc15; margin:10px 0;">${trade}</h1>
+                  <p style="font-size:14px; color:#cbd5e1; line-height:1.5;">${details}</p>
+                  <div style="background:#1e3a8a; padding:12px; border-radius:10px; margin-top:20px; font-weight:bold; font-size:14px; color:#fff;">
+                      Apply at: uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS
+                  </div>
+              </div>
+          </body>
+          </html>
+      `);
+  }
 
-// 3. FETCH LIVE JOBS WITH APPLIES TRACKER ANALYTICS
-async function fetchJobs() {
-    const container = document.getElementById('admin-table-container');
-    container.innerHTML = '<p style="padding:15px;text-align:center;font-size:13px;">Loading live jobs...</p>';
-    const { data, error } = await _supabase.from('job_vacancies').select('*').order('created_at', { ascending: false });
+  // 3. FETCH LIVE JOBS WITH APPROVAL, BOOST & APPLIES TRACKER
+  async function fetchJobs() {
+      const container = document.getElementById('admin-table-container');
+      container.innerHTML = '<p style="padding:15px;text-align:center;font-size:13px;">Loading live jobs...</p>';
+      const { data, error } = await _supabase
+        .from('job_vacancies')
+        .select('*')
+        .order('is_boosted', { ascending: false })
+        .order('created_at', { ascending: false });
 
-    if (error) { container.innerHTML = `<p style="padding:15px;color:red;font-size:13px;">Error: ${error.message}</p>`; return; }
-    if (!data || data.length === 0) { container.innerHTML = '<p style="padding:15px;text-align:center;font-size:13px;">No live jobs published yet.</p>'; return; }
+      if (error) { container.innerHTML = `<p style="padding:15px;color:red;font-size:13px;">Error: ${error.message}</p>`; return; }
+      if (!data || data.length === 0) { container.innerHTML = '<p style="padding:15px;text-align:center;font-size:13px;">No live jobs published yet.</p>'; return; }
 
-    let html = `<table class="admin-table"><thead><tr><th>Date</th><th>Job Title</th><th>Category</th><th>Phone</th><th>Applies</th><th>Action</th></tr></thead><tbody>`;
-    data.forEach(i => {
-      html += `<tr>
-        <td><span class="admin-badge">${new Date(i.created_at).toLocaleDateString()}</span></td>
-        <td><b>${i.title || 'N/A'}</b></td>
-        <td><span class="admin-badge">${i.job_type === 'daily' ? '⚡ Daily Work' : '💼 Permanent'}</span></td>
-        <td>${i.phone || 'N/A'}</td>
-        <td><b style="color:#2563eb;">${i.apply_count || 0} Applicants</b></td>
-        <td><button class="admin-del-btn" onclick="deleteRecord('job_vacancies', ${i.id})"><i class="fa-solid fa-trash"></i></button></td>
-      </tr>`;
-    });
-    container.innerHTML = html + '</tbody></table>';
-}
+      let html = `<table class="admin-table"><thead><tr><th>Date</th><th>Job Title</th><th>Category</th><th>Status</th><th>Phone</th><th>Applies</th><th>Action</th></tr></thead><tbody>`;
+      data.forEach(i => {
+        const status = (i.status || 'approved').toLowerCase();
+        const isBoosted = Boolean(i.is_boosted);
 
+        const statusBadge = status === 'approved'
+          ? `<span style="background:#dcfce7;color:#166534;padding:3px 7px;border-radius:5px;font-size:11px;font-weight:700;">✓ LIVE</span>`
+          : `<span style="background:#fef3c7;color:#92400e;padding:3px 7px;border-radius:5px;font-size:11px;font-weight:700;">⏳ PENDING</span>`;
+
+        const boostBadge = isBoosted
+          ? ` <span style="background:#fef08a;color:#854d0e;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">🚀 BOOSTED</span>`
+          : '';
+
+        const approveBtn = status !== 'approved'
+          ? `<button type="button" onclick="approveJobVacancy(${i.id})" style="background:#059669;color:#fff;border:0;padding:6px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px;">Approve</button>`
+          : '';
+
+        const boostBtn = `<button type="button" onclick="toggleBoostJobVacancy(${i.id}, ${!isBoosted})" style="background:${isBoosted ? '#475569' : '#d97706'};color:#fff;border:0;padding:6px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:4px;">${isBoosted ? 'Unboost' : 'Boost'}</button>`;
+
+        html += `<tr>
+          <td><span class="admin-badge">${new Date(i.created_at).toLocaleDateString()}</span></td>
+          <td><b>${i.title || 'N/A'}</b>${boostBadge}<br><small style="color:#64748b;">${i.company_name || ''}</small></td>
+          <td><span class="admin-badge">${i.job_type === 'daily' ? '⚡ Daily Work' : '💼 Permanent'}</span></td>
+          <td>${statusBadge}</td>
+          <td>${i.phone || 'N/A'}</td>
+          <td><b style="color:#2563eb;">${i.apply_count || 0} Applicants</b></td>
+          <td style="white-space:nowrap;">${approveBtn}${boostBtn}<button class="admin-del-btn" onclick="deleteRecord('job_vacancies', ${i.id})"><i class="fa-solid fa-trash"></i></button></td>
+        </tr>`;
+      });
+      container.innerHTML = html + '</tbody></table>';
+  }
+
+  async function approveJobVacancy(id) {
+      const { error } = await _supabase.from('job_vacancies').update({ status: 'approved' }).eq('id', id);
+      if (error) {
+          showToast('Approve error: ' + error.message, 'error');
+      } else {
+          showToast('Job approved & live on website!');
+          fetchJobs();
+      }
+  }
+
+  async function toggleBoostJobVacancy(id, nextBoostState) {
+      const { error } = await _supabase.from('job_vacancies').update({ is_boosted: nextBoostState }).eq('id', id);
+      if (error) {
+          showToast('Boost error: ' + error.message, 'error');
+      } else {
+          showToast(nextBoostState ? '🚀 Job boosted to top!' : 'Boost removed.');
+          fetchJobs();
+      }
+  }
 
   // DELETE RECORD
   async function deleteRecord(table, id) {
@@ -799,7 +840,6 @@ async function fetchJobs() {
   window.addEventListener('DOMContentLoaded', () => {
     checkAdminSession();
   });
-
 </script>
   <script src="job-apply.js"></script>
 </body>
