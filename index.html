@@ -2027,9 +2027,16 @@ textarea{min-height:115px;resize:vertical}
 
 <!-- SUPABASE LOGIC & EVENT HANDLERS -->
 <script>
-  const SUPABASE_URL = 'https://maakqzczkhkoimlmnvws.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_kiZxMM-2_11uQA_GQctlxw_DoEo_pu1';
-  const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  var SUPABASE_URL = 'https://maakqzczkhkoimlmnvws.supabase.co';
+var SUPABASE_ANON_KEY = 'sb_publishable_kiZxMM-2_11uQA_GQctlxw_DoEo_pu1';
+var _supabase = null;
+function getSupabaseClient() {
+  if (!_supabase && window.supabase && typeof window.supabase.createClient === 'function') {
+    _supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+  return _supabase;
+}
+getSupabaseClient();
 
   // Policy Modal Handler Functions (Meta Compliance)
   function openPolicyModal(type) {
@@ -2042,14 +2049,16 @@ textarea{min-height:115px;resize:vertical}
     document.getElementById('policyModal').style.display = 'none';
   }
 
-  // Realtime Authentication State Change Listener
-  _supabase.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-      checkActiveUserSession();
-    } else if (event === 'SIGNED_OUT') {
-      updateNavProfileState();
-    }
-  });
+    // Realtime Authentication State Change Listener
+  if (getSupabaseClient()) {
+    _supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        checkActiveUserSession();
+      } else if (event === 'SIGNED_OUT') {
+        updateNavProfileState();
+      }
+    });
+  }
 
   const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKz6idXSfDwJWQpVUbONMXY1ihY6oU1hB7yyDnZZgsngnOqQIWigdhCjlQJIancHAZ/exec';
 
@@ -2109,9 +2118,15 @@ textarea{min-height:115px;resize:vertical}
 
     /* 1. GOOGLE OAUTH LOGIN */
   async function loginWithGoogle() {
-    try {
+        try {
+      const sb = getSupabaseClient();
+      if (!sb) {
+        alert('Supabase library load nahi hui!');
+        return;
+      }
       const redirectUrl = window.location.origin + window.location.pathname;
-      const { data, error } = await _supabase.auth.signInWithOAuth({
+      const { data, error } = await sb.auth.signInWithOAuth({
+        
         provider: 'google',
         options: {
           redirectTo: redirectUrl
