@@ -2107,18 +2107,25 @@ textarea{min-height:115px;resize:vertical}
     }
   }
 
-  /* 1. GOOGLE OAUTH LOGIN */
+    /* 1. GOOGLE OAUTH LOGIN */
   async function loginWithGoogle() {
-    const redirectUrl = window.location.origin + window.location.pathname;
-    
-    const { data, error } = await _supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: redirectUrl
+    try {
+      const redirectUrl = window.location.origin + window.location.pathname;
+      const { data, error } = await _supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUrl
+        }
+      });
+      if (error) {
+        alert('Supabase Google Error: ' + error.message);
+      } else if (data && data.url) {
+        window.location.href = data.url;
+      } else {
+        alert('Supabase ne redirect URL nahi diya!');
       }
-    });
-    if (error) {
-      showToast('Google Login Error: ' + error.message, 'error');
+    } catch (err) {
+      alert('JS Error: ' + err.message);
     }
   }
 
