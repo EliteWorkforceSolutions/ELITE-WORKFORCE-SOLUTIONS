@@ -1,5 +1,8 @@
 (function () {
   const JOB_ALERTS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwnuZhArkBqlDhcYncIgOs9r0PCS5FuGVza2NIxFOzRzhs1-lYZ66T8n5RZMthCn1YPcQ/exec';
+  const ADMIN_FALLBACK_EMAIL = 'mohdmanjur021@gmail.com';
+  const PORTAL_BASE_URL = 'https://eliteworkforceservice.com';
+
   let liveJobCounts = {};
   let myAppliedJobIds = [];
   let cachedAiJobs = [];
@@ -17,6 +20,10 @@
       return window._supabase;
     }
     return null;
+  }
+
+  function safeAttrId(val) {
+    return String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   }
 
   // =========================================================================
@@ -541,8 +548,9 @@
         id: idStr,
         title: fallbackTitle || aiJob.title || 'UAE AI Verified Vacancy',
         company_name: aiJob.company || 'UAE Employer',
-        company_email: '',
-        whatsapp: aiJob.contact || ''
+        company_email: aiJob.company_email || '',
+        whatsapp: aiJob.contact || '',
+        apply_url: aiJob.apply_url || ''
       };
     }
 
@@ -562,12 +570,14 @@
       title: fallbackTitle || job.job_title || job.title || 'Job Vacancy',
       company_name: job.company_name || job.employer_name || job.company || 'Company',
       company_email: job.company_email || job.email || job.contact_email || '',
-      whatsapp: job.whatsapp_number || job.whatsapp || job.phone || job.contact_phone || ''
+      whatsapp: job.whatsapp_number || job.whatsapp || job.phone || job.contact_phone || '',
+      apply_url: job.apply_url || ''
     };
   }
 
   async function sendApplicationToCompany(jobData, profile, btnEl) {
-    const verifyUrl = `${window.location.origin}/my-profile.html?verify=${encodeURIComponent('EWS-ID-' + (profile.id || '2026'))}`;
+    const verifyUrl = `${PORTAL_BASE_URL}/my-profile.html?verify=${encodeURIComponent('EWS-ID-' + (profile.id || '2026'))}`;
+    const targetEmail = (jobData.company_email || '').trim() || ADMIN_FALLBACK_EMAIL;
 
     if (btnEl) {
       btnEl.disabled = true;
@@ -581,7 +591,8 @@
         jobId: String(jobData.id),
         jobTitle: jobData.title,
         companyName: jobData.company_name,
-        companyEmail: jobData.company_email,
+        companyEmail: targetEmail,
+        hasDirectCompanyEmail: Boolean(jobData.company_email),
         companyPhone: jobData.whatsapp,
         workerName: profile.full_name,
         workerEmail: profile.email,
@@ -619,6 +630,23 @@
 
     if (typeof trackApplyClick === 'function' && !String(jobData.id).startsWith('ai_')) {
       try { trackApplyClick(Number(jobData.id) || jobData.id); } catch (e) {}
+    }
+
+    if (!jobData.company_email) {
+      const cleanWa = String(jobData.whatsapp || '').replace(/[^0-9]/g, '');
+      if (cleanWa.length >= 9) {
+        const waMsg = encodeURIComponent(
+          `Assalam Alaikum / Hello, I applied via Elite Workforce Solutions for *${jobData.title}*.\nName: ${profile.full_name}\nTrade: ${profile.trade}\nVisa: ${profile.visa_status || 'UAE'}\nProfile: ${verifyUrl}`
+        );
+        if (typeof showToast === 'function') showToast('Applied ✓ Opening employer WhatsApp...');
+        setTimeout(() => window.open(`https://wa.me/${cleanWa}?text=${waMsg}`, '_blank'), 600);
+        return;
+      }
+      if (jobData.apply_url && /^https?:\/\//i.test(jobData.apply_url)) {
+        if (typeof showToast === 'function') showToast('Applied ✓ Opening employer portal...');
+        setTimeout(() => window.open(jobData.apply_url, '_blank'), 600);
+        return;
+      }
     }
 
     if (typeof showToast === 'function') {
@@ -663,7 +691,7 @@
   };
 
   // =========================================================================
-  // PART 2: PRIVET RCM (privet-rcm.html) - AI JOBS + POSTER GENERATOR + CRM
+  // PART 2: PRIVET RCM (privet-rcm.html) - AI JOBS + PENDING APPROVAL + CRM
   // =========================================================================
   function isPrivetRcmPage() {
     return (document.body.innerText || '').includes('Privet RCM') ||
@@ -942,7 +970,7 @@
           `💰 Salary: ${job.salary || 'Attractive UAE Package'}\n` +
           `📞 Contact: ${job.contact || 'Quick Apply on Portal'}\n\n` +
           `✅ 100% Free Direct Apply (Zero Agent Fee) 👇\n` +
-          `👉 https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/\n\n` +
+          `👉 ${PORTAL_BASE_URL}/\n\n` +
           `#UAEJobs #DubaiJobs #AjmanJobs #SharjahJobs #AbuDhabiJobs #DailyWorkUAE #EliteWorkforceSolutions`;
       }
     } else {
@@ -995,7 +1023,7 @@
 
     ctx.fillStyle = '#ecfeff';
     ctx.font = '700 22px Arial, sans-serif';
-    ctx.fillText('🌐 https://uaesupplier0.github.io/ELITE-WORKFORCE-SOLUTIONS/', 96, 992);
+    ctx.fillText(`🌐 ${PORTAL_BASE_URL}/`, 96, 992);
 
     const dataUrl = canvas.toDataURL('image/png');
     previewImg.src = dataUrl;
@@ -1040,7 +1068,6 @@
     window.ewsCopyCrmAiCaption();
   };
 
-  // --- SUPABASE AI JOBS & SOCIAL POST MANAGER IN PRIVET RCM ---
   async function renderCrmAiJobsPanel() {
     if (!isPrivetRcmPage() || document.getElementById('ewsCrmAiJobsCard')) return;
 
@@ -1143,6 +1170,7 @@
       `;
 
       html += data.map(j => {
+        const sid = safeAttrId(j.id);
         const isApproved = (j.status || 'approved') === 'approved';
         const isDaily = isDailyJobType(`${j.type || ''} ${j.title || ''} ${j.salary || ''}`);
         const typeBadge = isDaily
@@ -1154,8 +1182,8 @@
           : `<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">⏳ PENDING</span>`;
 
         const toggleBtn = isApproved
-          ? `<button type="button" onclick="ewsUpdateCrmAiJobStatus(${j.id}, 'pending')" style="background:#f59e0b;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Hide</button>`
-          : `<button type="button" onclick="ewsUpdateCrmAiJobStatus(${j.id}, 'approved')" style="background:#059669;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Approve</button>`;
+          ? `<button type="button" onclick="ewsUpdateCrmAiJobStatus('${sid}', 'pending')" style="background:#f59e0b;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Hide</button>`
+          : `<button type="button" onclick="ewsUpdateCrmAiJobStatus('${sid}', 'approved')" style="background:#059669;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Approve</button>`;
 
         return `
           <div style="text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;margin-bottom:8px;">
@@ -1168,13 +1196,14 @@
             </div>
             <div style="font-size:10.5px;color:#64748b;margin-top:2px;">
               📍 ${j.emirate || 'UAE'} — ${j.location || ''} • 💰 ${j.salary || '-'} • 📞 ${j.contact || '-'}
+              ${j.company_email ? ` • ✉️ ${j.company_email}` : ''}
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px;">
               <span style="font-size:10.5px;font-weight:700;color:#475569;">Trust: ${j.trust_score || 8}/10</span>
               <div style="display:flex;gap:5px;">
-                <button type="button" onclick="ewsGenerateSocialPoster(${j.id})" style="background:#0284c7;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">🖼️ Poster</button>
+                <button type="button" onclick="ewsGenerateSocialPoster('${sid}')" style="background:#0284c7;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">🖼️ Poster</button>
                 ${toggleBtn}
-                <button type="button" onclick="ewsDeleteCrmAiJob(${j.id})" style="background:#ef4444;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Delete</button>
+                <button type="button" onclick="ewsDeleteCrmAiJob('${sid}')" style="background:#ef4444;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Delete</button>
               </div>
             </div>
           </div>
@@ -1231,15 +1260,15 @@
     card.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
         <div>
-          <div style="font-size:15px;font-weight:800;color:#061b3a;">🔒 Posted Jobs Source (Private View)</div>
-          <div style="font-size:11px;color:#64748b;">Only visible to you: Direct Company vs Manpower</div>
+          <div style="font-size:15px;font-weight:800;color:#061b3a;">🔒 Company & Public Jobs Manager</div>
+          <div style="font-size:11px;color:#64748b;">Approve pending submissions, Boost top jobs, or Delete</div>
         </div>
         <button type="button" id="refreshPrivateJobsBtn" class="ews-scifi-apply-btn" style="padding:7px 13px;font-size:11px;cursor:pointer;">
           Refresh
         </button>
       </div>
       <div id="ewsPrivateJobsList" style="font-size:12px;color:#475569;text-align:center;padding:10px 0;">
-        Loading job sources...
+        Loading job vacancies...
       </div>
     `;
 
@@ -1267,43 +1296,100 @@
     try {
       const { data: jobs, error } = await db
         .from('job_vacancies')
-        .select('id, job_title, title, company_name, poster_type, company_email, job_type, created_at')
+        .select('id, job_title, title, company_name, poster_type, company_email, job_type, location, salary, phone, status, is_boosted, created_at')
         .order('created_at', { ascending: false })
-        .limit(15);
+        .limit(25);
 
       if (error || !jobs || jobs.length === 0) {
         listBox.innerHTML = 'No jobs found.';
         return;
       }
 
-      jobs.forEach(j => {
+      const sortedJobs = [...jobs].sort((a, b) => {
+        const aPending = (a.status || 'approved') === 'pending' ? 1 : 0;
+        const bPending = (b.status || 'approved') === 'pending' ? 1 : 0;
+        return bPending - aPending;
+      });
+
+      sortedJobs.forEach(j => {
         const pType = (j.poster_type || '').toLowerCase();
         const isManpower = pType.includes('manpower') || (j.company_name || '').toLowerCase().includes('manpower');
         jobPosterMap[String(j.id)] = isManpower ? 'Manpower Supplier' : 'Direct Company';
       });
 
-      listBox.innerHTML = jobs.map(j => {
+      listBox.innerHTML = sortedJobs.map(j => {
+        const sid = safeAttrId(j.id);
         const isManpower = jobPosterMap[String(j.id)] === 'Manpower Supplier';
         const isDaily = isDailyJobType(`${j.job_type || ''} ${j.job_title || j.title || ''}`);
+        const isApproved = (j.status || 'approved') === 'approved';
+        const isBoosted = Boolean(j.is_boosted);
+
         const typeTag = isDaily ? '⚡ Daily' : '💼 Permanent';
-        const badgeHtml = isManpower
-          ? `<span style="font-size:10px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 7px;border-radius:6px;">👷 Manpower</span>`
-          : `<span style="font-size:10px;font-weight:700;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;padding:2px 7px;border-radius:6px;">🏢 Company</span>`;
+        const sourceBadge = isManpower
+          ? `<span style="font-size:10px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 6px;border-radius:6px;">👷 Manpower</span>`
+          : `<span style="font-size:10px;font-weight:700;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;padding:2px 6px;border-radius:6px;">🏢 Company</span>`;
+
+        const statusBadge = isApproved
+          ? `<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">✓ LIVE</span>`
+          : `<span style="background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;">⏳ PENDING</span>`;
+
+        const approveBtn = isApproved
+          ? `<button type="button" onclick="ewsUpdateVacancyStatus('${sid}', 'pending')" style="background:#64748b;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Hide</button>`
+          : `<button type="button" onclick="ewsUpdateVacancyStatus('${sid}', 'approved')" style="background:#059669;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">✓ Approve</button>`;
+
+        const boostBtn = isBoosted
+          ? `<button type="button" onclick="ewsToggleVacancyBoost('${sid}', false)" style="background:#f59e0b;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">🚀 Boosted</button>`
+          : `<button type="button" onclick="ewsToggleVacancyBoost('${sid}', true)" style="background:#0284c7;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Boost</button>`;
 
         return `
-          <div style="text-align:left;border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:9px 11px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div>
+          <div style="text-align:left;border:1px solid ${isApproved ? '#e2e8f0' : '#fca5a5'};background:${isApproved ? '#f8fafc' : '#fef2f2'};border-radius:10px;padding:10px 11px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <div style="font-size:12.5px;font-weight:700;color:#061b3a;">${j.job_title || j.title || 'Job'} <span style="font-size:10px;color:#0284c7;">(${typeTag})</span></div>
-              <div style="font-size:11px;color:#475569;">${j.company_name || '-'} ${j.company_email ? '• ' + j.company_email : ''}</div>
+              <div style="display:flex;gap:4px;align-items:center;">${statusBadge} ${sourceBadge}</div>
             </div>
-            <div style="flex-shrink:0;">${badgeHtml}</div>
+            <div style="font-size:11px;color:#475569;margin-top:3px;">
+              ${j.company_name || '-'} ${j.location ? '• 📍 ' + j.location : ''} ${j.salary ? '• 💰 ' + j.salary : ''}
+            </div>
+            <div style="font-size:10.5px;color:#64748b;margin-top:2px;">
+              📞 ${j.phone || '-'} ${j.company_email ? '• ✉️ ' + j.company_email : ''}
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
+              ${approveBtn}
+              ${boostBtn}
+              <button type="button" onclick="ewsDeleteVacancy('${sid}')" style="background:#ef4444;color:#fff;border:0;padding:5px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">Delete</button>
+            </div>
           </div>
         `;
       }).join('');
     } catch (e) {
-      listBox.innerHTML = 'Could not load job sources.';
+      listBox.innerHTML = 'Could not load job vacancies.';
     }
   }
+
+  window.ewsUpdateVacancyStatus = async function (id, newStatus) {
+    const db = getDbClient();
+    if (!db) return;
+    const { error } = await db.from('job_vacancies').update({ status: newStatus }).eq('id', id);
+    if (error) alert('Error: ' + error.message);
+    else loadPrivateJobsData();
+  };
+
+  window.ewsToggleVacancyBoost = async function (id, boostVal) {
+    const db = getDbClient();
+    if (!db) return;
+    const { error } = await db.from('job_vacancies').update({ is_boosted: boostVal, status: 'approved' }).eq('id', id);
+    if (error) alert('Error: ' + error.message);
+    else loadPrivateJobsData();
+  };
+
+  window.ewsDeleteVacancy = async function (id) {
+    const db = getDbClient();
+    if (!db) return;
+    if (!confirm('Delete this job vacancy permanently?')) return;
+    const { error } = await db.from('job_vacancies').delete().eq('id', id);
+    if (error) alert('Error: ' + error.message);
+    else loadPrivateJobsData();
+  };
 
   async function renderCrmApplicantsPanel() {
     if (!isPrivetRcmPage() || document.getElementById('ewsCrmApplicantsCard')) return;
@@ -1398,7 +1484,7 @@
   // =========================================================================
   let selectedAiEmirate = 'ALL';
   let selectedAiCategory = 'ALL';
-  let selectedAiWorkType = 'ALL';
+  let selectedAiWorkType = 'DAILY';
   let workerMatchedTrade = '';
 
   async function initLiveAiJobsSection() {
@@ -1452,8 +1538,7 @@
       </div>
 
       <div id="ewsAiWorkTypePills" style="display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;">
-        <button type="button" class="ews-ai-type-pill active" data-worktype="ALL">📋 All Jobs</button>
-        <button type="button" class="ews-ai-type-pill" data-worktype="DAILY">⚡ Daily Work</button>
+        <button type="button" class="ews-ai-type-pill active" data-worktype="DAILY">⚡ Daily Work</button>
         <button type="button" class="ews-ai-type-pill" data-worktype="PERMANENT">💼 Permanent Jobs</button>
       </div>
 
@@ -1524,6 +1609,7 @@
         id: j.id,
         title: j.job_title || j.title || 'UAE Vacancy',
         company: j.company_name || j.employer_name || 'Direct Employer',
+        company_email: j.company_email || '',
         category: j.category || j.trade || j.title || 'Technical',
         emirate: j.emirate || j.location || 'UAE',
         location: j.location || '',
@@ -1557,7 +1643,6 @@
     const filtered = cachedAiJobs.filter(job => {
       const isDaily = isDailyJobType(`${job.type || ''} ${job.title || ''} ${job.salary || ''}`);
       const typeOk =
-        selectedAiWorkType === 'ALL' ||
         (selectedAiWorkType === 'DAILY' && isDaily) ||
         (selectedAiWorkType === 'PERMANENT' && !isDaily);
 
@@ -1570,16 +1655,16 @@
 
     if (filtered.length === 0) {
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:18px;background:#fff;border-radius:12px;border:1px dashed #cbd5e1;color:#475569;font-size:13px;">
-        No vacancies found for this filter right now. Try selecting <b>All Jobs</b> or <b>All UAE</b>.
+        No vacancies found for this filter right now. Try switching between <b>Daily Work</b> and <b>Permanent Jobs</b> or <b>All UAE</b>.
       </div>`;
       return;
     }
 
     grid.innerHTML = filtered.map(job => {
-      const applyKey = job._applyKey || `ai_${job.id}`;
-      const isApplied = myAppliedJobIds.includes(applyKey);
-      const count = liveJobCounts[applyKey] || 0;
-      const safeTitle = String(job.title || 'UAE Vacancy').replace(/'/g, "\\'");
+      const applyKey = safeAttrId(job._applyKey || `ai_${job.id}`);
+      const isApplied = myAppliedJobIds.includes(String(job._applyKey || `ai_${job.id}`));
+      const count = liveJobCounts[String(job._applyKey || `ai_${job.id}`)] || 0;
+      const safeTitle = safeAttrId(job.title || 'UAE Vacancy');
       const isTradeMatch = workerMatchedTrade &&
         (`${job.title} ${job.category}`).toLowerCase().includes(workerMatchedTrade);
 
