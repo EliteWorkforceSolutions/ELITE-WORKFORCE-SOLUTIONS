@@ -2088,22 +2088,22 @@ textarea{min-height:115px;resize:vertical}
     document.getElementById('advanceAuthModal').style.display = 'none';
   }
 
-  function switchAuthTab(tab) {
+   function switchAuthTab(tab) {
     const loginBtn = document.getElementById('tabBtnLogin');
     const regBtn = document.getElementById('tabBtnRegister');
     const loginPanel = document.getElementById('loginFormPanel');
     const regPanel = document.getElementById('registerFormPanel');
 
     if (tab === 'login') {
-      loginBtn.classList.add('active');
-      regBtn.classList.remove('active');
-      loginPanel.style.display = 'block';
-      regPanel.style.display = 'none';
+      if (loginBtn) loginBtn.classList.add('active');
+      if (regBtn) regBtn.classList.remove('active');
+      if (loginPanel) loginPanel.style.display = 'block';
+      if (regPanel) regPanel.style.display = 'none';
     } else {
-      regBtn.classList.add('active');
-      loginBtn.classList.remove('active');
-      regPanel.style.display = 'block';
-      loginPanel.style.display = 'none';
+      if (regBtn) regBtn.classList.add('active');
+      if (loginBtn) loginBtn.classList.remove('active');
+      if (regPanel) regPanel.style.display = 'block';
+      if (loginPanel) loginPanel.style.display = 'none';
     }
   }
 
