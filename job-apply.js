@@ -26,6 +26,14 @@
     return String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   }
 
+  function formatUaeWhatsApp(rawPhone) {
+    let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+    if (digits.startsWith('00971')) digits = digits.slice(2);
+    else if (digits.startsWith('05') && digits.length === 10) digits = '971' + digits.slice(1);
+    else if (digits.startsWith('5') && digits.length === 9) digits = '971' + digits;
+    return digits.length >= 11 && digits.startsWith('971') ? digits : (digits.length >= 9 ? digits : '');
+  }
+
   // =========================================================================
   // SCI-FI HERO-STYLE BUTTON THEME INJECTOR
   // =========================================================================
@@ -633,7 +641,7 @@
     }
 
     if (!jobData.company_email) {
-      const cleanWa = String(jobData.whatsapp || '').replace(/[^0-9]/g, '');
+      const cleanWa = formatUaeWhatsApp(jobData.whatsapp);
       if (cleanWa.length >= 9) {
         const waMsg = encodeURIComponent(
           `Assalam Alaikum / Hello, I applied via Elite Workforce Solutions for *${jobData.title}*.\nName: ${profile.full_name}\nTrade: ${profile.trade}\nVisa: ${profile.visa_status || 'UAE'}\nProfile: ${verifyUrl}`
@@ -1447,7 +1455,7 @@
       }
 
       listBox.innerHTML = apps.slice(0, 25).map(app => {
-        const cleanWa = String(app.workerPhone || '').replace(/[^0-9]/g, '');
+        const cleanWa = formatUaeWhatsApp(app.workerPhone);
         const waHref = cleanWa ? `https://wa.me/${cleanWa}` : '#';
         const sourceType = jobPosterMap[String(app.jobId)] || ((app.companyName || '').toLowerCase().includes('manpower') ? 'Manpower Supplier' : 'Direct Company');
         const sourceBadge = sourceType === 'Manpower Supplier'
@@ -1692,7 +1700,7 @@
         : '#ffffff';
 
       const hasValidUrl = job.apply_url && /^https?:\/\//i.test(job.apply_url);
-      const cleanWa = String(job.contact || '').replace(/[^0-9]/g, '');
+      const cleanWa = formatUaeWhatsApp(job.contact);
 
       return `
         <div style="background:${cardBg};border:${cardBorder};border-radius:14px;padding:14px;box-shadow:0 4px 12px rgba(15,23,42,0.06);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
