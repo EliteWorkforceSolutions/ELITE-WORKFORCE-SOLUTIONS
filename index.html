@@ -1222,65 +1222,6 @@ textarea{min-height:115px;resize:vertical}
     </div>
 </section>
 
-<!-- REQUIREMENTS SECTION -->
-<section class="requirement-section reveal-on-scroll" id="requirements">
-  <div class="container">
-    <div class="section-title">
-      <h2>Post Company Requirement</h2>
-      <p>Submit your manpower requirements directly to our network.</p>
-    </div>
-    <div class="requirement-card">
-      <form id="companyForm" onsubmit="submitCompanyForm(event)">
-        <!-- AI OCR TRIGGER BUTTON FOR COMPANY FORM -->
-        <div style="margin-bottom: 12px;">
-          <button type="button" onclick="openOcrModal()" style="width: 100%; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border: 0; padding: 10px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(37,99,235,0.3);">
-            <i class="fa-solid fa-wand-magic-sparkles" style="color: #fbbf24;"></i> Auto-Fill with Multi-Side AI Scanner
-          </button>
-        </div>
-
-        <div class="form-group">
-          <label>Company Name</label>
-          <input type="text" id="comp_name" required placeholder="e.g. Al Habtoor Contracting">
-        </div>
-        <div class="form-group">
-          <label>Trade License Number</label>
-          <input type="text" id="comp_license" required placeholder="e.g. UAE-CN-123456">
-        </div>
-        <div class="form-group">
-          <label>Company Logo Image File</label>
-          <input type="file" id="comp_logo_file" accept="image/*" style="padding: 9px; background: var(--light);">
-        </div>
-        <div class="form-group">
-          <label>Contact Person</label>
-          <input type="text" id="comp_person" required placeholder="Your Name">
-        </div>
-        <div class="form-group">
-          <label>Email Address</label>
-          <input type="email" id="comp_email" required placeholder="name@company.com">
-        </div>
-        <div class="form-group">
-          <label>Phone Number (WhatsApp)</label>
-          <input type="tel" id="comp_phone" required pattern="(\+971|0)[0-9]{8,9}" title="Valid UAE Phone (+971 50 xxx xxxx or 050 xxx xxxx)" placeholder="+971 50 123 4567">
-        </div>
-        <div class="form-group">
-          <label>Location / Emirate</label>
-          <input type="text" id="comp_location" placeholder="e.g. Dubai, Abu Dhabi">
-        </div>
-        <div class="form-group">
-          <label>Requirement Details</label>
-          <textarea id="comp_details" required placeholder="Specify needed roles, number of workers, duration, etc."></textarea>
-        </div>
-        <!-- Document / PDF Upload Field for Company -->
-        <div class="form-group">
-          <label>Upload Company Trade License / Profile (PDF format)</label>
-          <input type="file" id="comp_pdf" accept=".pdf" style="padding: 9px; background: var(--light);">
-        </div>
-        <button type="submit" class="submit-btn" id="comp_btn">Submit Requirement</button>
-      </form>
-    </div>
-  </div>
-</section>
-
 <!-- CAREERS & PDF RESUME UPLOAD SECTION -->
 <section id="careers" class="reveal-on-scroll" style="background:#0f172a; color:#fff; padding:80px 20px;">
     <div class="container">
