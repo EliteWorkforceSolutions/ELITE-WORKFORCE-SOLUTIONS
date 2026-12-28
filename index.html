@@ -1148,31 +1148,6 @@ textarea{min-height:115px;resize:vertical}
     </div>
 </section>
 
-<!-- PUBLIC LEADERBOARD SECTION WITH LIVE SEARCH/FILTER -->
-<section class="requirement-section reveal-on-scroll" id="leaderboard" style="padding:80px 20px;">
-  <div class="container">
-    <div class="section-title">
-      <h2>🔥 Verified Company Requirements & Suppliers</h2>
-      <p>Browse active company requirements and verified manpower suppliers with official trade licenses and direct WhatsApp contact.</p>
-    </div>
-
-    <!-- Live Search & Filter Bar -->
-    <div style="max-width: 600px; margin: 0 auto 25px auto; padding: 0 10px;">
-      <input type="text" id="publicSearchInput" oninput="filterPublicTable()" placeholder="🔍 Search by company name, skill, or location..." style="padding: 12px 18px; border-radius: 30px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-    </div>
-
-    <div class="admin-tabs" style="justify-content: center; margin-bottom: 25px;">
-      <button class="admin-tab-btn active" onclick="switchPublicTab('companies', this)"><i class="fa-solid fa-briefcase"></i> Active Requirements</button>
-      <button class="admin-tab-btn" onclick="switchPublicTab('suppliers', this)"><i class="fa-solid fa-truck-field"></i> Verified Suppliers</button>
-      <button class="admin-tab-btn" onclick="switchPublicTab('azad_workers', this)"><i class="fa-solid fa-users"></i> Available Workers</button>
-    </div>
-
-    <div class="admin-table-wrap" id="public-table-container">
-      <p style="padding:20px;text-align:center;">Loading verified listings...</p>
-    </div>
-  </div>
-</section>
-
 <!-- ABOUT US SECTION -->
 <section id="about" class="reveal-on-scroll" style="background:var(--white); padding:80px 20px; transition: background 0.3s;">
     <div class="container">
