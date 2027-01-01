@@ -982,7 +982,6 @@ textarea{min-height:115px;resize:vertical}
     <ul class="nav-links" id="navLinks">
       <li><a href="#home" onclick="closeMenu()" data-i18n="nav_home">Home</a></li>
       <li><a href="#about" onclick="closeMenu()" data-i18n="nav_about">About Us</a></li>
-      <li><a href="#leaderboard" onclick="closeMenu()" data-i18n="nav_board">Public Board</a></li>
       <li><a href="#requirements" onclick="closeMenu()" data-i18n="nav_post">Post Requirement</a></li>
       <li><a href="#careers" onclick="closeMenu()" data-i18n="nav_careers">Careers</a></li>
       <li><a href="#faq" onclick="closeMenu()" data-i18n="nav_faq">FAQ</a></li>
@@ -1073,34 +1072,6 @@ textarea{min-height:115px;resize:vertical}
 
     </div>
   </div>
-</section>
-<!-- DYNAMIC LIVE JOB VACANCIES SECTION -->
-<section style="display: none !important;" id="job-vacancies">
-    <div class="container" style="max-width: 1200px; margin: auto;">
-        <div class="section-title" style="text-align: center; margin-bottom: 40px;">
-            <span style="color: var(--blue2); font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">Active Opportunities</span>
-            <h2 style="font-size: 32px; color: var(--text); margin-top: 5px;">Latest Job Vacancies in UAE</h2>
-            <p style="color: var(--muted); max-width: 600px; margin: 10px auto 0;">Explore live manpower requirements posted by companies and employers across UAE emirates.</p>
-        </div>
-        <!-- JOB TYPE FILTER TABS -->
-<div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; flex-wrap: wrap;">
-  <button class="filter-tab-btn active" onclick="filterJobCategory('daily', this)" style="padding: 8px 18px; border-radius: 20px; border: 1px solid var(--blue2); background: var(--blue2); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;">
-    ⚡ Daily Work
-  </button>
-  <button class="filter-tab-btn" onclick="filterJobCategory('permanent', this)" style="padding: 8px 18px; border-radius: 20px; border: 1px solid var(--blue2); background: var(--card-bg); color: var(--blue2); font-size: 13px; font-weight: 800; cursor: pointer;">
-    💼 Permanent Jobs
-  </button>
-</div>
-
-        <!-- Live Dynamic Grid Container -->
-        <div id="dynamic-vacancies-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-            <p style="text-align: center; color: var(--muted); grid-column: span 3;">Loading live job vacancies from database...</p>
-        </div>
-
-        <div style="text-align: center; margin-top: 30px;">
-            <a href="#leaderboard" style="color: var(--blue2); font-weight: 800; font-size: 14px; text-decoration: underline;">View All Active Listings on Public Board &rarr;</a>
-        </div>
-    </div>
 </section>
 
 <!-- TRUST & COMPLIANCE BADGES SECTION -->
@@ -2434,7 +2405,7 @@ getSupabaseClient();
       nav_home: "হোম", nav_about: "আমাদের সম্পর্কে", nav_board: "পাবলিক বোর্ড", nav_post: "প্রয়োজন পোস্ট করুন", nav_careers: "ক্যারিয়ার", nav_faq: "প্রশ্নাবলী", nav_contact: "যোগাযোগ", nav_staffing: "কর্মী পান",
       hero_eyebrow: "সংযুক্ত আরব আমিরাত ওয়ার্কফোর্স নেটওয়ার্ক",
       hero_title: 'কোম্পানিগুলোকে <span style="color:var(--gold)">দক্ষ কর্মীদের</span> সাথে সংযুক্ত করা',
-      hero_desc: "এলিট ওয়ার্কফোর্স সলিউশনস ইউएই কোম্পানিগুলোকে ম্যানপাওয়ার সাপ্লাইয়ার এবং দক্ষ কর্মীদের সাথে যুক্ত করে।",
+      hero_desc: "এলিট ওয়ার্কফোর্স সলিউশনস ইউএই কোম্পানিগুলোকে ম্যানপাওয়ার সাপ্লাইয়ার এবং দক্ষ কর্মীদের সাথে যুক্ত করে।",
       btn_post: "রিকোয়ারমেন্ট পোস্ট করুন", btn_supplier: "সরবরাহকারী হিসাবে যোগ দিন", btn_azad: "আজাদ ভিসা কর্মী"
     },
     rn: {
@@ -2723,6 +2694,7 @@ getSupabaseClient();
 
   async function loadPublicLeaderboard() {
     const container = document.getElementById('public-table-container');
+    if (!container) return;
     
     if (currentPublicTab === 'companies') {
       container.innerHTML = '<p style="padding:20px;text-align:center;">Loading requirements...</p>';
@@ -2767,6 +2739,7 @@ getSupabaseClient();
 
   function renderPublicTable(dataList) {
     const container = document.getElementById('public-table-container');
+    if (!container) return;
     if (!dataList || dataList.length === 0) {
       container.innerHTML = '<p style="padding:20px;text-align:center;">No matching records found.</p>';
       return;
@@ -3234,9 +3207,8 @@ getSupabaseClient();
       "Kise email bhejna hai?\n\n" +
       "1: Sirf Azad Workers ko\n" +
       "2: Sirf Suppliers ko\n" +
-      "3: Sirf Companies ko\n" +
       "4: Sabhi (All Database) ko ek sath\n\n" +
-      "Number enter karein (1, 2, 3 ya 4):", "4"
+      "Number enter karein (1, 2 ya 4):", "4"
     );
 
     if (!targetType) return;
@@ -3250,9 +3222,6 @@ getSupabaseClient();
     } else if (targetType === '2') {
       selectedTable = 'suppliers';
       targetName = 'Suppliers';
-    } else if (targetType === '3') {
-      selectedTable = 'companies';
-      targetName = 'Companies';
     } else if (targetType === '4') {
       selectedTable = 'all';
       targetName = 'All Users & Companies';
@@ -4420,313 +4389,6 @@ async function loadLatestTickerLead() {
   </div>
 </div>
 
-<script>
-// ADVANCE JOB BOARD ENGINE (SEARCH, CITY FILTER, BADGES, APPLIES TRACKER)
-let allFetchedJobs = [];
-let currentCategory = 'daily';
-
-async function loadDynamicJobVacancies(defaultCategory = 'daily') {
-  currentCategory = defaultCategory;
-  const gridContainer = document.getElementById('dynamic-vacancies-grid');
-  if (!gridContainer) return;
-
-  gridContainer.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #64748b; font-size: 13px; padding: 20px;"><i class="fa-solid fa-spinner fa-spin" style="margin-right: 6px;"></i>Loading live job vacancies from database...</p>`;
-
-  try {
-    const { data, error } = await _supabase
-      .from('job_vacancies')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-
-    allFetchedJobs = data || [];
-    
-    injectSearchControls();
-
-    const activeTabBtn = document.querySelector(`.filter-tab-btn[onclick*='${defaultCategory}']`) || document.querySelector('.filter-tab-btn.active');
-    filterJobCategory(defaultCategory, activeTabBtn);
-
-  } catch (err) {
-    gridContainer.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ef4444; font-size: 13px; padding: 20px;">Error loading jobs: ${err.message}</p>`;
-  }
-}
-
-function injectSearchControls() {
-  const container = document.getElementById('dynamic-vacancies-grid');
-  if(!container || document.getElementById('jobSearchInput')) return;
-
-  const searchBoxHTML = `
-    <div style="grid-column: 1/-1; display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-      <input type="text" id="jobSearchInput" oninput="applyJobSearchAndFilter()" placeholder="🔍 Search trade (e.g. Electrician, Welder)..." style="flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; outline: none;">
-      <select id="jobCityFilter" onchange="applyJobSearchAndFilter()" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; outline: none; background: #fff; font-weight: 600;">
-        <option value="ALL">All Emirates / Cities</option>
-        <option value="Dubai">Dubai</option>
-        <option value="Sharjah">Sharjah</option>
-        <option value="Ajman">Ajman</option>
-        <option value="Abu Dhabi">Abu Dhabi</option>
-      </select>
-    </div>
-  `;
-  container.insertAdjacentHTML('beforebegin', searchBoxHTML);
-}
-
-function applyJobSearchAndFilter() {
-  const searchTerm = (document.getElementById('jobSearchInput')?.value || '').toLowerCase();
-  const selectedCity = document.getElementById('jobCityFilter')?.value || 'ALL';
-
-  let filtered = allFetchedJobs.filter(job => (job.job_type || 'daily') === currentCategory);
-
-  if (searchTerm) {
-    filtered = filtered.filter(job => 
-      (job.title || '').toLowerCase().includes(searchTerm) || 
-      (job.description || '').toLowerCase().includes(searchTerm)
-    );
-  }
-
-  if (selectedCity !== 'ALL') {
-    filtered = filtered.filter(job => 
-      (job.location || '').toLowerCase().includes(selectedCity.toLowerCase())
-    );
-  }
-
-  renderJobCards(filtered);
-}
-
-function filterJobCategory(category, btnElement) {
-  currentCategory = category;
-  const buttons = document.querySelectorAll('.filter-tab-btn');
-  buttons.forEach(btn => {
-    btn.style.background = 'var(--card-bg)';
-    btn.style.color = 'var(--blue2)';
-    btn.classList.remove('active');
-  });
-
-  if (btnElement) {
-    btnElement.style.background = 'var(--blue2)';
-    btnElement.style.color = '#fff';
-    btnElement.classList.add('active');
-  }
-
-  applyJobSearchAndFilter();
-}
-  
-function renderJobCards(jobs) {
-  const gridContainer = document.getElementById('dynamic-vacancies-grid');
-  if (!gridContainer) return;
-
-  if (!jobs || jobs.length === 0) {
-    gridContainer.innerHTML = `
-      <div style="grid-column: 1/-1; text-align: center; padding: 30px 16px; background: #ffffff; border-radius: 12px; border: 1px dashed #cbd5e1;">
-        <p style="color: #64748b; font-size: 13px; margin: 0;">No ${currentCategory === 'daily' ? '⚡ Daily Work' : '💼 Permanent Job'} matching your criteria.</p>
-      </div>`;
-    return;
-  }
-
-  gridContainer.innerHTML = jobs.map(job => {
-    const postDateObj = job.created_at ? new Date(job.created_at) : new Date();
-    const isNew = (new Date() - postDateObj) < (48 * 60 * 60 * 1000);
-    const postDate = postDateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-
-    const cleanPhone = (job.phone || '').replace(/[^0-9]/g, '');
-    const waLink = cleanPhone ? `https://wa.me/${cleanPhone}?text=Hi,%20I%20am%20interested%20in%20job:%20${encodeURIComponent(job.title || '')}` : '#';
-
-    // 1. CLEAN TRADE / REQUIREMENT EXTRACTION
-    let cleanRequirement = '';
-    if (job.title && job.title.includes('-')) {
-      cleanRequirement = job.title.split('-')[0].trim();
-    } else {
-      let tradeMatch = (job.description || '').match(/(?:📌 Trade:|Trade:)\s*:?\s*([^\n]+)/i);
-      cleanRequirement = tradeMatch ? tradeMatch[1].trim() : (job.title || 'General Requirement');
-    }
-
-    // 2. SPECIFIC & GRANULAR LOCATION EXTRACTION (NEAR AREA + EMIRATE)
-    let cleanLocation = '';
-    if (job.location && job.location.length < 35 && !job.location.toLowerCase().includes('http') && !job.location.toLowerCase().includes('location_new')) {
-      cleanLocation = job.location.trim();
-    }
-
-    if (!cleanLocation || cleanLocation === 'UAE') {
-      const descText = (job.description || '');
-      const locMatch = descText.match(/(?:📍 Location:|location_new|Location:)\s*:?\s*([A-Za-z0-9\s,-]{3,35})/i);
-      if (locMatch && locMatch[1]) {
-        cleanLocation = locMatch[1].replace(/(?:commitmentFull|Timeexperience|gender|qualification|salaryNew).*/gi, '').trim();
-      }
-
-      if (!cleanLocation || cleanLocation.length < 3 || cleanLocation === 'UAE') {
-        const fullText = ((job.location || '') + ' ' + descText).toLowerCase();
-        const areaMap = [
-          { keyword: 'ras al khor', name: 'Ras Al Khor, Dubai' },
-          { keyword: 'international city', name: 'International City, Dubai' },
-          { keyword: 'al quoz', name: 'Al Quoz, Dubai' },
-          { keyword: 'deira', name: 'Deira, Dubai' },
-          { keyword: 'bur dubai', name: 'Bur Dubai, Dubai' },
-          { keyword: 'jebel ali', name: 'Jebel Ali, Dubai' },
-          { keyword: 'dip', name: 'DIP, Dubai' },
-          { keyword: 'investment park', name: 'DIP, Dubai' },
-          { keyword: 'muhaisnah', name: 'Muhaisnah, Dubai' },
-          { keyword: 'sonapur', name: 'Sonapur, Dubai' },
-          { keyword: 'business bay', name: 'Business Bay, Dubai' },
-          { keyword: 'al nahda', name: 'Al Nahda, Dubai' },
-          { keyword: 'karama', name: 'Karama, Dubai' },
-          { keyword: 'satwa', name: 'Satwa, Dubai' },
-          { keyword: 'rigga', name: 'Al Rigga, Dubai' },
-          { keyword: 'abu hail', name: 'Abu Hail, Dubai' },
-          { keyword: 'mussafah', name: 'Mussafah, Abu Dhabi' },
-          { keyword: 'icad', name: 'ICAD, Abu Dhabi' },
-          { keyword: 'mafraq', name: 'Mafraq, Abu Dhabi' },
-          { keyword: 'sajaa', name: 'Sajaa, Sharjah' },
-          { keyword: 'jurf', name: 'Al Jurf, Ajman' },
-          { keyword: 'khorfakkan', name: 'Khorfakkan, Sharjah' }
-        ];
-
-        const matchedArea = areaMap.find(a => fullText.includes(a.keyword));
-        if (matchedArea) {
-          cleanLocation = matchedArea.name;
-        } else {
-          const citiesList = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain', 'Al Ain'];
-          for (let city of citiesList) {
-            if (fullText.includes(city.toLowerCase())) {
-              cleanLocation = city;
-              break;
-            }
-          }
-        }
-      }
-    }
-    if (!cleanLocation) cleanLocation = 'UAE';
-
-    // 3. CLEAN SALARY EXTRACTION
-    let rawSalary = (job.salary || '').split(/Duty:|Location:|Visa Required:|Facilities:|Requirement Summary:/i)[0].trim();
-    let cleanSalary = '';
-    if (rawSalary && rawSalary.length < 35 && !rawSalary.includes('Visa Required')) {
-      cleanSalary = rawSalary;
-    } else {
-      let salMatch = (job.description || '').match(/(?:💰 Pay\/Salary:|Pay\/Salary:|AED|Dhs)\s*:?\s*([\d,]{3,7}(?:\s*-\s*[\d,]{3,7})?\s*(?:AED|Dhs|per month|monthly|daily|per day)?)/i);
-      cleanSalary = salMatch ? salMatch[1].trim() : '';
-    }
-    if (cleanSalary && !cleanSalary.toLowerCase().includes('aed') && !cleanSalary.toLowerCase().includes('dhs') && /^\d/.test(cleanSalary)) {
-      cleanSalary = 'AED ' + cleanSalary;
-    }
-
-    return `
-      <div class="job-vacancy-card hover-card-effect" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
-        <div>
-          <!-- BADGES ROW -->
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <span style="background: ${job.job_type === 'daily' ? '#fef3c7' : '#dbeafe'}; color: ${job.job_type === 'daily' ? '#92400e' : '#1e40af'}; padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: bold;">
-                ${job.job_type === 'daily' ? '⚡ Daily Work' : '💼 Permanent Job'}
-              </span>
-              ${isNew ? `<span style="background:#fee2e2; color:#dc2626; padding: 4px 8px; border-radius:8px; font-size:10px; font-weight:bold;">🔥 NEW</span>` : ''}
-            </div>
-            <span style="color: #94a3b8; font-size: 11px; font-weight: 600;">
-              📅 ${postDate}
-            </span>
-          </div>
-          
-          <!-- TITLE -->
-          <h4 style="font-weight: 800; color: #0f172a; font-size: 16px; margin: 0 0 10px 0;">${job.title || 'Manpower Requirement'}</h4>
-          
-          <!-- 3 HIGHLIGHT BADGES: REQUIREMENT + NEAR LOCATION + SALARY -->
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 11px;">
-            <span style="background: #eff6ff; color: #1d4ed8; padding: 4px 10px; border-radius: 6px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #bfdbfe;">
-              🛠️ ${cleanRequirement}
-            </span>
-            <span style="background: #f1f5f9; color: #0f172a; padding: 4px 10px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e2e8f0;">
-              <i class="fa-solid fa-location-dot" style="color: #ef4444;"></i> ${cleanLocation}
-            </span>
-            ${cleanSalary ? `
-              <span style="background: #ecfdf5; color: #047857; padding: 4px 10px; border-radius: 6px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #a7f3d0;">
-                💵 ${cleanSalary}
-              </span>
-            ` : ''}
-          </div>
-
-          <!-- DESCRIPTION (PRE-LINE FORMATTED) -->
-          <p style="color: #475569; font-size: 12px; margin: 0 0 14px 0; line-height: 1.6; white-space: pre-line; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #f1f5f9;">${job.description || 'No description provided.'}</p>
-        </div>
-        
-        <!-- CARD FOOTER ACTIONS -->
-        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; margin-top: auto;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <span style="color: #2563eb; font-size: 11px; font-weight: 700;"><i class="fa-solid fa-user-check"></i> ${job.apply_count || 0} Applied</span>
-          </div>
-          
-          <div style="display:flex; gap:8px;">
-            <button onclick="openApplyModal(${job.id}, '${(job.title || '').replace(/'/g, "\\'")}')" style="flex:1; background:#2563eb; color:#fff; padding:8px; border-radius:8px; font-weight:bold; font-size:12px; border:0; cursor:pointer;">
-              <i class="fa-solid fa-paper-plane"></i> Quick Apply
-            </button>
-            <a href="${waLink}" onclick="trackApplyClick(${job.id})" target="_blank" style="flex:1; background:#16a34a; color:#ffffff; padding:8px; border-radius:8px; font-weight:bold; font-size:12px; text-decoration:none; text-align:center; display:inline-block;">
-              <i class="fa-brands fa-whatsapp"></i> WhatsApp
-            </a>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-
-// TRACK APPLIES
-async function trackApplyClick(jobId) {
-  if(!jobId) return;
-  try {
-    const job = allFetchedJobs.find(j => j.id === jobId);
-    if(job) job.apply_count = (job.apply_count || 0) + 1;
-    await _supabase.from('job_vacancies').update({ apply_count: (job?.apply_count || 1) }).eq('id', jobId);
-  } catch(e) {}
-}
-
-// DIRECT APPLY MODAL HANDLERS
-function openApplyModal(jobId, jobTitle) {
-  document.getElementById('modalJobId').value = jobId;
-  document.getElementById('modalJobTitle').innerText = `Apply: ${jobTitle}`;
-  document.getElementById('quickApplyModal').style.display = 'flex';
-}
-
-function closeApplyModal() {
-  document.getElementById('quickApplyModal').style.display = 'none';
-}
-
-async function submitDirectApplication(e) {
-  e.preventDefault();
-  const btn = document.getElementById('btnSubmitApp');
-  btn.innerText = 'Submitting...';
-  btn.disabled = true;
-
-  const jobId = document.getElementById('modalJobId').value;
-  const fullName = document.getElementById('appFullName').value;
-  const phone = document.getElementById('appPhone').value;
-  const location = document.getElementById('appLocation').value;
-
-  try {
-    await _supabase.from('azad_workers').insert([{
-      full_name: fullName,
-      phone_number: phone,
-      location: location,
-      trade: document.getElementById('modalJobTitle').innerText,
-      email: 'applicant@eliteworkforce.ae'
-    }]);
-
-    trackApplyClick(parseInt(jobId));
-    alert('Application submitted successfully! Our team will contact you.');
-    closeApplyModal();
-  } catch(err) {
-    alert('Error submitting application: ' + err.message);
-  } finally {
-    btn.innerText = 'Submit Application';
-    btn.disabled = false;
-  }
-}
-
-// Auto Load Jobs
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => loadDynamicJobVacancies('daily'));
-} else {
-  loadDynamicJobVacancies('daily');
-}
-</script>
   <script src="job-apply.js"></script>
 </body>
 </html>
