@@ -981,6 +981,7 @@ textarea{min-height:115px;resize:vertical}
 
     <ul class="nav-links" id="navLinks">
       <li><a href="#home" onclick="closeMenu()" data-i18n="nav_home">Home</a></li>
+      <li><a href="#jobs-section" onclick="closeMenu()">Jobs</a></li>
       <li><a href="#about" onclick="closeMenu()" data-i18n="nav_about">About Us</a></li>
       <li><a href="#requirements" onclick="closeMenu()" data-i18n="nav_post">Post Requirement</a></li>
       <li><a href="#faq" onclick="closeMenu()" data-i18n="nav_faq">FAQ</a></li>
@@ -1072,6 +1073,39 @@ textarea{min-height:115px;resize:vertical}
     </div>
   </div>
 </section>
+
+<!-- LATEST UAE DAILY & PERMANENT JOBS SECTION (HERO KE TURANT NEECHE) -->
+<section id="jobs-section" style="background: var(--light); padding: 40px 15px; border-bottom: 1px solid var(--border-color); position: relative; z-index: 1;">
+  <div class="container" style="max-width: 1200px; margin: auto;">
+    <div id="dynamic-jobs-container"></div>
+    <div id="job-vacancies-container"></div>
+  </div>
+</section>
+
+<script>
+  (function moveJobsSectionToTop() {
+    const target = document.getElementById('dynamic-jobs-container');
+    if (!target) return;
+
+    const relocate = () => {
+      const heading = Array.from(document.body.children).find(el =>
+        el.tagName !== 'SCRIPT' &&
+        el.id !== 'jobs-section' &&
+        !el.closest('header, footer, .azad-modal') &&
+        /Latest UAE Daily & Permanent Company Jobs/i.test(el.textContent || '')
+      );
+      if (heading && !target.contains(heading)) {
+        target.appendChild(heading);
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      relocate();
+      setTimeout(relocate, 400);
+      setTimeout(relocate, 1200);
+    });
+  })();
+</script>
 
 <!-- TRUST & COMPLIANCE BADGES SECTION -->
 <section class="reveal-on-scroll" style="background: var(--white); padding: 40px 20px; border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
@@ -2510,7 +2544,7 @@ getSupabaseClient();
     const navName = document.getElementById('navProfileName');
     const navAvatar = document.getElementById('navProfileAvatar');
     const dropName = document.getElementById('dropUserName');
-    const dropRole = document.getElementById('dropUserRole');
+    const dropUserRole = document.getElementById('dropUserRole');
     const menuLogout = document.getElementById('menuLogoutOption');
     const menuLogin = document.getElementById('menuLoginOption');
 
@@ -2521,7 +2555,7 @@ getSupabaseClient();
       
       if (navName) navName.innerText = userName;
       if (dropName) dropName.innerText = userName;
-      if (dropRole) dropRole.innerText = (data.trade || data.manpower_types || 'Verified Member').toUpperCase();
+      if (dropUserRole) dropUserRole.innerText = (data.trade || data.manpower_types || 'Verified Member').toUpperCase();
       
       if (navAvatar) {
         if (photoUrl) {
@@ -2536,7 +2570,7 @@ getSupabaseClient();
     } else {
       if (navName) navName.innerText = 'Login';
       if (dropName) dropName.innerText = 'Guest User';
-      if (dropRole) dropRole.innerText = 'Not registered';
+      if (dropUserRole) dropUserRole.innerText = 'Not registered';
       if (navAvatar) navAvatar.innerHTML = '<i class="fa-solid fa-user"></i>';
       if (menuLogout) menuLogout.style.display = 'none';
       if (menuLogin) menuLogin.style.display = 'block';
