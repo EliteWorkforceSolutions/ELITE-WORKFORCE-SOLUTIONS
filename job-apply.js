@@ -9,15 +9,29 @@
   let crmLatestAiJobs = [];
 
   function getDbClient() {
-    if (typeof _supabase !== 'undefined') return _supabase;
-    if (typeof supabaseClient !== 'undefined') return supabaseClient;
-    if (typeof sb !== 'undefined') return sb;
+    if (typeof getSupabaseClient === 'function') {
+      const c = getSupabaseClient();
+      if (c) return c;
+    }
+    if (typeof _supabase !== 'undefined' && _supabase) return _supabase;
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient;
+    if (typeof sb !== 'undefined' && sb) return sb;
+    if (window._supabase) return window._supabase;
     if (window.supabase && typeof window.supabase.createClient === 'function') {
       window._supabase = window.supabase.createClient(
         'https://maakqzczkhkoimlmnvws.supabase.co',
         'sb_publishable_kiZxMM-2_11uQA_GQctlxw_DoEo_pu1'
       );
       return window._supabase;
+    }
+    return null;
+  }
+
+  async function waitForDbClient(maxTries = 15) {
+    for (let i = 0; i < maxTries; i++) {
+      const db = getDbClient();
+      if (db) return db;
+      await new Promise(r => setTimeout(r, 300));
     }
     return null;
   }
@@ -231,7 +245,7 @@
     try {
       let userEmail = '';
       const db = getDbClient();
-      if (db) {
+      if (db && db.auth) {
         const { data: { session } } = await db.auth.getSession();
         if (session && session.user) userEmail = session.user.email;
       }
@@ -501,7 +515,7 @@
 
   async function getLoggedInWorkerProfile() {
     const db = getDbClient();
-    if (!db) return null;
+    if (!db || !db.auth) return null;
     const { data: { session } } = await db.auth.getSession();
     if (!session || !session.user) return null;
 
@@ -1115,7 +1129,7 @@
     const box = document.getElementById('ewsCrmAiJobsContent');
     if (!box) return;
 
-    const db = getDbClient();
+    const db = await waitForDbClient(8);
     if (!db) {
       box.innerHTML = 'Supabase database not connected on this page.';
       return;
@@ -1295,7 +1309,7 @@
     const listBox = document.getElementById('ewsPrivateJobsList');
     if (!listBox) return;
 
-    const db = getDbClient();
+    const db = await waitForDbClient(8);
     if (!db) {
       listBox.innerHTML = 'Database not connected on this view.';
       return;
@@ -1497,26 +1511,21 @@
 
   async function initLiveAiJobsSection() {
     if (isPrivetRcmPage() || document.getElementById('ewsAiJobsSection')) return;
-    const db = getDbClient();
-    if (!db) return;
-
-    try {
-      const prof = await getLoggedInWorkerProfile();
-      if (prof && prof.trade) workerMatchedTrade = String(prof.trade).toLowerCase();
-    } catch (e) {}
 
     const existingJobsAnchor =
+      document.getElementById('dynamic-jobs-container') ||
+      document.getElementById('job-vacancies-container') ||
       document.getElementById('job-vacancies') ||
       document.getElementById('dynamicJobsList') ||
       document.getElementById('jobsContainer') ||
-      document.querySelector('[id*="job"][id*="list" i], [id*="vacanc" i]') ||
+      document.querySelector('#jobs-section .container') ||
       document.querySelector('main, .container, body');
 
     if (!existingJobsAnchor) return;
 
     const section = document.createElement('div');
     section.id = 'ewsAiJobsSection';
-    section.style.cssText = 'max-width:960px;margin:22px auto;padding:16px;background:linear-gradient(180deg,#f8fafc 0%,#eff6ff 100%);border:1px solid #bfdbfe;border-radius:18px;box-shadow:0 8px 24px rgba(6,27,58,0.07);font-family:Inter,Arial,sans-serif;';
+    section.style.cssText = 'max-width:960px;margin:10px auto 22px auto;padding:16px;background:linear-gradient(180deg,#f8fafc 0%,#eff6ff 100%);border:1px solid #bfdbfe;border-radius:18px;box-shadow:0 8px 24px rgba(6,27,58,0.07);font-family:Inter,Arial,sans-serif;';
 
     section.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
@@ -1563,7 +1572,10 @@
       </div>
     `;
 
-    if (existingJobsAnchor.parentNode && existingJobsAnchor !== document.body) {
+    if (existingJobsAnchor.id === 'dynamic-jobs-container' || existingJobsAnchor.id === 'job-vacancies-container') {
+      existingJobsAnchor.innerHTML = '';
+      existingJobsAnchor.appendChild(section);
+    } else if (existingJobsAnchor.parentNode && existingJobsAnchor !== document.body) {
       existingJobsAnchor.parentNode.insertBefore(section, existingJobsAnchor.nextSibling);
     } else {
       document.body.appendChild(section);
@@ -1592,12 +1604,26 @@
       });
     });
 
-    await fetchApprovedAiJobs();
+    const db = await waitForDbClient(15);
+    if (!db) {
+      const grid = document.getElementById('ewsAiJobsGrid');
+      if (grid) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:14px;color:#dc2626;font-size:12.5px;">Database connection timeout. Please refresh the page.</div>';
+      }
+      return;
+    }
+
+    try {
+      const prof = await getLoggedInWorkerProfile();
+      if (prof && prof.trade) workerMatchedTrade = String(prof.trade).toLowerCase();
+    } catch (e) {}
+
+    await fetchApprovedAiJobs(db);
   }
 
-  async function fetchApprovedAiJobs() {
+  async function fetchApprovedAiJobs(passedDb) {
     const grid = document.getElementById('ewsAiJobsGrid');
-    const db = getDbClient();
+    const db = passedDb || await waitForDbClient(10);
     if (!grid || !db) return;
 
     try {
@@ -1640,7 +1666,7 @@
 
       renderFilteredAiJobs();
     } catch (e) {
-      grid.innerHTML = '<div style="text-align:center;padding:14px;color:#64748b;font-size:12.5px;">Unable to load live jobs right now. Please refresh.</div>';
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:14px;color:#dc2626;font-size:12.5px;">Error loading jobs: ${e.message || 'Please refresh'}</div>`;
     }
   }
 
@@ -1766,7 +1792,7 @@
         initLiveAiJobsSection();
         decorateJobCardsWithStats();
         syncJobApplicationStats();
-      }, 1000);
+      }, 700);
       setInterval(() => {
         normalizeJobListToDailyOrPermanent();
         hookCategoryFilter();
